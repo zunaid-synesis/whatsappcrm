@@ -313,3 +313,106 @@ describe('generateReply — OpenAI-compatible', () => {
     expect(fetchMock.mock.calls[0][1].redirect).toBe('manual')
   })
 })
+
+describe('generateReply — Gemini', () => {
+  it('calls generateContent with the key header and maps roles + usage', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(
+      okResponse({
+        candidates: [{ content: { parts: [{ text: 'Hola!' }] }, finishReason: 'STOP' }],
+        usageMetadata: { promptTokenCount: 20, candidatesTokenCount: 4, totalTokenCount: 24 },
+      }),
+    )
+    vi.stubGlobal('fetch', fetchMock)
+
+    const res = await generateReply({
+      config: config({ provider: 'gemini', model: 'gemini-2.5-flash', apiKey: 'AIza-test' }),
+      systemPrompt: 'sys',
+      messages: [
+        { role: 'assistant', content: 'Welcome!' },
+        { role: 'user', content: 'Hi' },
+        { role: 'assistant', content: 'How can I help?' },
+        { role: 'user', content: 'Price?' },
+      ],
+    })
+
+    expect(res).toEqual({
+      text: 'Hola!',
+      handoff: false,
+      usage: { promptTokens: 20, completionTokens: 4, totalTokens: 24 },
+    })
+    const [url, opts] = fetchMock.mock.calls[0]
+    expect(url).toBe(
+      'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent',
+    )
+    expect(opts.headers['x-goog-api-key']).toBe('AIza-test')
+    const body = JSON.parse(opts.body)
+    expect(body.systemInstruction.parts[0].text).toBe('sys')
+    // Leading assistant greeting dropped; assistant → "model".
+    expect(body.contents.map((c: { role: string }) => c.role)).toEqual(['user', 'model', 'user'])
+    expect(body.generationConfig.thinkingConfig).toEqual({ thinkingBudget: 0 })
+  })
+
+  it('ignores thought parts and leaves thinking on for non-Flash models', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(
+      okResponse({
+        candidates: [
+          { content: { parts: [{ text: 'reasoning…', thought: true }, { text: 'Answer' }] } },
+        ],
+      }),
+    )
+    vi.stubGlobal('fetch', fetchMock)
+    const res = await generateReply({
+      config: config({ provider: 'gemini', model: 'models/gemini-2.5-pro' }),
+      systemPrompt: 'sys',
+      messages: [{ role: 'user', content: 'Hi' }],
+    })
+    expect(res.text).toBe('Answer')
+    const [url, opts] = fetchMock.mock.calls[0]
+    expect(url).toContain('/models/gemini-2.5-pro:generateContent')
+    expect(JSON.parse(opts.body).generationConfig.thinkingConfig).toBeUndefined()
+  })
+
+  it('maps a 400 API_KEY_INVALID to invalid_key / 401', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(
+        errResponse(400, {
+          error: {
+            message: 'API key not valid. Please pass a valid API key.',
+            details: [{ reason: 'API_KEY_INVALID' }],
+          },
+        }),
+      ),
+    )
+    const err = await generateReply({
+      config: config({ provider: 'gemini' }),
+      systemPrompt: 'sys',
+      messages: [{ role: 'user', content: 'Hi' }],
+    }).catch((e) => e)
+    expect(err).toBeInstanceOf(AiError)
+    expect(err).toMatchObject({ code: 'invalid_key', status: 401 })
+  })
+
+  it('maps 429 to rate_limited and a blocked prompt to an error', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(errResponse(429, { error: { message: 'quota' } })))
+    await expect(
+      generateReply({
+        config: config({ provider: 'gemini' }),
+        systemPrompt: 'sys',
+        messages: [{ role: 'user', content: 'Hi' }],
+      }),
+    ).rejects.toMatchObject({ code: 'rate_limited' })
+
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(okResponse({ promptFeedback: { blockReason: 'SAFETY' } })),
+    )
+    await expect(
+      generateReply({
+        config: config({ provider: 'gemini' }),
+        systemPrompt: 'sys',
+        messages: [{ role: 'user', content: 'Hi' }],
+      }),
+    ).rejects.toMatchObject({ code: 'blocked' })
+  })
+})

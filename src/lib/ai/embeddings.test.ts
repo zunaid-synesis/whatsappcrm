@@ -109,3 +109,69 @@ describe('embedTexts', () => {
     await expect(embedTexts('sk-x', ['a', 'b'])).rejects.toBeInstanceOf(AiError)
   })
 })
+
+describe('embedTexts — Gemini', () => {
+  function okGemini(count: number, value = 2): Response {
+    const embeddings = Array.from({ length: count }, () => ({
+      values: Array.from({ length: 1536 }, () => value),
+    }))
+    return { ok: true, status: 200, json: async () => ({ embeddings }) } as unknown as Response
+  }
+
+  it('calls batchEmbedContents at 1536 dims and returns unit-length vectors', async () => {
+    const fetchMock = vi.fn(async () => okGemini(2))
+    vi.stubGlobal('fetch', fetchMock)
+
+    const out = await embedTexts('AIza-x', ['a', 'b'], { provider: 'gemini', purpose: 'query' })
+    expect(out).toHaveLength(2)
+    expect(out[0]).toHaveLength(1536)
+    const norm = Math.sqrt(out[0].reduce((s, v) => s + v * v, 0))
+    expect(norm).toBeCloseTo(1, 6)
+
+    const [url, opts] = fetchMock.mock.calls[0] as unknown as [string, RequestInit & { headers: Record<string, string> }]
+    expect(url).toContain('gemini-embedding-001:batchEmbedContents')
+    expect(opts.headers['x-goog-api-key']).toBe('AIza-x')
+    const body = JSON.parse(opts.body as string)
+    expect(body.requests).toHaveLength(2)
+    expect(body.requests[0]).toMatchObject({
+      model: 'models/gemini-embedding-001',
+      content: { parts: [{ text: 'a' }] },
+      taskType: 'RETRIEVAL_QUERY',
+      outputDimensionality: 1536,
+    })
+  })
+
+  it('defaults to RETRIEVAL_DOCUMENT and batches large inputs', async () => {
+    const fetchMock = vi.fn(async (_url: string, opts: { body: string }) =>
+      okGemini(JSON.parse(opts.body).requests.length),
+    )
+    vi.stubGlobal('fetch', fetchMock)
+    const inputs = Array.from({ length: 150 }, (_, i) => `chunk ${i}`)
+    const out = await embedTexts('AIza-x', inputs, { provider: 'gemini' })
+    expect(out).toHaveLength(150)
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body).requests[0].taskType).toBe('RETRIEVAL_DOCUMENT')
+  })
+
+  it('rejects a response with the wrong vector size', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => ({ ok: true, status: 200, json: async () => ({ embeddings: [{ values: [1, 2] }] }) }) as unknown as Response),
+    )
+    await expect(embedTexts('AIza-x', ['a'], { provider: 'gemini' })).rejects.toBeInstanceOf(AiError)
+  })
+
+  it('maps an invalid Gemini key to invalid_key', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => ({
+        ok: false,
+        status: 400,
+        json: async () => ({ error: { message: 'API key not valid.', details: [{ reason: 'API_KEY_INVALID' }] } }),
+      }) as unknown as Response),
+    )
+    await expect(embedTexts('bad', ['a'], { provider: 'gemini' })).rejects.toMatchObject({
+      code: 'invalid_key',
+    })
+  })
+})

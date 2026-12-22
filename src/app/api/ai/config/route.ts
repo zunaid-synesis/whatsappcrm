@@ -8,7 +8,7 @@ import { checkRateLimit, rateLimitResponse, RATE_LIMITS } from '@/lib/rate-limit
 import { encrypt, decrypt } from '@/lib/whatsapp/encryption'
 import { validateAiCredentials } from '@/lib/ai/validate'
 import { embedTexts } from '@/lib/ai/embeddings'
-import { AiError, type AiProvider } from '@/lib/ai/types'
+import { AiError, isAiProvider, isEmbeddingsProvider, type AiProvider } from '@/lib/ai/types'
 import { normalizeOpenAiCompatibleBaseUrl } from '@/lib/ai/providers/openai-compatible'
 import { canReuseStoredAiKey } from '@/lib/ai/stored-key'
 import { getT } from '@/lib/i18n/translate'
@@ -35,7 +35,7 @@ export async function GET() {
       // `api_key` is selected only to derive `has_key` — it is stripped
       // out below and never returned to the client.
       .select(
-        'provider, model, base_url, system_prompt, is_active, auto_reply_enabled, auto_reply_max_per_conversation, handoff_agent_id, api_key, embeddings_api_key',
+        'provider, model, base_url, system_prompt, is_active, auto_reply_enabled, auto_reply_max_per_conversation, handoff_agent_id, api_key, embeddings_api_key, embeddings_provider',
       )
       .eq('account_id', accountId)
       .maybeSingle()
@@ -83,7 +83,7 @@ export async function POST(request: Request) {
     if (!body || typeof body !== 'object') return bad(t('common.invalidRequestBody'))
 
     const provider = body.provider as AiProvider
-    if (provider !== 'openai' && provider !== 'anthropic' && provider !== 'openai_compatible') {
+    if (!isAiProvider(provider)) {
       return bad(t('ai.providerInvalid'))
     }
     const model = typeof body.model === 'string' ? body.model.trim() : ''
@@ -133,12 +133,36 @@ export async function POST(request: Request) {
         : ''
     const clearEmbeddingsKey = body.embeddings_api_key === null
 
+    // Embeddings provider (OpenAI or Gemini). Absent → left unchanged.
+    const embeddingsProviderProvided = 'embeddings_provider' in body
+    if (embeddingsProviderProvided && !isEmbeddingsProvider(body.embeddings_provider)) {
+      return bad(t('ai.embeddingsProviderInvalid'))
+    }
+
     // Reuse the stored key when the form didn't send a fresh one.
     const { data: existing } = await supabase
       .from('ai_configs')
-      .select('id, provider, model, base_url, api_key')
+      .select('id, provider, model, base_url, api_key, embeddings_api_key, embeddings_provider')
       .eq('account_id', accountId)
       .maybeSingle()
+
+    const previousEmbeddingsProvider = existing?.embeddings_provider === 'gemini' ? 'gemini' : 'openai'
+    const embeddingsProvider = embeddingsProviderProvided
+      ? (body.embeddings_provider as 'openai' | 'gemini')
+      : previousEmbeddingsProvider
+    // Vectors from different embedding models can't be compared, so a
+    // provider switch drops the stored ones (search falls back to
+    // keywords until a Reindex). A stored key belongs to the old
+    // provider, so switching while keeping a key requires a new one.
+    const embeddingsProviderChanged = embeddingsProvider !== previousEmbeddingsProvider
+    if (
+      embeddingsProviderChanged &&
+      existing?.embeddings_api_key &&
+      !rawEmbeddingsKey &&
+      !clearEmbeddingsKey
+    ) {
+      return bad(t('ai.embeddingsKeyRequiredForProvider'))
+    }
 
     let apiKeyPlain: string
     let baseUrl: string | null = null
@@ -209,7 +233,7 @@ export async function POST(request: Request) {
     // embed), same "verify before save" discipline as the chat key.
     if (rawEmbeddingsKey) {
       try {
-        await embedTexts(rawEmbeddingsKey, ['ping'])
+        await embedTexts(rawEmbeddingsKey, ['ping'], { provider: embeddingsProvider })
       } catch (err) {
         if (err instanceof AiError) {
           return NextResponse.json(
@@ -240,6 +264,7 @@ export async function POST(request: Request) {
     } else if (clearEmbeddingsKey) {
       shared.embeddings_api_key = null
     }
+    shared.embeddings_provider = embeddingsProvider
 
     if (existing) {
       const { error: upErr } = await supabase
@@ -269,7 +294,24 @@ export async function POST(request: Request) {
       }
     }
 
-    return NextResponse.json({ success: true })
+    // Drop vectors made by the previous embeddings model — they live in a
+    // different vector space. Best-effort: on failure the old vectors stay
+    // until the admin reindexes, which overwrites them anyway.
+    let embeddingsReset = false
+    if (embeddingsProviderChanged) {
+      const { error: resetErr } = await supabase
+        .from('ai_knowledge_chunks')
+        .update({ embedding: null })
+        .eq('account_id', accountId)
+        .not('embedding', 'is', null)
+      if (resetErr) {
+        console.error('[ai/config POST] embeddings reset error:', resetErr)
+      } else {
+        embeddingsReset = true
+      }
+    }
+
+    return NextResponse.json({ success: true, embeddings_reset: embeddingsReset })
   } catch (err) {
     return toErrorResponse(err)
   }

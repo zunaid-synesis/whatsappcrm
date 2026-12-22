@@ -80,13 +80,13 @@ export async function PATCH(request: Request, { params }: Params) {
     if (!updated) return NextResponse.json({ error: t('common.notFound') }, { status: 404 })
 
     if (content !== undefined) {
-      const { key: embeddingsApiKey, corrupt } = await loadEmbeddingsKey(
+      const { key: embeddingsApiKey, corrupt, provider: embeddingsProvider } = await loadEmbeddingsKey(
         supabase,
         accountId,
       )
       let ingest: IngestResult
       try {
-        ingest = await ingestDocument(supabase, accountId, { embeddingsApiKey }, id, content)
+        ingest = await ingestDocument(supabase, accountId, { embeddingsApiKey, embeddingsProvider }, id, content)
       } catch (err) {
         const message = err instanceof AiError ? err.message : t('ai.knowledge.indexingFailed')
         console.error('[ai/knowledge/[id] PATCH] ingest error:', err)
