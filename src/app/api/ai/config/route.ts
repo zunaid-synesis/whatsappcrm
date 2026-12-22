@@ -11,6 +11,8 @@ import { embedTexts } from '@/lib/ai/embeddings'
 import { AiError, isAiProvider, isEmbeddingsProvider, type AiProvider } from '@/lib/ai/types'
 import { normalizeOpenAiCompatibleBaseUrl } from '@/lib/ai/providers/openai-compatible'
 import { canReuseStoredAiKey } from '@/lib/ai/stored-key'
+import { parseStoredFallbacks } from '@/lib/ai/config'
+import { parseFallbackInputs, resolveFallbacks } from '@/lib/ai/fallbacks'
 import { getT } from '@/lib/i18n/translate'
 
 const t = getT('Api')
@@ -35,7 +37,7 @@ export async function GET() {
       // `api_key` is selected only to derive `has_key` — it is stripped
       // out below and never returned to the client.
       .select(
-        'provider, model, base_url, system_prompt, is_active, auto_reply_enabled, auto_reply_max_per_conversation, handoff_agent_id, api_key, embeddings_api_key, embeddings_provider',
+        'provider, model, base_url, system_prompt, is_active, auto_reply_enabled, auto_reply_max_per_conversation, handoff_agent_id, api_key, embeddings_api_key, embeddings_provider, fallbacks',
       )
       .eq('account_id', accountId)
       .maybeSingle()
@@ -51,12 +53,19 @@ export async function GET() {
     if (!data) return NextResponse.json({ configured: false })
     // The keys are selected only to derive the has_* flags; neither is
     // returned to the client.
-    const { api_key, embeddings_api_key, ...safe } = data
+    const { api_key, embeddings_api_key, fallbacks, ...safe } = data
     return NextResponse.json({
       configured: true,
       has_key: !!api_key,
       has_embeddings_key: !!embeddings_api_key,
       ...safe,
+      // Fallback keys are never returned — only whether one is stored.
+      fallbacks: parseStoredFallbacks(fallbacks).map((f) => ({
+        provider: f.provider,
+        model: f.model,
+        base_url: f.base_url,
+        has_key: true,
+      })),
     })
   } catch (err) {
     return toErrorResponse(err)
@@ -133,6 +142,11 @@ export async function POST(request: Request) {
         : ''
     const clearEmbeddingsKey = body.embeddings_api_key === null
 
+    // Backup setups. Absent → left unchanged; [] → remove all.
+    const fallbacksProvided = 'fallbacks' in body
+    const fallbackInputs = fallbacksProvided ? parseFallbackInputs(body.fallbacks) : null
+    if (fallbacksProvided && !fallbackInputs) return bad(t('ai.fallbacksInvalid'))
+
     // Embeddings provider (OpenAI or Gemini). Absent → left unchanged.
     const embeddingsProviderProvided = 'embeddings_provider' in body
     if (embeddingsProviderProvided && !isEmbeddingsProvider(body.embeddings_provider)) {
@@ -142,7 +156,9 @@ export async function POST(request: Request) {
     // Reuse the stored key when the form didn't send a fresh one.
     const { data: existing } = await supabase
       .from('ai_configs')
-      .select('id, provider, model, base_url, api_key, embeddings_api_key, embeddings_provider')
+      .select(
+        'id, provider, model, base_url, api_key, embeddings_api_key, embeddings_provider, fallbacks',
+      )
       .eq('account_id', accountId)
       .maybeSingle()
 
@@ -246,6 +262,35 @@ export async function POST(request: Request) {
       }
     }
 
+    let storedFallbacks: ReturnType<typeof parseStoredFallbacks> | null = null
+    if (fallbackInputs) {
+      const resolved = await resolveFallbacks(
+        fallbackInputs,
+        parseStoredFallbacks(existing?.fallbacks),
+      )
+      if (!resolved.ok) {
+        const f = resolved.failure
+        switch (f.kind) {
+          case 'invalid':
+            return bad(t('ai.fallbacksInvalid'))
+          case 'too_many':
+            return bad(t('ai.fallbacksTooMany'))
+          case 'key_required':
+            return bad(t('ai.fallbackKeyRequired', { position: String(f.position) }))
+          case 'base_url':
+          case 'provider_error':
+            return NextResponse.json(
+              {
+                error: t('ai.fallbackError', { position: String(f.position), message: f.message }),
+                code: f.kind === 'provider_error' ? f.code : 'invalid_base_url',
+              },
+              { status: 400 },
+            )
+        }
+      }
+      storedFallbacks = resolved.fallbacks
+    }
+
     const encryptedKey = rawKey ? encrypt(rawKey) : null
     const shared: Record<string, unknown> = {
       provider,
@@ -265,6 +310,7 @@ export async function POST(request: Request) {
       shared.embeddings_api_key = null
     }
     shared.embeddings_provider = embeddingsProvider
+    if (storedFallbacks) shared.fallbacks = storedFallbacks
 
     if (existing) {
       const { error: upErr } = await supabase

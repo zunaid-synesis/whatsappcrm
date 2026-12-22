@@ -1,6 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { decrypt } from '@/lib/whatsapp/encryption'
-import type { AiConfig, AiProvider, EmbeddingsProvider } from './types'
+import { isAiProvider, type AiConfig, type AiFallback, type AiProvider, type EmbeddingsProvider } from './types'
 
 interface AiConfigRow {
   provider: AiProvider
@@ -14,10 +14,54 @@ interface AiConfigRow {
   handoff_agent_id: string | null
   embeddings_api_key: string | null
   embeddings_provider: EmbeddingsProvider | null
+  fallbacks: unknown
+}
+
+/** One stored fallback as it sits in `ai_configs.fallbacks` (key encrypted). */
+export interface StoredAiFallback {
+  provider: AiProvider
+  model: string
+  base_url: string | null
+  api_key: string
+}
+
+/** Parse the `fallbacks` jsonb defensively — skip malformed entries. */
+export function parseStoredFallbacks(raw: unknown): StoredAiFallback[] {
+  if (!Array.isArray(raw)) return []
+  const out: StoredAiFallback[] = []
+  for (const f of raw) {
+    if (!f || typeof f !== 'object') continue
+    const e = f as Record<string, unknown>
+    if (!isAiProvider(e.provider) || typeof e.model !== 'string' || !e.model.trim()) continue
+    if (typeof e.api_key !== 'string' || !e.api_key) continue
+    out.push({
+      provider: e.provider,
+      model: e.model,
+      base_url: typeof e.base_url === 'string' && e.base_url.trim() ? e.base_url : null,
+      api_key: e.api_key,
+    })
+  }
+  return out
+}
+
+/** Decrypt stored fallbacks; one that can't be decrypted is dropped
+ *  (logged) rather than breaking the main setup. */
+function decryptFallbacks(raw: unknown, accountId: string): AiFallback[] {
+  const out: AiFallback[] = []
+  for (const f of parseStoredFallbacks(raw)) {
+    try {
+      out.push({ provider: f.provider, model: f.model, baseUrl: f.base_url, apiKey: decrypt(f.api_key) })
+    } catch {
+      console.error(
+        `[ai config] a fallback key for account ${accountId} could not be decrypted — check ENCRYPTION_KEY; that fallback is skipped.`,
+      )
+    }
+  }
+  return out
 }
 
 const CONFIG_COLUMNS =
-  'provider, model, base_url, api_key, system_prompt, is_active, auto_reply_enabled, auto_reply_max_per_conversation, handoff_agent_id, embeddings_api_key, embeddings_provider'
+  'provider, model, base_url, api_key, system_prompt, is_active, auto_reply_enabled, auto_reply_max_per_conversation, handoff_agent_id, embeddings_api_key, embeddings_provider, fallbacks'
 
 /**
  * Load and decrypt the account's AI config for *use* (draft or
@@ -83,6 +127,7 @@ export async function loadAiConfig(
     handoffAgentId: row.handoff_agent_id,
     embeddingsApiKey,
     embeddingsProvider: row.embeddings_provider === 'gemini' ? 'gemini' : 'openai',
+    fallbacks: decryptFallbacks(row.fallbacks, accountId),
   }
 }
 

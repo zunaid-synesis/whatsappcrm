@@ -11,7 +11,8 @@ import type { AiConfig } from './types'
  */
 export async function validateAiCredentials(config: AiConfig): Promise<void> {
   await generateReply({
-    config,
+    // Test exactly this setup — a working fallback must not mask a bad key.
+    config: { ...config, fallbacks: [] },
     systemPrompt: 'You are a connectivity check. Reply with the single word: OK.',
     messages: [{ role: 'user', content: 'ping' }],
   })

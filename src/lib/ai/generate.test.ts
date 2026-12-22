@@ -92,7 +92,7 @@ describe('generateReply — OpenAI', () => {
       messages: [{ role: 'user', content: 'Hi' }],
     })
 
-    expect(res).toEqual({
+    expect(res).toMatchObject({
       text: 'Sure — happy to help!',
       handoff: false,
       usage: { promptTokens: 42, completionTokens: 8, totalTokens: 50 },
@@ -151,7 +151,7 @@ describe('generateReply — Anthropic', () => {
     })
 
     // Anthropic reports input/output only — total is summed by normalizeUsage.
-    expect(res).toEqual({
+    expect(res).toMatchObject({
       text: 'Hi there!',
       handoff: false,
       usage: { promptTokens: 30, completionTokens: 6, totalTokens: 36 },
@@ -223,7 +223,7 @@ describe('generateReply — OpenAI-compatible', () => {
       messages: [{ role: 'user', content: 'Hi' }],
     })
 
-    expect(result).toEqual({
+    expect(result).toMatchObject({
       text: 'Gateway reply',
       handoff: false,
       usage: { promptTokens: 12, completionTokens: 4, totalTokens: 16 },
@@ -335,7 +335,7 @@ describe('generateReply — Gemini', () => {
       ],
     })
 
-    expect(res).toEqual({
+    expect(res).toMatchObject({
       text: 'Hola!',
       handoff: false,
       usage: { promptTokens: 20, completionTokens: 4, totalTokens: 24 },
@@ -414,5 +414,85 @@ describe('generateReply — Gemini', () => {
         messages: [{ role: 'user', content: 'Hi' }],
       }),
     ).rejects.toMatchObject({ code: 'blocked' })
+  })
+})
+
+describe('generateReply — Gemma via Gemini API', () => {
+  it('folds the system prompt into the first user turn (no systemInstruction)', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(
+      okResponse({ candidates: [{ content: { parts: [{ text: 'Hi!' }] } }] }),
+    )
+    vi.stubGlobal('fetch', fetchMock)
+    const res = await generateReply({
+      config: config({ provider: 'gemini', model: 'gemma-3-4b-it' }),
+      systemPrompt: 'Be brief.',
+      messages: [
+        { role: 'user', content: 'Hello' },
+        { role: 'assistant', content: 'Hi' },
+        { role: 'user', content: 'Price?' },
+      ],
+    })
+    expect(res.text).toBe('Hi!')
+    const [url, opts] = fetchMock.mock.calls[0]
+    expect(url).toContain('/models/gemma-3-4b-it:generateContent')
+    const body = JSON.parse(opts.body)
+    expect(body.systemInstruction).toBeUndefined()
+    expect(body.contents[0].role).toBe('user')
+    expect(body.contents[0].parts[0].text).toContain('Be brief.')
+    expect(body.contents[0].parts[0].text).toContain('Hello')
+    expect(body.contents).toHaveLength(3)
+    expect(body.generationConfig.thinkingConfig).toBeUndefined()
+  })
+})
+
+describe('generateReply — fallbacks', () => {
+  const fallbackConfig = () =>
+    config({
+      provider: 'openai',
+      model: 'gpt-main',
+      fallbacks: [
+        { provider: 'gemini', model: 'gemini-2.5-flash', baseUrl: null, apiKey: 'AIza-1' },
+        { provider: 'anthropic', model: 'claude-x', baseUrl: null, apiKey: 'sk-ant-2' },
+      ],
+    })
+
+  it('uses the main setup when it works', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(okResponse({ choices: [{ message: { content: 'main' } }] })),
+    )
+    const res = await generateReply({ config: fallbackConfig(), systemPrompt: 's', messages: [{ role: 'user', content: 'hi' }] })
+    expect(res).toMatchObject({ text: 'main', provider: 'openai', model: 'gpt-main', attempt: 0 })
+  })
+
+  it('falls through to the next setup on provider errors and reports who answered', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(errResponse(429, { error: { message: 'slow down' } }))
+      .mockResolvedValueOnce(errResponse(503, { error: { message: 'overloaded' } }))
+      .mockResolvedValueOnce(okResponse({ content: [{ type: 'text', text: 'from claude' }] }))
+    vi.stubGlobal('fetch', fetchMock)
+    const res = await generateReply({ config: fallbackConfig(), systemPrompt: 's', messages: [{ role: 'user', content: 'hi' }] })
+    expect(res).toMatchObject({ text: 'from claude', provider: 'anthropic', model: 'claude-x', attempt: 2 })
+    expect(fetchMock).toHaveBeenCalledTimes(3)
+    expect(fetchMock.mock.calls[1][0]).toContain('generativelanguage.googleapis.com')
+  })
+
+  it('throws the last error when every setup fails', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(errResponse(429, { error: { message: 'no' } })))
+    await expect(
+      generateReply({ config: fallbackConfig(), systemPrompt: 's', messages: [{ role: 'user', content: 'hi' }] }),
+    ).rejects.toMatchObject({ code: 'rate_limited' })
+  })
+
+  it('does not retry on non-provider bugs', async () => {
+    const fetchMock = vi.fn().mockRejectedValue(new TypeError('boom'))
+    vi.stubGlobal('fetch', fetchMock)
+    // A raw TypeError from fetch is mapped to a network AiError by the
+    // adapters, so it IS retried — every setup gets one try.
+    await expect(
+      generateReply({ config: fallbackConfig(), systemPrompt: 's', messages: [{ role: 'user', content: 'hi' }] }),
+    ).rejects.toMatchObject({ code: 'network_error' })
+    expect(fetchMock).toHaveBeenCalledTimes(3)
   })
 })

@@ -6,6 +6,7 @@ import { validateAiCredentials } from '@/lib/ai/validate'
 import { AiError, isAiProvider, type AiProvider } from '@/lib/ai/types'
 import { normalizeOpenAiCompatibleBaseUrl } from '@/lib/ai/providers/openai-compatible'
 import { canReuseStoredAiKey } from '@/lib/ai/stored-key'
+import { parseStoredFallbacks } from '@/lib/ai/config'
 import { getT } from '@/lib/i18n/translate'
 
 const t = getT('Api')
@@ -45,16 +46,25 @@ export async function POST(request: Request) {
     const baseUrlProvided = 'base_url' in body
     const requestedBaseUrl = typeof body.base_url === 'string' ? body.base_url.trim() : ''
     let existing: { api_key: string; provider: AiProvider; base_url: string | null } | null = null
+    // Testing a saved fallback: reuse *its* stored key, not the main one.
+    const fallbackIndex =
+      typeof body.fallback_stored_index === 'number' && Number.isInteger(body.fallback_stored_index)
+        ? body.fallback_stored_index
+        : null
 
     const rawKey = typeof body.api_key === 'string' ? body.api_key.trim() : ''
     let apiKeyPlain = rawKey
     if (!apiKeyPlain || provider === 'openai_compatible') {
       const { data } = await supabase
         .from('ai_configs')
-        .select('api_key, provider, base_url')
+        .select('api_key, provider, base_url, fallbacks')
         .eq('account_id', accountId)
         .maybeSingle()
-      existing = data as unknown as { api_key: string; provider: AiProvider; base_url: string | null } | null
+      if (fallbackIndex !== null) {
+        existing = parseStoredFallbacks(data?.fallbacks)[fallbackIndex] ?? null
+      } else {
+        existing = data as unknown as { api_key: string; provider: AiProvider; base_url: string | null } | null
+      }
     }
     let baseUrl: string | null = null
     if (provider === 'openai_compatible') {

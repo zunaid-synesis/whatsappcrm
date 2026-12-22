@@ -136,7 +136,7 @@ export async function dispatchInboundToAiReply(
       knowledge,
     })
 
-    const { text, handoff, usage } = await generateReply({
+    const { text, handoff, usage, provider, model } = await generateReply({
       config,
       systemPrompt,
       messages,
@@ -151,8 +151,8 @@ export async function dispatchInboundToAiReply(
       accountId,
       conversationId,
       mode: 'auto_reply',
-      provider: config.provider,
-      model: config.model,
+      provider,
+      model,
       usage,
     })
 

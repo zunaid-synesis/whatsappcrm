@@ -25,6 +25,20 @@ export function isEmbeddingsProvider(value: unknown): value is EmbeddingsProvide
   return typeof value === 'string' && (EMBEDDINGS_PROVIDERS as readonly string[]).includes(value)
 }
 
+/** Most backup setups an account can keep besides its main one. */
+export const MAX_AI_FALLBACKS = 2
+
+/**
+ * A backup provider setup, tried in order when the main one fails
+ * (rate limit, outage, timeout, revoked key…). Decrypted, ready to use.
+ */
+export interface AiFallback {
+  provider: AiProvider
+  model: string
+  baseUrl: string | null
+  apiKey: string
+}
+
 /**
  * Account AI setup, decrypted and ready to use. Produced by
  * `loadAiConfig` — `apiKey` is the plaintext BYO provider key
@@ -50,6 +64,8 @@ export interface AiConfig {
   embeddingsApiKey: string | null
   /** Which API `embeddingsApiKey` belongs to. Defaults to OpenAI. */
   embeddingsProvider?: EmbeddingsProvider
+  /** Backup setups tried in order when the main provider fails. */
+  fallbacks?: AiFallback[]
 }
 
 /** A single conversation turn in the shape both providers accept. */
@@ -83,6 +99,11 @@ export interface GenerateResult {
   handoff: boolean
   /** Provider token usage for this call, or null when unavailable. */
   usage: AiUsage | null
+  /** Which setup actually produced the reply (main or a fallback). */
+  provider: AiProvider
+  model: string
+  /** 0 = main setup; 1+ = that fallback. */
+  attempt: number
 }
 
 /**

@@ -26,6 +26,7 @@ import {
 } from '@/components/ui/select';
 import { SettingsPanelHead } from './settings-panel-head';
 import { AiKnowledgeCard } from './ai-knowledge';
+import { AiFallbacks, rowsFromStored, rowsToPayload, type FallbackRow } from './ai-fallbacks';
 import { AI_PROVIDER_DEFAULT_MODEL } from '@/lib/ai/defaults';
 import type { AiProvider, EmbeddingsProvider } from '@/lib/ai/types';
 import type { AccountMember } from '@/types';
@@ -84,6 +85,7 @@ export function AiConfig() {
   const [embeddingsProvider, setEmbeddingsProvider] = useState<EmbeddingsProvider>('openai');
   const [storedEmbeddingsProvider, setStoredEmbeddingsProvider] =
     useState<EmbeddingsProvider>('openai');
+  const [fallbackRows, setFallbackRows] = useState<FallbackRow[]>([]);
   const [systemPrompt, setSystemPrompt] = useState('');
   const [isActive, setIsActive] = useState(false);
   const [autoReplyEnabled, setAutoReplyEnabled] = useState(false);
@@ -127,6 +129,7 @@ export function AiConfig() {
           data.embeddings_provider === 'gemini' ? 'gemini' : 'openai';
         setEmbeddingsProvider(storedEmbeddings);
         setStoredEmbeddingsProvider(storedEmbeddings);
+        setFallbackRows(rowsFromStored(data.fallbacks));
       }
     } catch {
       toast.error(t('loadFailed'));
@@ -176,6 +179,7 @@ export function AiConfig() {
     api_key: keyPayload(),
     embeddings_api_key: embeddingsKeyPayload(),
     embeddings_provider: embeddingsProvider,
+    fallbacks: rowsToPayload(fallbackRows),
     system_prompt: systemPrompt.trim() || null,
     is_active: isActive,
     auto_reply_enabled: autoReplyEnabled,
@@ -219,6 +223,10 @@ export function AiConfig() {
       toast.error(t('missingApiKey'));
       return;
     }
+    if (fallbackRows.some((r) => !r.model.trim())) {
+      toast.error(t('missingModel'));
+      return;
+    }
     setSaving(true);
     try {
       const res = await fetch('/api/ai/config', {
@@ -259,6 +267,7 @@ export function AiConfig() {
         setEmbeddingsKeyEdited(false);
         setEmbeddingsProvider('openai');
         setStoredEmbeddingsProvider('openai');
+        setFallbackRows([]);
         setIsActive(false);
         setAutoReplyEnabled(false);
         setSystemPrompt('');
@@ -409,6 +418,8 @@ export function AiConfig() {
                 </Button>
               </div>
             </div>
+
+            <AiFallbacks rows={fallbackRows} onChange={setFallbackRows} disabled={disabled} />
 
             <div className="space-y-2">
               <Label htmlFor="ai-embeddings-key">

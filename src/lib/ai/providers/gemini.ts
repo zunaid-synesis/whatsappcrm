@@ -64,6 +64,24 @@ function thinkingConfigFor(model: string): Record<string, unknown> | undefined {
   return /^gemini-2\.5-flash/i.test(model) ? { thinkingBudget: 0 } : undefined
 }
 
+/**
+ * Gemma models served through the Gemini API reject `systemInstruction`
+ * ("Developer instruction is not enabled"). For them the system prompt
+ * is folded into the first user turn instead.
+ */
+export function isGemmaModel(model: string): boolean {
+  return /^(models\/)?gemma-/i.test(model.trim())
+}
+
+function withInlineSystemPrompt(
+  contents: GeminiContent[],
+  systemPrompt: string,
+): GeminiContent[] {
+  const [first, ...rest] = contents
+  const preamble = `Instructions (follow these for the whole conversation):\n${systemPrompt}\n\n---\n\nConversation:\n`
+  return [{ role: 'user', parts: [{ text: preamble + first.parts[0].text }] }, ...rest]
+}
+
 /** Strip a leading `models/` so both `gemini-2.5-flash` and the
  *  `models/gemini-2.5-flash` form Google's docs show are accepted. */
 function modelPath(model: string): string {
@@ -79,6 +97,8 @@ export async function generateGemini(args: ProviderArgs): Promise<ProviderResult
   const { apiKey, model, systemPrompt, messages, timeoutMs } = args
 
   const thinkingConfig = thinkingConfigFor(model)
+  const gemma = isGemmaModel(model)
+  const contents = toGeminiContents(messages)
   let res: Response
   try {
     res = await fetch(`${GEMINI_BASE_URL}/${modelPath(model)}:generateContent`, {
@@ -88,8 +108,8 @@ export async function generateGemini(args: ProviderArgs): Promise<ProviderResult
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
-        systemInstruction: { parts: [{ text: systemPrompt }] },
-        contents: toGeminiContents(messages),
+        ...(gemma ? {} : { systemInstruction: { parts: [{ text: systemPrompt }] } }),
+        contents: gemma ? withInlineSystemPrompt(contents, systemPrompt) : contents,
         generationConfig: {
           maxOutputTokens: MAX_OUTPUT_TOKENS,
           ...(thinkingConfig ? { thinkingConfig } : {}),
