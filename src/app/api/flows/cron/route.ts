@@ -44,7 +44,10 @@ export async function GET(request: Request) {
   // can't recover the secret byte-by-byte from response-time deltas.
   // Length pre-check is required by timingSafeEqual (throws otherwise)
   // and leaks only the length itself, which isn't sensitive.
-  const supplied = request.headers.get('x-cron-secret') ?? ''
+  // `x-cron-secret` for external pingers; Vercel Cron sends
+  // `Authorization: Bearer $CRON_SECRET` instead (same value on Vercel).
+  const bearer = request.headers.get('authorization')?.match(/^Bearer\s+(.+)$/i)?.[1]
+  const supplied = request.headers.get('x-cron-secret') ?? bearer ?? ''
   const suppliedBuf = Buffer.from(supplied)
   const expectedBuf = Buffer.from(expected)
   if (

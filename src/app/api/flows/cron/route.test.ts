@@ -102,3 +102,25 @@ describe('GET /api/flows/cron', () => {
     expect(res.status).toBe(500)
   })
 })
+
+describe('GET /api/flows/cron — auth', () => {
+  it('accepts Vercel Cron’s Authorization: Bearer header', async () => {
+    const res = await GET(
+      new Request('http://localhost/api/flows/cron', {
+        headers: { authorization: 'Bearer cron-secret' },
+      }),
+    )
+    expect(res.status).not.toBe(401)
+  })
+
+  it('rejects a wrong or missing secret', async () => {
+    const wrong = await GET(
+      new Request('http://localhost/api/flows/cron', {
+        headers: { authorization: 'Bearer nope' },
+      }),
+    )
+    expect(wrong.status).toBe(401)
+    const none = await GET(new Request('http://localhost/api/flows/cron'))
+    expect(none.status).toBe(401)
+  })
+})
