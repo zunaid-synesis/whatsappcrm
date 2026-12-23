@@ -264,6 +264,12 @@ describe("viewedConversationFromLocation", () => {
     expect(viewedConversationFromLocation("/dashboard", "?c=abc")).toBeNull();
     expect(viewedConversationFromLocation("/inbox-archive", "?c=abc")).toBeNull();
   });
+
+  it("reads ?c= on the channel inboxes too", () => {
+    expect(viewedConversationFromLocation("/inbox/whatsapp", "?c=abc")).toBe("abc");
+    expect(viewedConversationFromLocation("/inbox/messenger/", "?c=abc")).toBe("abc");
+    expect(viewedConversationFromLocation("/inbox/other", "?c=abc")).toBeNull();
+  });
 });
 
 describe("conversationHref", () => {

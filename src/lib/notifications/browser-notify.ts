@@ -174,14 +174,16 @@ export function pickContactDisplayName(contact: {
 
 /**
  * Which conversation the user is looking at, derived from the URL. The
- * inbox mirrors its selection into `/inbox?c=<id>` (router.replace on
+ * inbox mirrors its selection into `/inbox?c=<id>` (or the channel
+ * inbox's `/inbox/whatsapp?c=<id>`, `/inbox/messenger?c=<id>`; router.replace on
  * select), so this needs no shared React state.
  */
 export function viewedConversationFromLocation(
   pathname: string,
   search: string,
 ): string | null {
-  if (pathname.replace(/\/+$/, "") !== "/inbox") return null;
+  // /inbox, /inbox/whatsapp and /inbox/messenger all mirror ?c=<id>.
+  if (!/^\/inbox(\/(whatsapp|messenger))?$/.test(pathname.replace(/\/+$/, ""))) return null;
   return new URLSearchParams(search).get("c") || null;
 }
 

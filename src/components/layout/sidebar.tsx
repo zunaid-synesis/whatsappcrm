@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation";
 import { useEffect } from "react";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/hooks/use-auth";
-import { useTotalUnread } from "@/hooks/use-total-unread";
+import { useUnreadByChannel } from "@/hooks/use-total-unread";
 import { useUnreadNotifications } from "@/hooks/use-unread-notifications";
 import {
   Bell,
@@ -15,6 +15,7 @@ import {
   GitBranch,
   LayoutDashboard,
   LogOut,
+  MessageCircle,
   MessageSquare,
   Radio,
   Settings,
@@ -102,6 +103,12 @@ const navItems: NavItem[] = [
   { href: "/agents", labelKey: "aiAgents", icon: Bot },
 ];
 
+/** Channel inboxes listed under Inbox, each with its own unread count. */
+const inboxChannels = [
+  { href: "/inbox/whatsapp", labelKey: "inboxWhatsapp", channel: "whatsapp", color: "#25D366" },
+  { href: "/inbox/messenger", labelKey: "inboxMessenger", channel: "messenger", color: "#0866FF" },
+] as const;
+
 const bottomNavItems = [
   { href: "/settings", labelKey: "settings", icon: Settings },
 ];
@@ -118,7 +125,8 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
   const t = useTranslations("Sidebar");
   const pathname = usePathname();
   const { profile, profileLoading, account, accountRole, signOut } = useAuth();
-  const totalUnread = useTotalUnread();
+  const unread = useUnreadByChannel();
+  const totalUnread = unread.total;
   const unreadNotifications = useUnreadNotifications();
   // Only surface the account-name strip when it actually carries
   // information. A solo user's personal account is named after them
@@ -208,9 +216,13 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
         <nav className="flex-1 overflow-y-auto px-3 py-4">
           <ul className="flex flex-col gap-1">
             {navItems.map((item) => {
+              // The Inbox row is "All chats": active on /inbox itself, not
+              // on the channel inboxes listed under it.
               const isActive =
-                pathname === item.href ||
-                (item.href !== "/dashboard" && pathname.startsWith(item.href));
+                item.href === "/inbox"
+                  ? pathname === "/inbox"
+                  : pathname === item.href ||
+                    (item.href !== "/dashboard" && pathname.startsWith(item.href));
 
               const showUnreadDot =
                 item.href === "/inbox" && totalUnread > 0 && !isActive;
@@ -262,6 +274,42 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
                       </span>
                     )}
                   </Link>
+                  {item.href === "/inbox" && (
+                    <ul className="mt-1 flex flex-col gap-1">
+                      {inboxChannels.map((ch) => {
+                        const chActive = pathname.startsWith(ch.href);
+                        const count = unread[ch.channel];
+                        return (
+                          <li key={ch.href}>
+                            <Link
+                              href={ch.href}
+                              className={cn(
+                                "flex items-center gap-3 rounded-lg py-2 pl-9 pr-3 text-sm transition-colors lg:py-1.5",
+                                chActive
+                                  ? "bg-primary/10 font-medium text-primary"
+                                  : "text-muted-foreground hover:bg-muted hover:text-foreground",
+                              )}
+                            >
+                              <MessageCircle
+                                className="h-3.5 w-3.5"
+                                style={{ color: ch.color }}
+                                aria-hidden
+                              />
+                              <span className="flex-1">{t(ch.labelKey)}</span>
+                              {count > 0 && (
+                                <span
+                                  aria-label={t("unreadConversations", { count })}
+                                  className="flex h-5 min-w-5 items-center justify-center rounded-full bg-muted px-1 text-[10px] font-semibold text-foreground"
+                                >
+                                  {count > 99 ? "99+" : count}
+                                </span>
+                              )}
+                            </Link>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  )}
                 </li>
               );
             })}

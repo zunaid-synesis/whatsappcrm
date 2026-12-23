@@ -21,6 +21,8 @@
     "primaryNav": "Principal",
     "dashboard": "Panel",
     "inbox": "Bandeja de entrada",
+    "inboxWhatsapp": "WhatsApp",
+    "inboxMessenger": "Messenger",
     "notifications": "Notificaciones",
     "contacts": "Contactos",
     "pipelines": "Pipelines",

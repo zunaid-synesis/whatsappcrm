@@ -21,6 +21,8 @@
     "primaryNav": "Primary",
     "dashboard": "Dashboard",
     "inbox": "Inbox",
+    "inboxWhatsapp": "WhatsApp",
+    "inboxMessenger": "Messenger",
     "notifications": "Notifications",
     "contacts": "Contacts",
     "pipelines": "Pipelines",

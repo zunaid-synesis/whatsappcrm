@@ -3,7 +3,14 @@
 import { useEffect, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { fetchAllPages } from "@/lib/supabase/paged-query";
-import { applyUnreadChange, type UnreadChange } from "@/lib/inbox/unread-set";
+import {
+  applyUnreadChange,
+  countUnreadByChannel,
+  unreadChannelOf,
+  type UnreadChange,
+  type UnreadChannel,
+  type UnreadCounts,
+} from "@/lib/inbox/unread-set";
 
 /**
  * Count of conversations with at least one unread inbound message for
@@ -14,9 +21,15 @@ import { applyUnreadChange, type UnreadChange } from "@/lib/inbox/unread-set";
  * "inbox-realtime") so both can coexist without sharing state.
  */
 export function useTotalUnread(): number {
-  const [total, setTotal] = useState(0);
+  return useUnreadByChannel().total;
+}
+
+/** Unread conversation counts, total and per channel (sidebar inbox dots). */
+export function useUnreadByChannel(): UnreadCounts {
+  const [counts, setCounts] = useState<UnreadCounts>({ total: 0, whatsapp: 0, messenger: 0 });
 
   const unreadIdsRef = useRef<Set<string>>(new Set());
+  const channelsRef = useRef<Map<string, UnreadChannel>>(new Map());
 
   useEffect(() => {
     const supabase = createClient();
@@ -25,12 +38,12 @@ export function useTotalUnread(): number {
     // Initial load. RLS scopes this to the signed-in user automatically —
     // no explicit user_id filter needed here.
     (async () => {
-      let rows: { id: string }[];
+      let rows: { id: string; channel?: string | null }[];
       try {
-        rows = await fetchAllPages<{ id: string }>((from, to) =>
+        rows = await fetchAllPages<{ id: string; channel?: string | null }>((from, to) =>
           supabase
             .from("conversations")
-            .select("id")
+            .select("id, channel")
             .gt("unread_count", 0)
             .order("id")
             .range(from, to),
@@ -40,8 +53,11 @@ export function useTotalUnread(): number {
       }
       if (cancelled) return;
       const unreadIds = unreadIdsRef.current;
-      for (const row of rows) unreadIds.add(row.id);
-      setTotal(unreadIds.size);
+      for (const row of rows) {
+        unreadIds.add(row.id);
+        channelsRef.current.set(row.id, unreadChannelOf(row));
+      }
+      setCounts(countUnreadByChannel(unreadIds, channelsRef.current));
     })();
 
     const channel = supabase
@@ -51,8 +67,12 @@ export function useTotalUnread(): number {
         { event: "*", schema: "public", table: "conversations" },
         (payload) => {
           const unreadIds = unreadIdsRef.current;
-          applyUnreadChange(unreadIds, payload as unknown as UnreadChange);
-          setTotal(unreadIds.size);
+          const change = payload as unknown as UnreadChange;
+          applyUnreadChange(unreadIds, change);
+          if (change.eventType !== "DELETE") {
+            channelsRef.current.set(change.new.id, unreadChannelOf(change.new));
+          }
+          setCounts(countUnreadByChannel(unreadIds, channelsRef.current));
         },
       )
       .subscribe();
@@ -63,5 +83,5 @@ export function useTotalUnread(): number {
     };
   }, []);
 
-  return total;
+  return counts;
 }

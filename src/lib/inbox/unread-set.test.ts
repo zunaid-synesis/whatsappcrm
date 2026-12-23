@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyUnreadChange } from "./unread-set";
+import { applyUnreadChange, countUnreadByChannel, unreadChannelOf } from "./unread-set";
 
 describe("applyUnreadChange", () => {
   it("adds a conversation that gains unread messages", () => {
@@ -24,5 +24,21 @@ describe("applyUnreadChange", () => {
     const ids = new Set(["c1"]);
     applyUnreadChange(ids, { eventType: "UPDATE", new: { id: "c1", unread_count: null } });
     expect(ids.size).toBe(0);
+  });
+});
+
+describe("countUnreadByChannel", () => {
+  it("splits unread chats by channel, defaulting to WhatsApp", () => {
+    const ids = new Set(["a", "b", "c"]);
+    const channels = new Map([
+      ["a", unreadChannelOf({ channel: "messenger" })],
+      ["b", unreadChannelOf({ channel: "whatsapp" })],
+    ]);
+    expect(countUnreadByChannel(ids, channels)).toEqual({ total: 3, whatsapp: 2, messenger: 1 });
+  });
+
+  it("ignores channel entries for chats that are no longer unread", () => {
+    const channels = new Map([["gone", unreadChannelOf({ channel: "messenger" })]]);
+    expect(countUnreadByChannel(new Set(), channels)).toEqual({ total: 0, whatsapp: 0, messenger: 0 });
   });
 });
