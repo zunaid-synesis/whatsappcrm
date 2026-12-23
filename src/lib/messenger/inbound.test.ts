@@ -5,6 +5,7 @@ const resume = vi.fn()
 const runAutomations = vi.fn()
 const aiReply = vi.fn()
 const mirror = vi.fn()
+const lookupName = vi.fn()
 
 vi.mock('@/lib/flows/engine', () => ({ dispatchInboundToFlows: (...a: unknown[]) => flows(...a) }))
 vi.mock('@/lib/automations/engine', () => ({
@@ -15,6 +16,8 @@ vi.mock('@/lib/ai/auto-reply', () => ({ dispatchInboundToAiReply: (...a: unknown
 vi.mock('@/lib/webhooks/deliver', () => ({ dispatchWebhookEvent: vi.fn() }))
 vi.mock('@/lib/conversations/first-inbound', () => ({ claimFirstInboundMessage: vi.fn(async () => false) }))
 vi.mock('@/lib/conversations/reopen', () => ({ reopenClosedConversation: vi.fn() }))
+vi.mock('./api', () => ({ getMessengerUserName: (...a: unknown[]) => lookupName(...a) }))
+vi.mock('@/lib/whatsapp/encryption', () => ({ decrypt: (v: string) => `dec:${v}` }))
 vi.mock('./mirror', () => ({ mirrorMessengerMedia: (...a: unknown[]) => mirror(...a) }))
 vi.mock('./config', () => ({
   findMessengerConfigByPage: vi.fn(async () => ({
@@ -28,7 +31,8 @@ import { processMessengerEvent } from './inbound'
 import type { MessengerInboundEvent } from './events'
 
 /** Minimal Supabase stand-in: existing contact + conversation, inserts succeed. */
-function fakeDb() {
+function fakeDb(contactName: string | null = 'Ann') {
+  const nameUpdates: { patch: unknown; or: string }[] = []
   const upserts: unknown[] = []
   const mediaUpdates: unknown[] = []
   const chain = (result: unknown) => {
@@ -40,7 +44,20 @@ function fakeDb() {
   }
   const db = {
     from(table: string) {
-      if (table === 'contacts') return chain({ data: { id: 'c1', name: 'Ann' } })
+      if (table === 'contacts') {
+        const c = chain({ data: { id: 'c1', name: contactName } })
+        c.update = (patch: unknown) => {
+          const u: Record<string, unknown> = {}
+          u.eq = () => u
+          u.or = (filter: string) => {
+            nameUpdates.push({ patch, or: filter })
+            return u
+          }
+          u.select = async () => ({ data: [{ id: 'c1' }], error: null })
+          return u
+        }
+        return c
+      }
       if (table === 'conversations') return chain(null)
       if (table === 'messages') {
         return {
@@ -68,7 +85,7 @@ function fakeDb() {
     rpc: async () => ({ error: null }),
     storage: {},
   }
-  return { db, upserts, mediaUpdates }
+  return { db, upserts, mediaUpdates, nameUpdates }
 }
 
 function event(over: Partial<MessengerInboundEvent> = {}): MessengerInboundEvent {
@@ -173,5 +190,31 @@ describe('processMessengerEvent dispatch', () => {
       items: [{ messageId: 'm1', contentType: 'image', text: null, mediaUrl: 'https://scontent.xx.fbcdn.net/a.jpg' }],
     }))
     expect(mediaUpdates).toEqual([])
+  })
+
+  it('retries the name for a contact still called "Messenger user"', async () => {
+    lookupName.mockResolvedValue('Rahim Uddin')
+    const { db, nameUpdates } = fakeDb('Messenger user')
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    await processMessengerEvent(db as any, event())
+    expect(lookupName).toHaveBeenCalledWith('U', 'dec:enc')
+    expect(nameUpdates).toEqual([
+      { patch: { name: 'Rahim Uddin' }, or: 'name.is.null,name.eq."",name.eq."Messenger user"' },
+    ])
+  })
+
+  it('leaves a contact alone when Facebook still gives no name', async () => {
+    lookupName.mockResolvedValue(null)
+    const { db, nameUpdates } = fakeDb('Messenger user')
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    await processMessengerEvent(db as any, event())
+    expect(nameUpdates).toEqual([])
+  })
+
+  it('never looks up a contact that already has a name', async () => {
+    const { db } = fakeDb('Ann')
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    await processMessengerEvent(db as any, event())
+    expect(lookupName).not.toHaveBeenCalled()
   })
 })

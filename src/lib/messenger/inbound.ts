@@ -36,6 +36,51 @@ async function findContactByPsid(
   return (data as ContactRow | null) ?? null
 }
 
+/** Name given to a Messenger contact until Facebook shares the real one. */
+export const MESSENGER_PLACEHOLDER_NAME = 'Messenger user'
+
+/** True while the contact still has no real name. */
+export function needsMessengerName(name: string | null | undefined): boolean {
+  const n = name?.trim()
+  return !n || n === MESSENGER_PLACEHOLDER_NAME
+}
+
+/**
+ * Facebook can refuse the profile lookup when the contact is created
+ * (missing permission at the time, a timeout, a brand-new conversation),
+ * and a contact stuck as "Messenger user" never got a second try. So each
+ * new message retries while the name is still missing. The write is
+ * conditional on the name still being missing, so a name an agent typed
+ * in meanwhile is never overwritten.
+ */
+async function backfillMessengerName(
+  db: SupabaseClient,
+  config: MessengerConfigRow,
+  contact: ContactRow,
+  psid: string,
+): Promise<void> {
+  if (!needsMessengerName(contact.name)) return
+  let name: string | null = null
+  try {
+    name = await getMessengerUserName(psid, decrypt(config.page_access_token))
+  } catch {
+    return
+  }
+  if (!name) return
+  const { data, error } = await db
+    .from('contacts')
+    .update({ name })
+    .eq('id', contact.id)
+    .eq('account_id', config.account_id)
+    .or(`name.is.null,name.eq."",name.eq."${MESSENGER_PLACEHOLDER_NAME}"`)
+    .select('id')
+  if (error) {
+    console.warn('[messenger] name backfill failed:', error.message)
+    return
+  }
+  if (data && data.length > 0) contact.name = name
+}
+
 async function findOrCreateMessengerContact(
   db: SupabaseClient,
   config: MessengerConfigRow,
@@ -59,7 +104,7 @@ async function findOrCreateMessengerContact(
       // Messenger gives no phone number; '' is ignored by the phone
       // unique index (migration 022) and the PSID index keeps it unique.
       phone: '',
-      name: name ?? 'Messenger user',
+      name: name ?? MESSENGER_PLACEHOLDER_NAME,
       messenger_psid: psid,
     })
     .select('id, name')
@@ -157,6 +202,9 @@ export async function processMessengerEvent(
     const contactOutcome = await findOrCreateMessengerContact(db, config, event.psid)
     if (!contactOutcome) return
     const contactId = contactOutcome.contact.id
+    if (!contactOutcome.created) {
+      await backfillMessengerName(db, config, contactOutcome.contact, event.psid)
+    }
 
     const convOutcome = await findOrCreateMessengerConversation(db, config, contactId)
     if (!convOutcome) return
