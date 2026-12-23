@@ -4,14 +4,17 @@ import { isUniqueViolation } from '@/lib/contacts/dedupe'
 import { reopenClosedConversation } from '@/lib/conversations/reopen'
 import { claimFirstInboundMessage } from '@/lib/conversations/first-inbound'
 import { dispatchInboundToAiReply } from '@/lib/ai/auto-reply'
+import { dispatchInboundToFlows } from '@/lib/flows/engine'
+import { resumeAwaitingReply, runAutomationsForTrigger } from '@/lib/automations/engine'
 import { dispatchWebhookEvent } from '@/lib/webhooks/deliver'
 import { getMessengerUserName } from './api'
 import { findMessengerConfigByPage, type MessengerConfigRow } from './config'
 import { previewText, type MessengerInboundEvent } from './events'
 
-// Phase 1: Messenger messages land in the shared inbox and the AI agent
-// answers them. Flows and automations are WhatsApp-only for now (their
-// send steps don't speak Messenger yet), so they are not dispatched here.
+// Messenger messages land in the shared inbox and go through the same
+// pipeline as WhatsApp: flows first, then a parked automation waiting for
+// a reply, then automation triggers, then the AI agent. The engines' send
+// steps detect the Messenger conversation and deliver through the Page.
 
 interface ContactRow {
   id: string
@@ -152,7 +155,16 @@ export async function processMessengerEvent(
         event.items.map((item, i) => ({
           conversation_id: conversation.id,
           sender_type: 'customer',
-          content_type: item.contentType === 'location' ? 'text' : item.contentType,
+          // A tap on a button / quick reply is stored like a WhatsApp
+          // interactive reply so the inbox shows it as one.
+          content_type:
+            event.replyId && item.messageId === event.mid
+              ? 'interactive'
+              : item.contentType === 'location'
+                ? 'text'
+                : item.contentType,
+          interactive_reply_id:
+            event.replyId && item.messageId === event.mid ? event.replyId : null,
           content_text: item.text,
           media_url: item.mediaUrl,
           message_id: item.messageId,
@@ -174,7 +186,7 @@ export async function processMessengerEvent(
     }
     if (!inserted || inserted.length === 0) return // replayed delivery
 
-    await claimFirstInboundMessage(
+    const isFirstInboundMessage = await claimFirstInboundMessage(
       db,
       conversation as { id: string; first_inbound_at?: string | null },
       event.sentAt,
@@ -188,7 +200,59 @@ export async function processMessengerEvent(
 
     await reopenClosedConversation(db, conversation as { id: string; status?: string | null })
 
-    if (event.replyText.trim()) {
+    // Same order and rules as the WhatsApp webhook: a flow that consumes
+    // the message (advanced or started a run) wins; otherwise an
+    // automation parked on "wait for reply" takes it; content triggers
+    // and the AI only run when neither did. Every call here never throws.
+    const flowResult = await dispatchInboundToFlows({
+      accountId,
+      userId: config.user_id,
+      contactId,
+      conversationId: conversation.id,
+      message: event.replyId
+        ? {
+            kind: 'interactive_reply',
+            reply_id: event.replyId,
+            reply_title: event.replyText,
+            meta_message_id: event.mid,
+          }
+        : { kind: 'text', text: event.replyText, meta_message_id: event.mid },
+      isFirstInboundMessage,
+    })
+
+    const automationContext = {
+      message_text: event.replyText,
+      conversation_id: conversation.id,
+      interactive_reply_id: event.replyId ?? undefined,
+    }
+    const automationConsumed = flowResult.consumed
+      ? false
+      : await resumeAwaitingReply({ accountId, contactId, context: automationContext })
+    const contentConsumed = flowResult.consumed || automationConsumed
+
+    const triggers: (
+      | 'new_contact_created'
+      | 'first_inbound_message'
+      | 'new_message_received'
+      | 'keyword_match'
+      | 'interactive_reply'
+    )[] = []
+    if (isFirstInboundMessage) triggers.push('first_inbound_message')
+    if (contactOutcome.created) triggers.push('new_contact_created')
+    if (!contentConsumed) {
+      triggers.push('new_message_received', 'keyword_match')
+      if (event.replyId) triggers.push('interactive_reply')
+    }
+    for (const triggerType of triggers) {
+      await runAutomationsForTrigger({
+        accountId,
+        triggerType,
+        contactId,
+        context: automationContext,
+      }).catch((err) => console.error('[messenger] automations dispatch failed:', err))
+    }
+
+    if (!contentConsumed && !event.replyId && event.replyText.trim()) {
       await dispatchInboundToAiReply({
         accountId,
         conversationId: conversation.id,

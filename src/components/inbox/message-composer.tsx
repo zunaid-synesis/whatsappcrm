@@ -710,12 +710,10 @@ export function MessageComposer({
               <Plus className="h-4 w-4" />
             </DropdownMenuTrigger>
             <DropdownMenuContent align="start" className="border-border bg-popover">
-              {channel !== "messenger" && (
-                <DropdownMenuItem onClick={() => openInteractiveBuilder()}>
-                  <MessageSquareDashed className="mr-2 h-4 w-4" />
-                  {t("interactiveMessage")}
-                </DropdownMenuItem>
-              )}
+              <DropdownMenuItem onClick={() => openInteractiveBuilder()}>
+                <MessageSquareDashed className="mr-2 h-4 w-4" />
+                {t("interactiveMessage")}
+              </DropdownMenuItem>
               <DropdownMenuItem onClick={() => setQuickReplyOpen(true)}>
                 <Zap className="mr-2 h-4 w-4" />
                 {t("quickReplies")}

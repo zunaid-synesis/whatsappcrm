@@ -3,7 +3,9 @@ import type { InteractiveMessagePayload } from '@/lib/whatsapp/interactive'
 import {
   engineSendInteractiveButtons,
   engineSendInteractiveList,
+  engineSendText as flowsEngineSendText,
 } from '@/lib/flows/meta-send'
+import { conversationChannel } from '@/lib/messenger/send'
 import { decrypt } from '@/lib/whatsapp/encryption'
 import {
   persistBotMessage,
@@ -114,6 +116,32 @@ type SendInput =
 
 async function sendViaMeta(input: SendInput): Promise<{ whatsapp_message_id: string }> {
   const db = supabaseAdmin()
+
+  // Messenger conversation: text goes through the shared engine sender
+  // (which speaks Messenger). WhatsApp templates don't exist on Messenger,
+  // so a template step sends the template's filled-in body as plain text.
+  if ((await conversationChannel(db, input.accountId, input.conversationId)) === 'messenger') {
+    let text: string
+    if (input.kind === 'template') {
+      const { row } = await resolveTemplateRow(db, input.accountId, input.templateName, input.language)
+      const body = templateContentText(row, input.params ?? [])
+      if (!body?.trim()) {
+        throw new Error(
+          `Template "${input.templateName}" has no text body to send on Messenger`,
+        )
+      }
+      text = body
+    } else {
+      text = input.text
+    }
+    return flowsEngineSendText({
+      accountId: input.accountId,
+      userId: input.userId,
+      conversationId: input.conversationId,
+      contactId: input.contactId,
+      text,
+    })
+  }
 
   const recipient = await resolveEngineRecipient(db, input)
 

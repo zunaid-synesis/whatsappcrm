@@ -3,6 +3,7 @@ import {
   MESSENGER_TEXT_LIMIT,
   MessengerApiError,
   messagingTypeFor,
+  sendMessengerChoices,
   sendMessengerText,
   splitMessengerText,
 } from './api'
@@ -74,5 +75,111 @@ describe('sendMessengerText', () => {
     expect(err).toBeInstanceOf(MessengerApiError)
     expect(err.message).toBe('outside allowed window')
     expect(err.code).toBe(10)
+  })
+})
+
+function okFetch() {
+  const fetchMock = vi.fn().mockResolvedValue({
+    ok: true,
+    status: 200,
+    json: async () => ({ recipient_id: '9', message_id: 'mid.x' }),
+  })
+  vi.stubGlobal('fetch', fetchMock)
+  return fetchMock
+}
+const sentBodies = (f: ReturnType<typeof vi.fn>) =>
+  f.mock.calls.map((c) => JSON.parse((c[1] as { body: string }).body))
+
+describe('sendMessengerChoices', () => {
+  const target = { pageAccessToken: 'tok', psid: '42' }
+
+  it('sends up to 3 choices with short text as a button template', async () => {
+    const f = okFetch()
+    await sendMessengerChoices({
+      ...target,
+      text: 'Pick one',
+      choices: [
+        { id: 'a', title: 'Sales' },
+        { id: 'b', title: 'A very long support button title' },
+      ],
+    })
+    const [body] = sentBodies(f)
+    expect(body.message.attachment.payload).toEqual({
+      template_type: 'button',
+      text: 'Pick one',
+      buttons: [
+        { type: 'postback', title: 'Sales', payload: 'a' },
+        { type: 'postback', title: 'A very long support…', payload: 'b' },
+      ],
+    })
+  })
+
+  it('uses quick replies for more than 3 choices', async () => {
+    const f = okFetch()
+    const choices = Array.from({ length: 5 }, (_, i) => ({ id: `r${i}`, title: `Row ${i}` }))
+    await sendMessengerChoices({ ...target, text: 'Menu', choices })
+    const [body] = sentBodies(f)
+    expect(body.message.text).toBe('Menu')
+    expect(body.message.quick_replies).toHaveLength(5)
+    expect(body.message.quick_replies[0]).toEqual({ content_type: 'text', title: 'Row 0', payload: 'r0' })
+  })
+
+  it('uses quick replies when the text is too long for a button template', async () => {
+    const f = okFetch()
+    await sendMessengerChoices({ ...target, text: 'x'.repeat(700), choices: [{ id: 'a', title: 'OK' }] })
+    const [body] = sentBodies(f)
+    expect(body.message.quick_replies).toHaveLength(1)
+  })
+
+  it('refuses more than 13 choices', async () => {
+    okFetch()
+    const choices = Array.from({ length: 14 }, (_, i) => ({ id: `r${i}`, title: `R${i}` }))
+    await expect(sendMessengerChoices({ ...target, text: 'Menu', choices })).rejects.toBeInstanceOf(
+      MessengerApiError,
+    )
+  })
+})
+
+describe('automated sends and the 24h window', () => {
+  const now = Date.parse('2026-12-23T12:00:00Z')
+
+  it('blocks a bot send after 24h without calling Meta', async () => {
+    const f = okFetch()
+    await expect(
+      sendMessengerText({
+        pageAccessToken: 'tok',
+        psid: '42',
+        text: 'hi',
+        automated: true,
+        lastCustomerMessageAt: '2026-12-21T00:00:00Z',
+        now,
+      }),
+    ).rejects.toThrow(/human agent/)
+    expect(f).not.toHaveBeenCalled()
+  })
+
+  it('lets an agent send after 24h with the HUMAN_AGENT tag', async () => {
+    const f = okFetch()
+    await sendMessengerText({
+      pageAccessToken: 'tok',
+      psid: '42',
+      text: 'hi',
+      lastCustomerMessageAt: '2026-12-21T00:00:00Z',
+      now,
+    })
+    expect(sentBodies(f)[0]).toMatchObject({ messaging_type: 'MESSAGE_TAG', tag: 'HUMAN_AGENT' })
+  })
+
+  it('lets a bot send inside 24h', async () => {
+    const f = okFetch()
+    await sendMessengerText({
+      pageAccessToken: 'tok',
+      psid: '42',
+      text: 'hi',
+      automated: true,
+      lastCustomerMessageAt: '2026-12-23T11:00:00Z',
+      now,
+    })
+    expect(sentBodies(f)[0]).toMatchObject({ messaging_type: 'RESPONSE' })
   })
 })

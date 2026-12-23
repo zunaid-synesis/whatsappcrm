@@ -3083,6 +3083,6 @@
     "step3": "Paste the token above and click Connect. This subscribes the Page to the app.",
     "step4": "Copy the Callback URL and Verify token shown here into Configure webhooks, and subscribe to messages and messaging_postbacks.",
     "step5": "While the app is in development mode, only people with a role on the app can message the Page. Submit pages_messaging for App Review to reach customers.",
-    "phaseNote": "Messenger replies follow Meta's 24-hour rule. Flows, automations, buttons and broadcasts are WhatsApp-only for now."
+    "phaseNote": "Flows, automations, buttons and the AI agent all work on Messenger. Bots can only reply within 24 hours of the customer's last message (Meta's rule); agents can reply for up to 7 days. Template steps send the template's text. Broadcasts are WhatsApp-only."
   }
 }

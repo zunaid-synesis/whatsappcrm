@@ -20,11 +20,13 @@ import { getT } from '@/lib/i18n/translate'
 import { resolveMetaMediaLink } from '@/lib/storage/media-access'
 import {
   sendMessengerAttachment,
+  sendMessengerChoices,
   sendMessengerText,
   type MessengerSendTarget,
 } from '@/lib/messenger/api'
 import {
   conversationChannel,
+  interactiveToMessengerChoices,
   messengerUnsupported,
   resolveMessengerTarget,
 } from '@/lib/messenger/send'
@@ -84,7 +86,8 @@ async function engineSendBase(
 
   if ((await conversationChannel(db, args.accountId, args.conversationId)) === 'messenger') {
     if (!messenger) throw messengerUnsupported(kindLabel)
-    const target = await resolveMessengerTarget(db, args)
+    // Everything sent from here is a bot message (flows, automations, AI).
+    const target = await resolveMessengerTarget(db, args, { automated: true })
     const messengerMessageId = await messenger(target)
     await persistBotMessage(db, {
       accountId: args.accountId,
@@ -288,6 +291,23 @@ type SendInput =
 async function sendInteractiveViaMeta(
   input: SendInput,
 ): Promise<{ whatsapp_message_id: string }> {
+  const interactivePayload: InteractiveMessagePayload =
+    input.kind === 'buttons'
+      ? {
+          kind: 'buttons',
+          body: input.bodyText,
+          header: input.headerText,
+          footer: input.footerText,
+          buttons: input.buttons,
+        }
+      : {
+          kind: 'list',
+          body: input.bodyText,
+          header: input.headerText,
+          footer: input.footerText,
+          button_label: input.buttonLabel,
+          sections: input.sections,
+        }
   return engineSendBase(
     input,
     ({ phoneNumberId, accessToken }, phone) => {
@@ -316,24 +336,6 @@ async function sendInteractiveViaMeta(
     (waMessageId) => {
       // interactive_reply_id stays unset (the webhook fills it on the
       // customer's tap); the payload is stored so the inbox can re-render it.
-      const interactivePayload: InteractiveMessagePayload =
-        input.kind === 'buttons'
-          ? {
-              kind: 'buttons',
-              body: input.bodyText,
-              header: input.headerText,
-              footer: input.footerText,
-              buttons: input.buttons,
-            }
-          : {
-              kind: 'list',
-              body: input.bodyText,
-              header: input.headerText,
-              footer: input.footerText,
-              button_label: input.buttonLabel,
-              sections: input.sections,
-            }
-
       return {
         row: {
           content_type: 'interactive',
@@ -345,5 +347,8 @@ async function sendInteractiveViaMeta(
         lastMessageText: input.bodyText,
       }
     },
+    // Messenger: button template or quick replies; a tap comes back as a
+    // postback / quick-reply payload carrying the same id.
+    (target) => sendMessengerChoices({ ...target, ...interactiveToMessengerChoices(interactivePayload) }),
   )
 }

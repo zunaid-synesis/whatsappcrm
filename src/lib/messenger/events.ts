@@ -22,6 +22,9 @@ export interface MessengerInboundEvent {
   items: MessengerInboundItem[]
   /** Text the AI should answer: typed text, quick-reply or button title. */
   replyText: string
+  /** Set when the customer tapped a button / quick reply we sent: the id
+   *  we gave that choice. Flows and automations route on it. */
+  replyId: string | null
 }
 
 interface RawAttachment {
@@ -84,6 +87,17 @@ function attachmentItem(att: RawAttachment, messageId: string): MessengerInbound
 }
 
 /**
+ * The tapped choice's id. The Page's own "Get Started" button (conventional
+ * payload GET_STARTED) isn't one of our choices: it's treated as plain text
+ * so the AI agent and keyword triggers still answer it.
+ */
+function choiceId(payload: string | undefined): string | null {
+  const id = payload?.trim()
+  if (!id || id.toUpperCase() === 'GET_STARTED') return null
+  return id
+}
+
+/**
  * Customer messages and postbacks from a webhook body. Echoes (messages
  * the Page itself sent), reads and deliveries are dropped.
  */
@@ -109,7 +123,8 @@ export function parseMessengerEvents(body: unknown): MessengerInboundEvent[] {
           if (item) items.push(item)
         })
         if (items.length === 0) continue
-        out.push({ pageId, psid, sentAt, mid, items, replyText: text ?? '' })
+        const replyId = choiceId(m.message.quick_reply?.payload)
+        out.push({ pageId, psid, sentAt, mid, items, replyText: text ?? '', replyId })
         continue
       }
 
@@ -124,6 +139,7 @@ export function parseMessengerEvents(body: unknown): MessengerInboundEvent[] {
           mid,
           items: [{ messageId: mid, contentType: 'text', text: title, mediaUrl: null }],
           replyText: title,
+          replyId: choiceId(m.postback.payload),
         })
       }
     }

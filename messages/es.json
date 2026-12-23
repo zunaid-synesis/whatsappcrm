@@ -3083,6 +3083,6 @@
     "step3": "Pega el token arriba y haz clic en Conectar. Esto suscribe la página a la app.",
     "step4": "Copia la URL de devolución de llamada y el token de verificación en Configurar webhooks y suscríbete a messages y messaging_postbacks.",
     "step5": "Mientras la app esté en modo desarrollo, solo las personas con un rol en la app pueden escribir a la página. Envía pages_messaging a revisión para llegar a clientes.",
-    "phaseNote": "Las respuestas de Messenger siguen la regla de 24 horas de Meta. Flujos, automatizaciones, botones y difusiones son solo para WhatsApp por ahora."
+    "phaseNote": "Flujos, automatizaciones, botones y el agente de IA funcionan en Messenger. Los bots solo pueden responder dentro de las 24 horas posteriores al último mensaje del cliente (regla de Meta); los agentes pueden responder hasta 7 días. Los pasos de plantilla envían el texto de la plantilla. Las difusiones son solo para WhatsApp."
   }
 }

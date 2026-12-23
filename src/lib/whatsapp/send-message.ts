@@ -46,6 +46,7 @@ import type { MessageTemplate } from '@/types';
 import { resolveMetaMediaLink } from '@/lib/storage/media-access';
 import {
   sendMessengerAttachment,
+  sendMessengerChoices,
   sendMessengerText,
   type MessengerAttachmentType,
 } from '@/lib/messenger/api';
@@ -53,6 +54,7 @@ import {
   lastCustomerMessageAt,
   loadMessengerCredentials,
 } from '@/lib/messenger/config';
+import { interactiveToMessengerChoices } from '@/lib/messenger/send';
 import {
   resolveTemplateRow,
   templateBodyParams,
@@ -578,7 +580,8 @@ const MESSENGER_ATTACHMENT_TYPE: Record<string, MessengerAttachmentType> = {
 
 /**
  * Agent reply on a Messenger conversation: text or a media attachment.
- * Templates and WhatsApp interactive messages don't exist on Messenger.
+ * WhatsApp templates don't exist on Messenger; buttons and lists go out
+ * as a button template or quick replies.
  * Persists the row and pauses any active Flow run, like the WhatsApp path.
  */
 async function sendMessengerAgentMessage(
@@ -588,16 +591,21 @@ async function sendMessengerAgentMessage(
   conversation: any,
   params: SendMessageParams
 ): Promise<SendMessageResult> {
-  const { conversationId, messageType, contentText, mediaUrl, replyToMessageId, senderId } =
-    params;
+  const {
+    conversationId,
+    messageType,
+    contentText,
+    mediaUrl,
+    replyToMessageId,
+    senderId,
+    interactivePayload,
+  } = params;
   const contact = conversation.contact;
 
-  if (messageType === 'template' || messageType === 'interactive') {
+  if (messageType === 'template') {
     throw new SendMessageError(
       'bad_request',
-      messageType === 'template'
-        ? 'WhatsApp templates cannot be sent on Messenger. Send a normal message instead.'
-        : 'Button and list messages cannot be sent on Messenger yet.',
+      'WhatsApp templates cannot be sent on Messenger. Send a normal message instead.',
       400
     );
   }
@@ -626,7 +634,13 @@ async function sendMessengerAgentMessage(
   let messengerMessageId: string;
   try {
     const attachmentType = MESSENGER_ATTACHMENT_TYPE[messageType];
-    if (attachmentType) {
+    if (messageType === 'interactive' && interactivePayload) {
+      // Buttons / list → Messenger button template or quick replies.
+      messengerMessageId = await sendMessengerChoices({
+        ...target,
+        ...interactiveToMessengerChoices(interactivePayload),
+      });
+    } else if (attachmentType) {
       if (!mediaUrl) throw new Error('A media URL is required');
       messengerMessageId = await sendMessengerAttachment({
         ...target,
@@ -652,7 +666,11 @@ async function sendMessengerAgentMessage(
       sender_type: 'agent',
       sender_id: senderId ?? null,
       content_type: messageType,
-      content_text: contentText ?? null,
+      content_text:
+        messageType === 'interactive' && interactivePayload
+          ? interactivePayload.body
+          : (contentText ?? null),
+      interactive_payload: messageType === 'interactive' ? interactivePayload : null,
       media_url: mediaUrl || null,
       message_id: messengerMessageId,
       status: 'sent',
@@ -671,7 +689,10 @@ async function sendMessengerAgentMessage(
   await db
     .from('conversations')
     .update({
-      last_message_text: contentText?.trim() || `[${messageType}]`,
+      last_message_text:
+        messageType === 'interactive' && interactivePayload
+          ? interactivePayloadPreviewText(interactivePayload)
+          : contentText?.trim() || `[${messageType}]`,
       last_message_at: new Date().toISOString(),
       updated_at: new Date().toISOString(),
     })

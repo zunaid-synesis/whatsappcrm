@@ -95,6 +95,39 @@ describe('parseMessengerEvents', () => {
         },
       ]),
     )
-    expect(event).toMatchObject({ mid: 'p1', replyText: 'Get Started' })
+    expect(event).toMatchObject({ mid: 'p1', replyText: 'Get Started', replyId: null })
+  })
+
+  it('carries the tapped button id from a postback', () => {
+    const [event] = parseMessengerEvents(
+      body([
+        {
+          sender: { id: USER },
+          recipient: { id: PAGE },
+          postback: { mid: 'p2', title: 'Pricing', payload: 'btn_pricing' },
+        },
+      ]),
+    )
+    expect(event).toMatchObject({ replyText: 'Pricing', replyId: 'btn_pricing' })
+  })
+
+  it('carries the tapped quick-reply id', () => {
+    const [event] = parseMessengerEvents(
+      body([
+        {
+          sender: { id: USER },
+          recipient: { id: PAGE },
+          message: { mid: 'm9', text: 'Sales', quick_reply: { payload: 'row_sales' } },
+        },
+      ]),
+    )
+    expect(event).toMatchObject({ mid: 'm9', replyText: 'Sales', replyId: 'row_sales' })
+  })
+
+  it('has no reply id for typed text', () => {
+    const [event] = parseMessengerEvents(
+      body([{ sender: { id: USER }, recipient: { id: PAGE }, message: { mid: 'm10', text: 'hi' } }]),
+    )
+    expect(event.replyId).toBeNull()
   })
 })

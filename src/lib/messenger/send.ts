@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
-import type { MessengerSendTarget } from './api'
+import type { InteractiveMessagePayload } from '@/lib/whatsapp/interactive'
+import { MESSENGER_TITLE_LIMIT, type MessengerChoice, type MessengerSendTarget } from './api'
 import { lastCustomerMessageAt, loadMessengerCredentials } from './config'
 
 export type ConversationChannel = 'whatsapp' | 'messenger'
@@ -27,6 +28,7 @@ export async function conversationChannel(
 export async function resolveMessengerTarget(
   db: SupabaseClient,
   args: { accountId: string; conversationId: string; contactId: string },
+  opts: { automated?: boolean } = {},
 ): Promise<MessengerSendTarget> {
   const { data: contact, error } = await db
     .from('contacts')
@@ -43,10 +45,49 @@ export async function resolveMessengerTarget(
     pageAccessToken,
     psid: contact.messenger_psid,
     lastCustomerMessageAt: await lastCustomerMessageAt(db, args.conversationId),
+    automated: opts.automated ?? false,
   }
 }
 
-/** Error for message kinds Messenger phase 1 doesn't support. */
+/** Error for message kinds Messenger doesn't support. */
 export function messengerUnsupported(kind: string): Error {
   return new Error(`${kind} messages can't be sent on Messenger yet`)
+}
+
+/**
+ * A WhatsApp-style buttons / list payload as Messenger text + choices.
+ * Header and footer join the body. A list's rows become choices; when a
+ * row has a description or a title too long for Messenger's 20-character
+ * buttons, the full options are written out in the text as well so
+ * nothing the author wrote is lost.
+ */
+export function interactiveToMessengerChoices(payload: InteractiveMessagePayload): {
+  text: string
+  choices: MessengerChoice[]
+} {
+  const choices: MessengerChoice[] =
+    payload.kind === 'buttons'
+      ? payload.buttons.map((b) => ({ id: b.id, title: b.title }))
+      : payload.sections.flatMap((s) => s.rows.map((r) => ({ id: r.id, title: r.title })))
+
+  const parts = [payload.header, payload.body]
+  if (payload.kind === 'list') {
+    const rows = payload.sections.flatMap((s) => s.rows)
+    const needsDetail = rows.some(
+      (r) => r.description?.trim() || r.title.trim().length > MESSENGER_TITLE_LIMIT,
+    )
+    if (needsDetail) {
+      parts.push(
+        rows
+          .map((r) => `• ${r.title.trim()}${r.description?.trim() ? ` — ${r.description.trim()}` : ''}`)
+          .join('\n'),
+      )
+    }
+  }
+  parts.push(payload.footer)
+  const text = parts
+    .map((p) => p?.trim())
+    .filter(Boolean)
+    .join('\n\n')
+  return { text, choices }
 }
