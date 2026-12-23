@@ -15,7 +15,8 @@ export function BrandMark({ size = 'sm', className }: { size?: 'sm' | 'lg'; clas
       <img
         src={BRAND_LOGO_URL}
         alt={BRAND_NAME}
-        className={cn(box, 'shrink-0 object-contain', className)}
+        // White tile keeps dark logos visible on the dark theme.
+        className={cn(box, 'shrink-0 bg-white object-contain p-1', className)}
       />
     );
   }
