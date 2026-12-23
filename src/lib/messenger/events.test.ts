@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { parseMessengerEvents, previewText } from './events'
+import { parseMessengerEvents, parseMessengerReceipts, previewText } from './events'
 
 const PAGE = '111'
 const USER = '999'
@@ -129,5 +129,55 @@ describe('parseMessengerEvents', () => {
       body([{ sender: { id: USER }, recipient: { id: PAGE }, message: { mid: 'm10', text: 'hi' } }]),
     )
     expect(event.replyId).toBeNull()
+  })
+})
+
+describe('parseMessengerReceipts', () => {
+  it('reads deliveries with their message ids', () => {
+    expect(
+      parseMessengerReceipts(
+        body([
+          {
+            sender: { id: USER },
+            recipient: { id: PAGE },
+            delivery: { mids: ['mid.a', 'mid.b'], watermark: 1_700_000_000_000 },
+          },
+        ]),
+      ),
+    ).toEqual([
+      {
+        pageId: PAGE,
+        psid: USER,
+        status: 'delivered',
+        watermark: new Date(1_700_000_000_000).toISOString(),
+        mids: ['mid.a', 'mid.b'],
+      },
+    ])
+  })
+
+  it('reads read watermarks', () => {
+    const [r] = parseMessengerReceipts(
+      body([{ sender: { id: USER }, recipient: { id: PAGE }, read: { watermark: 5000 } }]),
+    )
+    expect(r).toMatchObject({ status: 'read', watermark: new Date(5000).toISOString(), mids: [] })
+  })
+
+  it('ignores messages and receipts without a watermark', () => {
+    expect(
+      parseMessengerReceipts(
+        body([
+          { sender: { id: USER }, recipient: { id: PAGE }, message: { mid: 'm', text: 'hi' } },
+          { sender: { id: USER }, recipient: { id: PAGE }, read: {} },
+        ]),
+      ),
+    ).toEqual([])
+  })
+
+  it('is not confused with inbound messages', () => {
+    expect(
+      parseMessengerEvents(
+        body([{ sender: { id: USER }, recipient: { id: PAGE }, read: { watermark: 5000 } }]),
+      ),
+    ).toEqual([])
   })
 })

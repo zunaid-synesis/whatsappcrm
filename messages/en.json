@@ -3075,7 +3075,7 @@
     "disconnected": "Messenger disconnected",
     "disconnectFailed": "Could not disconnect.",
     "webhookTitle": "Webhook for your Meta app",
-    "webhookDesc": "In your Meta app, open Messenger → Messenger API Settings → Configure webhooks, paste these two values, then subscribe the Page to the messages and messaging_postbacks fields.",
+    "webhookDesc": "In your Meta app, open Messenger → Messenger API Settings → Configure webhooks, paste these two values, then subscribe the Page to the messages, messaging_postbacks, message_deliveries and message_reads fields.",
     "callbackUrl": "Callback URL",
     "verifyToken": "Verify token",
     "copy": "Copy",
@@ -3083,7 +3083,7 @@
     "step1": "Open your app at developers.facebook.com (you can use the same app as WhatsApp) and add the Messenger product.",
     "step2": "Under Messenger API Settings, add your Facebook Page and generate a Page access token.",
     "step3": "Paste the token above and click Connect. This subscribes the Page to the app.",
-    "step4": "Copy the Callback URL and Verify token shown here into Configure webhooks, and subscribe to messages and messaging_postbacks.",
+    "step4": "Copy the Callback URL and Verify token shown here into Configure webhooks, and subscribe to messages, messaging_postbacks, message_deliveries and message_reads.",
     "step5": "While the app is in development mode, only people with a role on the app can message the Page. Submit pages_messaging for App Review to reach customers.",
     "phaseNote": "Flows, automations, buttons and the AI agent all work on Messenger. Bots can only reply within 24 hours of the customer's last message (Meta's rule); agents can reply for up to 7 days. Template steps send the template's text. Broadcasts are WhatsApp-only."
   }

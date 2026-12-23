@@ -45,6 +45,8 @@ interface RawMessaging {
     quick_reply?: { payload?: string }
   }
   postback?: { mid?: string; title?: string; payload?: string }
+  delivery?: { mids?: string[]; watermark?: number }
+  read?: { watermark?: number }
 }
 
 interface RawBody {
@@ -150,4 +152,42 @@ export function parseMessengerEvents(body: unknown): MessengerInboundEvent[] {
 /** Conversation preview for an item. */
 export function previewText(item: MessengerInboundItem): string {
   return item.text || `[${item.contentType}]`
+}
+
+/**
+ * A delivery or read receipt for messages the Page sent to one person.
+ * Messenger reports reads only as a watermark: everything sent up to that
+ * time has been read. Deliveries carry the message ids when Meta has them.
+ */
+export interface MessengerReceipt {
+  pageId: string
+  psid: string
+  status: 'delivered' | 'read'
+  /** ISO time: messages sent up to here are delivered / read. */
+  watermark: string
+  mids: string[]
+}
+
+/** Delivery and read receipts from a webhook body. */
+export function parseMessengerReceipts(body: unknown): MessengerReceipt[] {
+  const b = body as RawBody
+  if (!b || b.object !== 'page' || !Array.isArray(b.entry)) return []
+  const out: MessengerReceipt[] = []
+  for (const entry of b.entry) {
+    for (const m of entry?.messaging ?? []) {
+      const psid = m.sender?.id
+      const pageId = m.recipient?.id ?? entry.id
+      if (!psid || !pageId || psid === pageId) continue
+      const receipt = m.read ?? m.delivery
+      if (!receipt || typeof receipt.watermark !== 'number') continue
+      out.push({
+        pageId,
+        psid,
+        status: m.read ? 'read' : 'delivered',
+        watermark: new Date(receipt.watermark).toISOString(),
+        mids: m.delivery?.mids?.filter((x) => typeof x === 'string') ?? [],
+      })
+    }
+  }
+  return out
 }

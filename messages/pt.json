@@ -3075,7 +3075,7 @@
     "disconnected": "Messenger desconectado",
     "disconnectFailed": "Não foi possível desconectar.",
     "webhookTitle": "Webhook para o seu app da Meta",
-    "webhookDesc": "No seu app da Meta, abra Messenger → Configurações da API do Messenger → Configurar webhooks, cole estes dois valores e inscreva a página nos campos messages e messaging_postbacks.",
+    "webhookDesc": "No seu app da Meta, abra Messenger → Configurações da API do Messenger → Configurar webhooks, cole estes dois valores e inscreva a página nos campos messages, messaging_postbacks, message_deliveries e message_reads.",
     "callbackUrl": "URL de retorno",
     "verifyToken": "Token de verificação",
     "copy": "Copiar",
@@ -3083,7 +3083,7 @@
     "step1": "Abra seu app em developers.facebook.com (pode ser o mesmo do WhatsApp) e adicione o produto Messenger.",
     "step2": "Em Configurações da API do Messenger, adicione sua página do Facebook e gere um token de acesso da página.",
     "step3": "Cole o token acima e clique em Conectar. Isso inscreve a página no app.",
-    "step4": "Copie a URL de retorno e o token de verificação em Configurar webhooks e inscreva-se em messages e messaging_postbacks.",
+    "step4": "Copie a URL de retorno e o token de verificação em Configurar webhooks e inscreva-se em messages, messaging_postbacks, message_deliveries e message_reads.",
     "step5": "Enquanto o app estiver em modo de desenvolvimento, só pessoas com uma função no app podem enviar mensagens à página. Envie pages_messaging para revisão para alcançar clientes.",
     "phaseNote": "Fluxos, automações, botões e o agente de IA funcionam no Messenger. Bots só podem responder até 24 horas após a última mensagem do cliente (regra da Meta); agentes podem responder por até 7 dias. Etapas de modelo enviam o texto do modelo. Transmissões são apenas para WhatsApp."
   }

@@ -3075,7 +3075,7 @@
     "disconnected": "Messenger 연결이 해제되었습니다",
     "disconnectFailed": "연결을 해제하지 못했습니다.",
     "webhookTitle": "Meta 앱용 웹훅",
-    "webhookDesc": "Meta 앱에서 Messenger → Messenger API 설정 → 웹훅 구성을 열고 이 두 값을 붙여 넣은 다음 페이지를 messages 및 messaging_postbacks 필드에 구독하세요.",
+    "webhookDesc": "Meta 앱에서 Messenger → Messenger API 설정 → 웹훅 구성을 열고 이 두 값을 붙여 넣은 다음 페이지를 messages, messaging_postbacks, message_deliveries, message_reads 필드에 구독하세요.",
     "callbackUrl": "콜백 URL",
     "verifyToken": "확인 토큰",
     "copy": "복사",
@@ -3083,7 +3083,7 @@
     "step1": "developers.facebook.com에서 앱을 열고(WhatsApp과 같은 앱도 가능) Messenger 제품을 추가하세요.",
     "step2": "Messenger API 설정에서 Facebook 페이지를 추가하고 페이지 액세스 토큰을 생성하세요.",
     "step3": "위에 토큰을 붙여 넣고 연결을 클릭하세요. 페이지가 앱에 구독됩니다.",
-    "step4": "여기 표시된 콜백 URL과 확인 토큰을 웹훅 구성에 복사하고 messages 및 messaging_postbacks를 구독하세요.",
+    "step4": "여기 표시된 콜백 URL과 확인 토큰을 웹훅 구성에 복사하고 messages, messaging_postbacks, message_deliveries, message_reads를 구독하세요.",
     "step5": "앱이 개발 모드인 동안에는 앱에서 역할이 있는 사람만 페이지에 메시지를 보낼 수 있습니다. 고객에게 도달하려면 pages_messaging 앱 검수를 제출하세요.",
     "phaseNote": "플로우, 자동화, 버튼, AI 에이전트 모두 Messenger에서 작동합니다. 봇은 고객의 마지막 메시지 후 24시간 이내에만 답장할 수 있으며(Meta 규칙), 상담원은 최대 7일까지 답장할 수 있습니다. 템플릿 단계는 템플릿 텍스트를 보냅니다. 브로드캐스트는 WhatsApp 전용입니다."
   }

@@ -3,8 +3,9 @@ import { supabaseAdmin } from '@/lib/ai/admin-client'
 import { decrypt } from '@/lib/whatsapp/encryption'
 import { verifyMetaWebhookSignature, verifyTokenMatches } from '@/lib/whatsapp/webhook-signature'
 import { readCappedBody } from '@/lib/whatsapp/webhook-body'
-import { parseMessengerEvents } from '@/lib/messenger/events'
+import { parseMessengerEvents, parseMessengerReceipts } from '@/lib/messenger/events'
 import { processMessengerEvent } from '@/lib/messenger/inbound'
+import { applyMessengerReceipt } from '@/lib/messenger/receipts'
 
 // Facebook Messenger webhook. Meta signs it with the same App Secret as
 // the WhatsApp webhook (META_APP_SECRET), so the same verifier applies.
@@ -61,12 +62,17 @@ export async function POST(request: Request) {
   }
 
   const events = parseMessengerEvents(body)
-  if (events.length > 0) {
+  const receipts = parseMessengerReceipts(body)
+  if (events.length > 0 || receipts.length > 0) {
     after(async () => {
       const db = supabaseAdmin()
       // Sequential so two messages from one person keep their order.
       for (const event of events) {
         await processMessengerEvent(db, event)
+      }
+      // Delivered / read ticks on messages we sent.
+      for (const receipt of receipts) {
+        await applyMessengerReceipt(db, receipt)
       }
     })
   }

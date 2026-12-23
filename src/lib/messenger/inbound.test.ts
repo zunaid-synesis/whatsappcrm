@@ -4,6 +4,7 @@ const flows = vi.fn()
 const resume = vi.fn()
 const runAutomations = vi.fn()
 const aiReply = vi.fn()
+const mirror = vi.fn()
 
 vi.mock('@/lib/flows/engine', () => ({ dispatchInboundToFlows: (...a: unknown[]) => flows(...a) }))
 vi.mock('@/lib/automations/engine', () => ({
@@ -14,6 +15,7 @@ vi.mock('@/lib/ai/auto-reply', () => ({ dispatchInboundToAiReply: (...a: unknown
 vi.mock('@/lib/webhooks/deliver', () => ({ dispatchWebhookEvent: vi.fn() }))
 vi.mock('@/lib/conversations/first-inbound', () => ({ claimFirstInboundMessage: vi.fn(async () => false) }))
 vi.mock('@/lib/conversations/reopen', () => ({ reopenClosedConversation: vi.fn() }))
+vi.mock('./mirror', () => ({ mirrorMessengerMedia: (...a: unknown[]) => mirror(...a) }))
 vi.mock('./config', () => ({
   findMessengerConfigByPage: vi.fn(async () => ({
     account_id: 'acc',
@@ -28,6 +30,7 @@ import type { MessengerInboundEvent } from './events'
 /** Minimal Supabase stand-in: existing contact + conversation, inserts succeed. */
 function fakeDb() {
   const upserts: unknown[] = []
+  const mediaUpdates: unknown[] = []
   const chain = (result: unknown) => {
     const c: Record<string, unknown> = {}
     for (const m of ['select', 'eq', 'order']) c[m] = () => c
@@ -41,17 +44,31 @@ function fakeDb() {
       if (table === 'conversations') return chain(null)
       if (table === 'messages') {
         return {
-          upsert(rows: unknown) {
+          upsert(rows: { message_id: string }[]) {
             upserts.push(rows)
-            return { select: async () => ({ data: [{ id: 'row1' }], error: null }) }
+            return {
+              select: async () => ({
+                data: rows.map((r, i) => ({ id: `row${i}`, message_id: r.message_id })),
+                error: null,
+              }),
+            }
+          },
+          update(patch: unknown) {
+            return {
+              eq: async (_col: string, id: string) => {
+                mediaUpdates.push({ id, patch })
+                return { error: null }
+              },
+            }
           },
         }
       }
       throw new Error(`unexpected table ${table}`)
     },
     rpc: async () => ({ error: null }),
+    storage: {},
   }
-  return { db, upserts }
+  return { db, upserts, mediaUpdates }
 }
 
 function event(over: Partial<MessengerInboundEvent> = {}): MessengerInboundEvent {
@@ -127,5 +144,34 @@ describe('processMessengerEvent dispatch', () => {
     await processMessengerEvent(db as any, event())
     expect(runAutomations).not.toHaveBeenCalled()
     expect(aiReply).not.toHaveBeenCalled()
+  })
+
+  it('points an attachment row at our stored copy', async () => {
+    mirror.mockResolvedValue('/api/media/chat-media/account-acc/inbound/1-image.jpg')
+    const { db, mediaUpdates } = fakeDb()
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    await processMessengerEvent(db as any, event({
+      replyText: '',
+      items: [{ messageId: 'm1', contentType: 'image', text: null, mediaUrl: 'https://scontent.xx.fbcdn.net/a.jpg' }],
+    }))
+    expect(mirror.mock.calls[0][0]).toMatchObject({
+      accountId: 'acc',
+      messageId: 'm1',
+      url: 'https://scontent.xx.fbcdn.net/a.jpg',
+    })
+    expect(mediaUpdates).toEqual([
+      { id: 'row0', patch: { media_url: '/api/media/chat-media/account-acc/inbound/1-image.jpg' } },
+    ])
+  })
+
+  it('keeps the CDN link when the copy fails', async () => {
+    mirror.mockResolvedValue(null)
+    const { db, mediaUpdates } = fakeDb()
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    await processMessengerEvent(db as any, event({
+      replyText: '',
+      items: [{ messageId: 'm1', contentType: 'image', text: null, mediaUrl: 'https://scontent.xx.fbcdn.net/a.jpg' }],
+    }))
+    expect(mediaUpdates).toEqual([])
   })
 })

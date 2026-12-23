@@ -10,6 +10,7 @@ import { dispatchWebhookEvent } from '@/lib/webhooks/deliver'
 import { getMessengerUserName } from './api'
 import { findMessengerConfigByPage, type MessengerConfigRow } from './config'
 import { previewText, type MessengerInboundEvent } from './events'
+import { mirrorMessengerMedia } from './mirror'
 
 // Messenger messages land in the shared inbox and go through the same
 // pipeline as WhatsApp: flows first, then a parked automation waiting for
@@ -114,6 +115,29 @@ async function findOrCreateMessengerConversation(
   return { conversation: data, created: true }
 }
 
+/** Copy each newly stored attachment into our bucket. Best effort. */
+async function mirrorInboundAttachments(
+  db: SupabaseClient,
+  accountId: string,
+  event: MessengerInboundEvent,
+  inserted: { id: string; message_id: string }[],
+): Promise<void> {
+  for (const row of inserted) {
+    const item = event.items.find((i) => i.messageId === row.message_id)
+    if (!item?.mediaUrl) continue
+    const durable = await mirrorMessengerMedia({
+      storage: db.storage as never,
+      accountId,
+      messageId: item.messageId,
+      url: item.mediaUrl,
+      sentAt: event.sentAt,
+    })
+    if (!durable) continue
+    const { error } = await db.from('messages').update({ media_url: durable }).eq('id', row.id)
+    if (error) console.warn('[messenger] media url update failed:', error.message)
+  }
+}
+
 /**
  * Store one inbound Messenger event and hand it to the AI agent.
  * Never throws: a failure is logged and the event dropped.
@@ -179,7 +203,7 @@ export async function processMessengerEvent(
         })),
         { onConflict: 'conversation_id,message_id', ignoreDuplicates: true },
       )
-      .select('id')
+      .select('id, message_id')
     if (insertErr) {
       console.error('[messenger] message insert failed:', insertErr.message)
       return
@@ -270,6 +294,15 @@ export async function processMessengerEvent(
       content_type: event.items[0].contentType,
       text: event.replyText || null,
     })
+
+    // Last, so it never delays the replies above: copy attachments off
+    // Facebook's CDN (its links expire) and point the rows at our copy.
+    await mirrorInboundAttachments(
+      db,
+      accountId,
+      event,
+      (inserted as { id: string; message_id: string }[]) ?? [],
+    )
   } catch (err) {
     console.error('[messenger] processing failed:', err)
   }

@@ -260,7 +260,8 @@ export async function subscribeMessengerPage(
   pageId: string,
   pageAccessToken: string,
 ): Promise<void> {
-  const fields = 'messages,messaging_postbacks'
+  // Deliveries and reads drive the ✓✓ ticks on messages we send.
+  const fields = 'messages,messaging_postbacks,message_deliveries,message_reads'
   await graphFetch(
     `/${encodeURIComponent(pageId)}/subscribed_apps?subscribed_fields=${fields}`,
     pageAccessToken,
