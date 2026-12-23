@@ -158,12 +158,11 @@ describe('dispatchInboundToAiReply — eligibility gates', () => {
     expect(systemPrompt).toContain('Returns accepted within 30 days.')
   })
 
-  it('stands down when an active message-level automation exists', async () => {
+  it('still replies when an active message-level automation exists', async () => {
     h.state.autoResponders = [{ id: 'auto-1' }]
     await dispatchInboundToAiReply(ARGS)
-    expect(h.generateReply).not.toHaveBeenCalled()
-    expect(h.engineSendText).not.toHaveBeenCalled()
-    expect(h.sendTypingIndicator).not.toHaveBeenCalled()
+    expect(h.generateReply).toHaveBeenCalledTimes(1)
+    expect(h.engineSendText).toHaveBeenCalledTimes(1)
   })
 
   it('does not send when the atomic slot claim loses the race', async () => {
@@ -208,25 +207,44 @@ describe('dispatchInboundToAiReply — eligibility gates', () => {
     expect(h.engineSendText).not.toHaveBeenCalled()
   })
 
-  it('skips when a human agent is assigned', async () => {
+  it('still replies when a human agent is assigned', async () => {
     h.state.conv = {
       assigned_agent_id: 'agent-9',
       ai_autoreply_disabled: false,
       ai_reply_count: 0,
     }
     await dispatchInboundToAiReply(ARGS)
-    expect(h.engineSendText).not.toHaveBeenCalled()
-    expect(h.sendTypingIndicator).not.toHaveBeenCalled()
+    expect(h.engineSendText).toHaveBeenCalledTimes(1)
   })
 
-  it('skips when auto-reply was disabled on this conversation', async () => {
+  it('skips when the bot was paused on this conversation under 24h ago', async () => {
     h.state.conv = {
-      assigned_agent_id: null,
       ai_autoreply_disabled: true,
+      ai_autoreply_disabled_at: new Date(Date.now() - 60 * 60 * 1000).toISOString(),
       ai_reply_count: 0,
     }
     await dispatchInboundToAiReply(ARGS)
     expect(h.engineSendText).not.toHaveBeenCalled()
+  })
+
+  it('takes the thread back once a pause is 24h old', async () => {
+    h.state.conv = {
+      ai_autoreply_disabled: true,
+      ai_autoreply_disabled_at: new Date(Date.now() - 25 * 60 * 60 * 1000).toISOString(),
+      ai_reply_count: 0,
+    }
+    await dispatchInboundToAiReply(ARGS)
+    expect(h.engineSendText).toHaveBeenCalledTimes(1)
+  })
+
+  it('resets the reply budget once its 24h window has passed', async () => {
+    h.state.conv = {
+      ai_autoreply_disabled: false,
+      ai_reply_count: 3,
+      ai_reply_count_reset_at: new Date(Date.now() - 25 * 60 * 60 * 1000).toISOString(),
+    }
+    await dispatchInboundToAiReply(ARGS)
+    expect(h.state.rpcCalls).toHaveLength(1)
   })
 
   it('skips when the per-conversation cap is reached', async () => {

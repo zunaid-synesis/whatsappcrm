@@ -38,10 +38,11 @@ interface DispatchArgs {
  *
  * Eligibility gates (any → silent no-op):
  *   - AI off / auto-reply disabled for the account
- *   - a human agent is assigned (they own the thread)
- *   - auto-reply was disabled for this conversation (prior handoff)
- *   - the per-conversation reply cap is reached
+ *   - the bot was paused on this conversation (handoff / take over)
+ *     less than 24h ago — after that it resumes automatically
+ *   - the per-conversation reply budget for the last 24h is used up
  *   - there's nothing to reply to
+ * An assigned agent or an agent's own replies do NOT stop the bot.
  *
  * The 24h WhatsApp session window is inherently open here — we're
  * reacting to a customer message that just landed — so no separate
@@ -64,34 +65,37 @@ export async function dispatchInboundToAiReply(
     const config = await loadAiConfig(db, accountId)
     if (!config || !config.autoReplyEnabled) return
 
-    // Deterministic, user-configured responders win over the LLM — the
-    // caller already excludes messages a Flow consumed. Message-level
-    // automations (`new_message_received` / `keyword_match`) are
-    // dispatched independently for this same inbound and may send their
-    // own reply, so if the account has any active one we stand down to
-    // avoid double-texting the customer. (Relationship triggers like
-    // `first_inbound_message` don't count — they're not per-message
-    // auto-responders.)
-    const { data: autoResponders } = await db
-      .from('automations')
-      .select('id')
-      .eq('account_id', accountId)
-      .eq('is_active', true)
-      .in('trigger_type', ['new_message_received', 'keyword_match'])
-      .limit(1)
-    if (autoResponders && autoResponders.length > 0) return
+    // Flows still win (the caller skips messages a Flow consumed), but
+    // message-level automations no longer silence the bot: when AI
+    // auto-reply is on, the bot answers every customer message.
 
     const { data: conv, error: convErr } = await db
       .from('conversations')
-      .select('assigned_agent_id, ai_autoreply_disabled, ai_reply_count')
+      .select(
+        'ai_autoreply_disabled, ai_autoreply_disabled_at, ai_reply_count, ai_reply_count_reset_at',
+      )
       .eq('id', conversationId)
       .maybeSingle()
     if (convErr || !conv) return
-    if (conv.assigned_agent_id) return // a human owns this thread
-    if (conv.ai_autoreply_disabled) return // handed off / turned off here
+    // An assigned agent (or an agent's earlier replies) no longer blocks
+    // the bot. Only an explicit pause does — a handoff or "take over" —
+    // and that lapses after 24h: the bot then takes the thread back.
+    if (conv.ai_autoreply_disabled) {
+      if (!pauseExpired(conv.ai_autoreply_disabled_at)) return
+      await db
+        .from('conversations')
+        .update({ ai_autoreply_disabled: false, ai_handoff_summary: null })
+        .eq('id', conversationId)
+    }
     // Cheap early-out; the authoritative cap check is the atomic claim
-    // below (this read can race a concurrent inbound).
-    if (conv.ai_reply_count >= config.autoReplyMaxPerConversation) return
+    // below (this read can race a concurrent inbound). The cap is a
+    // rolling 24h budget, so an old window doesn't count.
+    if (
+      !replyWindowExpired(conv.ai_reply_count_reset_at) &&
+      conv.ai_reply_count >= config.autoReplyMaxPerConversation
+    ) {
+      return
+    }
 
     const messages = await buildConversationContext(db, conversationId)
     if (messages.length === 0) return
@@ -224,6 +228,30 @@ export async function dispatchInboundToAiReply(
   } catch (err) {
     console.error('[ai auto-reply] dispatch failed:', err)
   }
+}
+
+/** How long a handoff / "take over" pause lasts before the bot resumes. */
+export const AI_PAUSE_RESUME_MS = 24 * 60 * 60 * 1000
+
+/** True once a pause set at `disabledAt` is 24h old (or has no timestamp,
+ *  e.g. a row paused before that column existed and not yet backfilled). */
+export function pauseExpired(
+  disabledAt: string | null | undefined,
+  now: number = Date.now(),
+): boolean {
+  if (!disabledAt) return true
+  const t = Date.parse(disabledAt)
+  return Number.isNaN(t) || now - t >= AI_PAUSE_RESUME_MS
+}
+
+/** True when the rolling 24h reply budget started more than 24h ago. */
+export function replyWindowExpired(
+  resetAt: string | null | undefined,
+  now: number = Date.now(),
+): boolean {
+  if (!resetAt) return false
+  const t = Date.parse(resetAt)
+  return !Number.isNaN(t) && now - t >= AI_PAUSE_RESUME_MS
 }
 
 async function hasNewerInbound(
