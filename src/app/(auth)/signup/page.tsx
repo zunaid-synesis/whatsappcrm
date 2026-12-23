@@ -157,7 +157,7 @@ function SignupPageInner() {
               <UsersRound className="h-6 w-6 text-primary" />
             </div>
           ) : (
-            <BrandMark size="lg" className="mb-2" />
+            <BrandMark size="lg" className="mx-auto mb-2 block" />
           )}
           <CardTitle className="text-xl text-foreground">
             {inviteToken ? t("titleJoin") : t("title")}
