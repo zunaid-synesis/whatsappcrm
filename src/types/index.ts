@@ -116,6 +116,8 @@ export interface Contact {
   /** WhatsApp username without the leading @. Display only: usernames
    *  are user-changeable, so they must never key a contact. */
   wa_username?: string | null;
+  /** Page-scoped Messenger user ID (migration 076); null for WhatsApp contacts. */
+  messenger_psid?: string | null;
   name?: string;
   email?: string;
   company?: string;
@@ -196,6 +198,8 @@ export interface Conversation {
    *    handed off, shown to whoever takes the thread over.
    */
   ai_autoreply_disabled?: boolean;
+  /** Which channel the thread belongs to (migration 076). */
+  channel?: 'whatsapp' | 'messenger';
   ai_reply_count?: number;
   ai_handoff_summary?: string | null;
 }

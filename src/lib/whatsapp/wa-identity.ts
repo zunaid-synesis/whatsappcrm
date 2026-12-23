@@ -172,8 +172,10 @@ export function contactHandle(contact: {
   phone?: string | null
   wa_username?: string | null
   wa_user_id?: string | null
+  messenger_psid?: string | null
 }): string {
   if (contact.phone?.trim()) return contact.phone
+  if (contact.messenger_psid?.trim()) return 'Messenger'
   if (contact.wa_username?.trim()) return `@${contact.wa_username.trim()}`
   return contact.wa_user_id?.trim() ?? ''
 }

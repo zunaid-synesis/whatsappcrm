@@ -13,6 +13,8 @@ import {
 } from '@/lib/flows/meta-send'
 import { sendTypingIndicator } from '@/lib/whatsapp/meta-api'
 import { checkRateLimit, RATE_LIMITS } from '@/lib/rate-limit'
+import { loadMessengerCredentials } from '@/lib/messenger/config'
+import { sendMessengerSenderAction } from '@/lib/messenger/api'
 
 interface DispatchArgs {
   /** Tenancy key — drives config, contact, and whatsapp_config lookups. */
@@ -72,7 +74,7 @@ export async function dispatchInboundToAiReply(
     const { data: conv, error: convErr } = await db
       .from('conversations')
       .select(
-        'ai_autoreply_disabled, ai_autoreply_disabled_at, ai_reply_count, ai_reply_count_reset_at',
+        'channel, ai_autoreply_disabled, ai_autoreply_disabled_at, ai_reply_count, ai_reply_count_reset_at',
       )
       .eq('id', conversationId)
       .maybeSingle()
@@ -123,7 +125,11 @@ export async function dispatchInboundToAiReply(
     // nothing to undo on the handoff / no-text path. Strictly
     // best-effort: a failed indicator must never cost us the reply.
     if (inboundMessageId) {
-      await showTypingIndicator(db, accountId, inboundMessageId)
+      if (conv.channel === 'messenger') {
+        await showMessengerTyping(db, accountId, contactId)
+      } else {
+        await showTypingIndicator(db, accountId, inboundMessageId)
+      }
     }
 
     // Ground the reply in the account's knowledge base (best-effort).
@@ -275,6 +281,31 @@ async function hasNewerInbound(
  * every failure (no WhatsApp config, bad token, Meta 4xx) with a warning
  * — the indicator is cosmetic, the reply is not.
  */
+/** Messenger "typing…" for the contact. Best-effort, never throws. */
+async function showMessengerTyping(
+  db: ReturnType<typeof supabaseAdmin>,
+  accountId: string,
+  contactId: string,
+): Promise<void> {
+  try {
+    const { data: contact } = await db
+      .from('contacts')
+      .select('messenger_psid')
+      .eq('id', contactId)
+      .eq('account_id', accountId)
+      .maybeSingle()
+    if (!contact?.messenger_psid) return
+    const { pageAccessToken } = await loadMessengerCredentials(db, accountId)
+    await sendMessengerSenderAction({
+      pageAccessToken,
+      psid: contact.messenger_psid,
+      action: 'typing_on',
+    })
+  } catch (err) {
+    console.warn('[ai auto-reply] Messenger typing indicator failed (continuing):', err)
+  }
+}
+
 async function showTypingIndicator(
   db: ReturnType<typeof supabaseAdmin>,
   accountId: string,

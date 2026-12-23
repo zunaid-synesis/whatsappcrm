@@ -1,0 +1,212 @@
+import type { SupabaseClient } from '@supabase/supabase-js'
+import { decrypt } from '@/lib/whatsapp/encryption'
+import { isUniqueViolation } from '@/lib/contacts/dedupe'
+import { reopenClosedConversation } from '@/lib/conversations/reopen'
+import { claimFirstInboundMessage } from '@/lib/conversations/first-inbound'
+import { dispatchInboundToAiReply } from '@/lib/ai/auto-reply'
+import { dispatchWebhookEvent } from '@/lib/webhooks/deliver'
+import { getMessengerUserName } from './api'
+import { findMessengerConfigByPage, type MessengerConfigRow } from './config'
+import { previewText, type MessengerInboundEvent } from './events'
+
+// Phase 1: Messenger messages land in the shared inbox and the AI agent
+// answers them. Flows and automations are WhatsApp-only for now (their
+// send steps don't speak Messenger yet), so they are not dispatched here.
+
+interface ContactRow {
+  id: string
+  name: string | null
+}
+
+async function findContactByPsid(
+  db: SupabaseClient,
+  accountId: string,
+  psid: string,
+): Promise<ContactRow | null> {
+  const { data } = await db
+    .from('contacts')
+    .select('id, name')
+    .eq('account_id', accountId)
+    .eq('messenger_psid', psid)
+    .maybeSingle()
+  return (data as ContactRow | null) ?? null
+}
+
+async function findOrCreateMessengerContact(
+  db: SupabaseClient,
+  config: MessengerConfigRow,
+  psid: string,
+): Promise<{ contact: ContactRow; created: boolean } | null> {
+  const existing = await findContactByPsid(db, config.account_id, psid)
+  if (existing) return { contact: existing, created: false }
+
+  let name: string | null = null
+  try {
+    name = await getMessengerUserName(psid, decrypt(config.page_access_token))
+  } catch {
+    name = null
+  }
+
+  const { data, error } = await db
+    .from('contacts')
+    .insert({
+      account_id: config.account_id,
+      user_id: config.user_id,
+      // Messenger gives no phone number; '' is ignored by the phone
+      // unique index (migration 022) and the PSID index keeps it unique.
+      phone: '',
+      name: name ?? 'Messenger user',
+      messenger_psid: psid,
+    })
+    .select('id, name')
+    .single()
+
+  if (error) {
+    if (isUniqueViolation(error)) {
+      const raced = await findContactByPsid(db, config.account_id, psid)
+      if (raced) return { contact: raced, created: false }
+    }
+    console.error('[messenger] contact create failed:', error.message)
+    return null
+  }
+  return { contact: data as ContactRow, created: true }
+}
+
+async function findOrCreateMessengerConversation(
+  db: SupabaseClient,
+  config: MessengerConfigRow,
+  contactId: string,
+): Promise<{ conversation: Record<string, unknown> & { id: string }; created: boolean } | null> {
+  const find = async () => {
+    const { data } = await db
+      .from('conversations')
+      .select('*')
+      .eq('account_id', config.account_id)
+      .eq('contact_id', contactId)
+      .order('created_at', { ascending: true })
+      .limit(1)
+    return data && data.length > 0 ? data[0] : null
+  }
+  const existing = await find()
+  if (existing) return { conversation: existing, created: false }
+
+  const { data, error } = await db
+    .from('conversations')
+    .insert({
+      account_id: config.account_id,
+      user_id: config.user_id,
+      contact_id: contactId,
+      channel: 'messenger',
+    })
+    .select()
+    .single()
+  if (error) {
+    if (isUniqueViolation(error)) {
+      const raced = await find()
+      if (raced) return { conversation: raced, created: false }
+    }
+    console.error('[messenger] conversation create failed:', error.message)
+    return null
+  }
+  return { conversation: data, created: true }
+}
+
+/**
+ * Store one inbound Messenger event and hand it to the AI agent.
+ * Never throws: a failure is logged and the event dropped.
+ */
+export async function processMessengerEvent(
+  db: SupabaseClient,
+  event: MessengerInboundEvent,
+): Promise<void> {
+  try {
+    const config = await findMessengerConfigByPage(db, event.pageId)
+    if (!config) {
+      console.warn('[messenger] event for an unconnected Page skipped:', event.pageId)
+      return
+    }
+    const accountId = config.account_id
+
+    const contactOutcome = await findOrCreateMessengerContact(db, config, event.psid)
+    if (!contactOutcome) return
+    const contactId = contactOutcome.contact.id
+
+    const convOutcome = await findOrCreateMessengerConversation(db, config, contactId)
+    if (!convOutcome) return
+    const conversation = convOutcome.conversation
+
+    if (convOutcome.created) {
+      await dispatchWebhookEvent(db, accountId, 'conversation.created', {
+        conversation_id: conversation.id,
+        contact_id: contactId,
+        channel: 'messenger',
+      })
+    }
+
+    // Idempotent insert (Meta retries deliveries with the same mid): the
+    // (conversation_id, message_id) unique index from migration 037 turns
+    // a replay into a no-op, and an empty result means "already stored".
+    const { data: inserted, error: insertErr } = await db
+      .from('messages')
+      .upsert(
+        event.items.map((item, i) => ({
+          conversation_id: conversation.id,
+          sender_type: 'customer',
+          content_type: item.contentType === 'location' ? 'text' : item.contentType,
+          content_text: item.text,
+          media_url: item.mediaUrl,
+          message_id: item.messageId,
+          status: 'delivered',
+          // The AI's "newer message?" check looks at the latest customer
+          // row, so the text row (id = mid) must sort last; attachments
+          // of the same message are stamped a few ms earlier.
+          created_at:
+            item.messageId === event.mid
+              ? event.sentAt
+              : new Date(Date.parse(event.sentAt) - (event.items.length - i)).toISOString(),
+        })),
+        { onConflict: 'conversation_id,message_id', ignoreDuplicates: true },
+      )
+      .select('id')
+    if (insertErr) {
+      console.error('[messenger] message insert failed:', insertErr.message)
+      return
+    }
+    if (!inserted || inserted.length === 0) return // replayed delivery
+
+    await claimFirstInboundMessage(
+      db,
+      conversation as { id: string; first_inbound_at?: string | null },
+      event.sentAt,
+    )
+
+    const { error: bumpErr } = await db.rpc('bump_conversation_on_inbound', {
+      p_conversation_id: conversation.id,
+      p_last_message_text: previewText(event.items[event.items.length - 1]),
+    })
+    if (bumpErr) console.error('[messenger] conversation bump failed:', bumpErr.message)
+
+    await reopenClosedConversation(db, conversation as { id: string; status?: string | null })
+
+    if (event.replyText.trim()) {
+      await dispatchInboundToAiReply({
+        accountId,
+        conversationId: conversation.id,
+        contactId,
+        configOwnerUserId: config.user_id,
+        inboundMessageId: event.mid,
+      })
+    }
+
+    await dispatchWebhookEvent(db, accountId, 'message.received', {
+      conversation_id: conversation.id,
+      contact_id: contactId,
+      channel: 'messenger',
+      messenger_message_id: event.mid,
+      content_type: event.items[0].contentType,
+      text: event.replyText || null,
+    })
+  } catch (err) {
+    console.error('[messenger] processing failed:', err)
+  }
+}

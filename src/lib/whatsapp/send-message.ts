@@ -43,6 +43,16 @@ import {
 import { resolveContactSendTarget } from '@/lib/whatsapp/wa-identity';
 import { applyPendingMessageStatuses } from '@/lib/whatsapp/message-status-sync';
 import type { MessageTemplate } from '@/types';
+import { resolveMetaMediaLink } from '@/lib/storage/media-access';
+import {
+  sendMessengerAttachment,
+  sendMessengerText,
+  type MessengerAttachmentType,
+} from '@/lib/messenger/api';
+import {
+  lastCustomerMessageAt,
+  loadMessengerCredentials,
+} from '@/lib/messenger/config';
 import {
   resolveTemplateRow,
   templateBodyParams,
@@ -237,6 +247,11 @@ export async function sendMessageToConversation(
   }
 
   const contact = conversation.contact;
+
+  // Messenger threads go through the Messenger Send API instead.
+  if (conversation.channel === 'messenger') {
+    return sendMessengerAgentMessage(db, accountId, conversation, params);
+  }
 
   // A contact is addressable by phone number OR by business-scoped user
   // ID. Meta withholds the phone number for a customer who has adopted
@@ -552,4 +567,131 @@ export async function sendMessageToConversation(
   }
 
   return { messageId: messageRecord.id, whatsappMessageId: waMessageId };
+}
+
+const MESSENGER_ATTACHMENT_TYPE: Record<string, MessengerAttachmentType> = {
+  image: 'image',
+  video: 'video',
+  audio: 'audio',
+  document: 'file',
+};
+
+/**
+ * Agent reply on a Messenger conversation: text or a media attachment.
+ * Templates and WhatsApp interactive messages don't exist on Messenger.
+ * Persists the row and pauses any active Flow run, like the WhatsApp path.
+ */
+async function sendMessengerAgentMessage(
+  db: SupabaseClient,
+  accountId: string,
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  conversation: any,
+  params: SendMessageParams
+): Promise<SendMessageResult> {
+  const { conversationId, messageType, contentText, mediaUrl, replyToMessageId, senderId } =
+    params;
+  const contact = conversation.contact;
+
+  if (messageType === 'template' || messageType === 'interactive') {
+    throw new SendMessageError(
+      'bad_request',
+      messageType === 'template'
+        ? 'WhatsApp templates cannot be sent on Messenger. Send a normal message instead.'
+        : 'Button and list messages cannot be sent on Messenger yet.',
+      400
+    );
+  }
+  if (!contact?.messenger_psid) {
+    throw new SendMessageError('bad_request', 'This contact has no Messenger ID', 400);
+  }
+
+  // Page token is server-only (migration 076): read it with the service role.
+  let pageAccessToken: string;
+  try {
+    ({ pageAccessToken } = await loadMessengerCredentials(supabaseAdmin(), accountId));
+  } catch {
+    throw new SendMessageError(
+      'not_configured',
+      'Facebook Messenger is not connected. Connect a Page in Settings → Messenger.',
+      400
+    );
+  }
+
+  const target = {
+    pageAccessToken,
+    psid: contact.messenger_psid as string,
+    lastCustomerMessageAt: await lastCustomerMessageAt(supabaseAdmin(), conversationId),
+  };
+
+  let messengerMessageId: string;
+  try {
+    const attachmentType = MESSENGER_ATTACHMENT_TYPE[messageType];
+    if (attachmentType) {
+      if (!mediaUrl) throw new Error('A media URL is required');
+      messengerMessageId = await sendMessengerAttachment({
+        ...target,
+        type: attachmentType,
+        url: await resolveMetaMediaLink(mediaUrl, accountId),
+      });
+      // Messenger attachments carry no caption: send it as a follow-up text.
+      if (contentText?.trim()) {
+        await sendMessengerText({ ...target, text: contentText });
+      }
+    } else {
+      messengerMessageId = await sendMessengerText({ ...target, text: contentText ?? '' });
+    }
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    throw new SendMessageError('meta_error', `Messenger: ${msg}`, 502);
+  }
+
+  const { data: messageRecord, error: msgError } = await db
+    .from('messages')
+    .insert({
+      conversation_id: conversationId,
+      sender_type: 'agent',
+      sender_id: senderId ?? null,
+      content_type: messageType,
+      content_text: contentText ?? null,
+      media_url: mediaUrl || null,
+      message_id: messengerMessageId,
+      status: 'sent',
+      reply_to_message_id: replyToMessageId || null,
+    })
+    .select()
+    .single();
+  if (msgError) {
+    throw new SendMessageError(
+      'db_error',
+      `Message sent to Messenger but failed to save to DB: ${msgError.message}`,
+      500
+    );
+  }
+
+  await db
+    .from('conversations')
+    .update({
+      last_message_text: contentText?.trim() || `[${messageType}]`,
+      last_message_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+    })
+    .eq('id', conversationId)
+    .eq('account_id', accountId);
+
+  try {
+    await supabaseAdmin()
+      .from('flow_runs')
+      .update({
+        status: 'paused_by_agent',
+        ended_at: new Date().toISOString(),
+        end_reason: 'agent_replied',
+      })
+      .eq('account_id', accountId)
+      .eq('contact_id', contact.id)
+      .eq('status', 'active');
+  } catch {
+    // best-effort, same as the WhatsApp path
+  }
+
+  return { messageId: messageRecord.id, whatsappMessageId: messengerMessageId };
 }

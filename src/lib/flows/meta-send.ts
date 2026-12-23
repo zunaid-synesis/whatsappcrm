@@ -17,6 +17,17 @@ import {
 } from '@/lib/whatsapp/engine-send'
 import { supabaseAdmin } from './admin-client'
 import { getT } from '@/lib/i18n/translate'
+import { resolveMetaMediaLink } from '@/lib/storage/media-access'
+import {
+  sendMessengerAttachment,
+  sendMessengerText,
+  type MessengerSendTarget,
+} from '@/lib/messenger/api'
+import {
+  conversationChannel,
+  messengerUnsupported,
+  resolveMessengerTarget,
+} from '@/lib/messenger/send'
 
 const t = getT('LibErrors')
 
@@ -64,8 +75,24 @@ async function engineSendBase(
     row: Record<string, unknown>
     lastMessageText: string
   },
+  /** How to deliver on a Messenger conversation. Omitted → the message
+   *  kind isn't available on Messenger yet and the send fails clearly. */
+  messenger?: (target: MessengerSendTarget) => Promise<string>,
+  kindLabel = 'These',
 ): Promise<{ whatsapp_message_id: string }> {
   const db = supabaseAdmin()
+
+  if ((await conversationChannel(db, args.accountId, args.conversationId)) === 'messenger') {
+    if (!messenger) throw messengerUnsupported(kindLabel)
+    const target = await resolveMessengerTarget(db, args)
+    const messengerMessageId = await messenger(target)
+    await persistBotMessage(db, {
+      accountId: args.accountId,
+      conversationId: args.conversationId,
+      ...message(messengerMessageId),
+    })
+    return { whatsapp_message_id: messengerMessageId }
+  }
 
   const recipient = await resolveEngineRecipient(db, args)
 
@@ -136,6 +163,7 @@ export async function engineSendText(
       },
       lastMessageText: args.text,
     }),
+    (target) => sendMessengerText({ ...target, text: args.text }),
   )
 }
 
@@ -189,6 +217,16 @@ export async function engineSendMedia(
         },
         lastMessageText: preview,
       }
+    },
+    async (target) => {
+      const id = await sendMessengerAttachment({
+        ...target,
+        type: args.kind === 'document' ? 'file' : args.kind,
+        url: await resolveMetaMediaLink(args.link, args.accountId),
+      })
+      // Messenger attachments carry no caption: follow up with it as text.
+      if (args.caption?.trim()) await sendMessengerText({ ...target, text: args.caption })
+      return id
     },
   )
 }
