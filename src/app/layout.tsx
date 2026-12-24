@@ -2,7 +2,10 @@ import type { Metadata, Viewport } from "next";
 import { NextIntlClientProvider } from 'next-intl';
 import { getLocale, getMessages, getTranslations } from 'next-intl/server';
 import { BRAND_LOGO_URL, BRAND_NAME } from '@/lib/brand';
-import { Inter } from "next/font/google";
+import { Hind_Siliguri, Inter, Lato, Nunito, Open_Sans, Poppins, Roboto } from "next/font/google";
+import { getRequestBranding } from "@/lib/branding/server";
+import { brandingCss, brandingHtmlAttributes } from "@/lib/branding/branding";
+import { BrandingProvider } from "@/components/branding-provider";
 import Script from "next/script";
 import "./globals.css";
 import { ThemeProvider } from "@/hooks/use-theme";
@@ -21,10 +24,35 @@ const inter = Inter({
   subsets: ["latin"],
 });
 
+// Fonts a workspace can pick in Settings → Branding. Not preloaded: the
+// browser only downloads the one the workspace actually uses.
+const roboto = Roboto({ variable: "--font-roboto", subsets: ["latin"], preload: false });
+const openSans = Open_Sans({ variable: "--font-open-sans", subsets: ["latin"], preload: false });
+const lato = Lato({ variable: "--font-lato", subsets: ["latin"], weight: ["400", "700"], preload: false });
+const poppins = Poppins({
+  variable: "--font-poppins",
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  preload: false,
+});
+const nunito = Nunito({ variable: "--font-nunito", subsets: ["latin"], preload: false });
+const hindSiliguri = Hind_Siliguri({
+  variable: "--font-hind-siliguri",
+  subsets: ["bengali", "latin"],
+  weight: ["400", "500", "600", "700"],
+  preload: false,
+});
+const FONT_VARIABLES = [roboto, openSans, lato, poppins, nunito, hindSiliguri]
+  .map((f) => f.variable)
+  .join(" ");
+
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("Metadata");
+  const branding = await getRequestBranding();
   return {
     ...metadata,
+    title: { default: branding.name, template: `%s — ${branding.name}` },
+    icons: { icon: [{ url: branding.logo ?? "/icon" }] },
     description: t("description"),
   };
 }
@@ -77,6 +105,13 @@ const THEME_BOOT_SCRIPT = `
     var MODE_DEFAULT = ${JSON.stringify(DEFAULT_MODE)};
     var MODES = ${JSON.stringify(MODES)};
     var savedMode = localStorage.getItem(MODE_KEY);
+    // No personal choice: the workspace default (Settings → Branding),
+    // where "system" follows the device.
+    var wsMode = d.dataset.defaultMode;
+    if (wsMode === "system") {
+      wsMode = window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+    }
+    if (MODES.indexOf(wsMode) !== -1) MODE_DEFAULT = wsMode;
     d.dataset.mode = MODES.indexOf(savedMode) !== -1 ? savedMode : MODE_DEFAULT;
   } catch (_e) {
     d.dataset.theme = ${JSON.stringify(DEFAULT_THEME)};
@@ -92,13 +127,20 @@ export default async function RootLayout({
 }>) {
   const locale = await getLocale();
   const messages = await getMessages();
+  const branding = await getRequestBranding();
+  const brandCss = brandingCss(branding);
+  const serverMode =
+    branding.default_mode === "light" || branding.default_mode === "dark"
+      ? branding.default_mode
+      : DEFAULT_MODE;
 
   return (
     <html
       lang={locale}
       data-theme={DEFAULT_THEME}
-      data-mode={DEFAULT_MODE}
-      className={`${inter.variable} h-full antialiased`}
+      data-mode={serverMode}
+      {...brandingHtmlAttributes(branding)}
+      className={`${inter.variable} ${FONT_VARIABLES} h-full antialiased`}
       // The `theme-boot` script below rewrites `data-theme` and
       // `data-mode` on <html> from localStorage before React hydrates,
       // so for any non-default choice the client DOM intentionally
@@ -109,6 +151,11 @@ export default async function RootLayout({
       suppressHydrationWarning
     >
       <head>
+        {brandCss && (
+          // Workspace colors / font / size. Values are validated hex
+          // colors and fixed ids (lib/branding), never free text.
+          <style id="brand-css" dangerouslySetInnerHTML={{ __html: brandCss }} />
+        )}
         <Script
           id="theme-boot"
           strategy="beforeInteractive"
@@ -117,10 +164,12 @@ export default async function RootLayout({
       </head>
       <body className="min-h-full bg-background text-foreground font-sans">
         <NextIntlClientProvider messages={messages} locale={locale}>
-          <ThemeProvider>
-            {children}
-            <ThemedToaster />
-          </ThemeProvider>
+          <BrandingProvider value={branding}>
+            <ThemeProvider>
+              {children}
+              <ThemedToaster />
+            </ThemeProvider>
+          </BrandingProvider>
         </NextIntlClientProvider>
       </body>
     </html>

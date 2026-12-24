@@ -7,6 +7,7 @@ import { MODES, THEMES, type Mode, type ThemeId } from "@/lib/themes";
 import { cn } from "@/lib/utils";
 import { useTranslations } from "next-intl";
 import { SettingsPanelHead } from "./settings-panel-head";
+import { useBranding } from "@/components/branding-provider";
 
 /**
  * Appearance panel — light/dark mode + accent-color picker.
@@ -23,6 +24,8 @@ import { SettingsPanelHead } from "./settings-panel-head";
 export function AppearancePanel() {
   const { theme, setTheme, mode, setMode } = useTheme();
   const t = useTranslations("Settings.appearance");
+  // A workspace brand color (Settings → Branding) overrides the accent.
+  const brandLocked = !!useBranding().brand_color;
 
   return (
     <section className="max-w-3xl animate-in fade-in-50 duration-200">
@@ -58,6 +61,9 @@ export function AppearancePanel() {
           <Palette className="size-4 text-muted-foreground" />
           {t("accentColor")}
         </h3>
+        {brandLocked && (
+          <p className="text-sm text-muted-foreground">{t("accentLockedByBrand")}</p>
+        )}
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {THEMES.map((tObj) => (

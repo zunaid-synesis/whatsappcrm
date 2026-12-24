@@ -1,6 +1,7 @@
 import {
   Coins,
   FileText,
+  Brush,
   Inbox,
   KeyRound,
   LayoutGrid,
@@ -28,6 +29,7 @@ export const SETTINGS_SECTIONS = [
   'profile',
   'security',
   'appearance',
+  'branding',
   'whatsapp',
   'messenger',
   'templates',
@@ -56,6 +58,7 @@ export const SECTION_META: Record<SettingsSection, SectionMeta> = {
   profile: { id: 'profile', label: 'Your profile', icon: User, group: 'account' },
   security: { id: 'security', label: 'Login & security', icon: Shield, group: 'account' },
   appearance: { id: 'appearance', label: 'Appearance', icon: Palette, group: 'account' },
+  branding: { id: 'branding', label: 'Branding', icon: Brush, group: 'workspace' },
   whatsapp: { id: 'whatsapp', label: 'WhatsApp', icon: PlugZap, group: 'workspace' },
   messenger: { id: 'messenger', label: 'Messenger', icon: MessageCircle, group: 'workspace' },
   templates: { id: 'templates', label: 'Templates', icon: FileText, group: 'workspace' },

@@ -14,6 +14,9 @@ const tablesWithoutDomainData = new Set([
   "account_invitations",
   "member_presence",
   "pending_message_statuses",
+  // Cosmetic only (name, logo, colors): fine to drop with an empty
+  // personal account when its owner joins a team.
+  "account_branding",
 ]);
 
 function accountScopedTables(): Set<string> {

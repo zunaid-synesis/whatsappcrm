@@ -1,5 +1,6 @@
 import { getRequestConfig } from 'next-intl/server';
 import { brandMessages } from '@/lib/brand';
+import { getRequestBranding } from '@/lib/branding/server';
 
 const SUPPORTED_LOCALES = ['en', 'pt', 'es', 'ko'] as const;
 
@@ -24,6 +25,8 @@ export default getRequestConfig(async () => {
 
   return {
     locale,
-    messages: brandMessages(messages),
+    // The workspace's product name (Settings → Branding) replaces the
+    // stock name in every message.
+    messages: brandMessages(messages, (await getRequestBranding()).name),
   };
 });

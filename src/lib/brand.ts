@@ -29,8 +29,15 @@ export function brandText(text: string, name: string = BRAND_NAME): string {
 
 /** Deep-copy a message catalogue with the product name replaced in
  *  every string value (keys are left alone). */
+const brandedCache = new WeakMap<object, Map<string, unknown>>()
+
 export function brandMessages<T>(messages: T, name: string = BRAND_NAME): T {
   if (name === DEFAULT_NAME) return messages
+  // Runs per request (the name can differ per workspace), so remember
+  // the result for each catalogue + name pair.
+  const byName = messages && typeof messages === 'object' ? brandedCache.get(messages) : undefined
+  const hit = byName?.get(name)
+  if (hit) return hit as T
   const walk = (v: unknown): unknown => {
     if (typeof v === 'string') return brandText(v, name)
     if (Array.isArray(v)) return v.map(walk)
@@ -39,5 +46,12 @@ export function brandMessages<T>(messages: T, name: string = BRAND_NAME): T {
     }
     return v
   }
-  return walk(messages) as T
+  const branded = walk(messages) as T
+  if (messages && typeof messages === 'object') {
+    const map = brandedCache.get(messages) ?? new Map<string, unknown>()
+    if (map.size > 50) map.clear()
+    map.set(name, branded)
+    brandedCache.set(messages, map)
+  }
+  return branded
 }
