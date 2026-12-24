@@ -1,4 +1,5 @@
-import { NextResponse } from 'next/server'
+import { after, NextResponse } from 'next/server'
+import { afterMeetingChange } from '@/lib/calendar/notify'
 import { requireRole, toErrorResponse } from '@/lib/auth/account'
 import { hasMinRole } from '@/lib/auth/roles'
 import { supabaseAdmin } from '@/lib/ai/admin-client'
@@ -17,7 +18,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     const db = supabaseAdmin()
     const { data: meeting } = await db
       .from('meetings')
-      .select('id, host_user_id, starts_at, ends_at')
+      .select('id, host_user_id, starts_at, ends_at, status')
       .eq('id', id)
       .eq('account_id', accountId)
       .maybeSingle()
@@ -58,6 +59,19 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     if (error) {
       if (isDoubleBooking(error)) return NextResponse.json({ error: 'The host already has a meeting at that time.' }, { status: 409 })
       throw error
+    }
+    // Tell the customer when the meeting is cancelled or moved (and the
+    // host, if an admin changed it for them).
+    const cancelled = patch.status === 'cancelled' && meeting.status !== 'cancelled'
+    const moved =
+      !cancelled &&
+      data.status === 'scheduled' &&
+      patch.starts_at !== undefined &&
+      patch.starts_at !== new Date(meeting.starts_at as string).toISOString()
+    if (cancelled || moved) {
+      const origin = new URL(request.url).origin
+      const byHost = meeting.host_user_id === userId
+      after(() => afterMeetingChange(id, cancelled ? 'cancelled' : 'rescheduled', { origin, byHost }))
     }
     return NextResponse.json({ meeting: data })
   } catch (err) {

@@ -208,7 +208,11 @@ export interface Conversation {
 // Notifications (migration 027)
 // ============================================================
 
-export type NotificationType = 'conversation_assigned';
+export type NotificationType =
+  | 'conversation_assigned'
+  | 'meeting_booked'
+  | 'meeting_rescheduled'
+  | 'meeting_cancelled';
 
 export interface Notification {
   id: string;
@@ -218,6 +222,8 @@ export interface Notification {
   type: NotificationType;
   conversation_id?: string;
   contact_id?: string;
+  /** The meeting, for meeting_* types (Sprint 7). */
+  meeting_id?: string;
   /** Who triggered it. Null when an automation/system assigned it. */
   actor_user_id?: string;
   title: string;

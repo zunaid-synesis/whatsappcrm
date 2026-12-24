@@ -38,7 +38,23 @@ export async function GET(request: Request) {
       db.from('profiles').select('user_id, full_name, email').eq('account_id', accountId),
     ])
     if (error) throw error
+    // For one contact (chat panels): what was sent about each meeting.
+    let notices: Record<string, { kind: string; status: string; channel: string | null; detail: string | null; created_at: string }[]> | undefined
+    if (contactId && meetings?.length) {
+      const { data: rows } = await db
+        .from('meeting_notices')
+        .select('meeting_id, kind, status, channel, detail, created_at')
+        .eq('account_id', accountId)
+        .in('meeting_id', meetings.map((m) => (m as { id: string }).id))
+        .order('created_at')
+      notices = {}
+      for (const r of rows ?? []) {
+        const { meeting_id, ...rest } = r as { meeting_id: string; kind: string; status: string; channel: string | null; detail: string | null; created_at: string }
+        ;(notices[meeting_id] ??= []).push(rest)
+      }
+    }
     return NextResponse.json({
+      notices,
       meetings: meetings ?? [],
       hosts: (members ?? []).map((m) => ({ id: m.user_id as string, name: (m.full_name as string | null) || (m.email as string) })),
       me: userId,

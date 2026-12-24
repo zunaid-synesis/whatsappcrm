@@ -5,7 +5,7 @@ import { ChevronLeft, Clock, Video } from 'lucide-react';
 import { getTranslations } from 'next-intl/server';
 
 import { supabaseAdmin } from '@/lib/ai/admin-client';
-import { loadPublicBookingPage } from '@/lib/calendar/server';
+import { loadPublicBookingPage, resolveLinkedGuest } from '@/lib/calendar/server';
 import { BookingFrame } from '@/components/booking/booking-frame';
 import { BookingWidget } from '@/components/booking/booking-widget';
 
@@ -21,11 +21,22 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   };
 }
 
-export default async function BookTypePage({ params }: { params: Promise<{ slug: string; type: string }> }) {
+export default async function BookTypePage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ slug: string; type: string }>;
+  searchParams: Promise<{ t?: string | string[] }>;
+}) {
   const { slug, type: typeSlug } = await params;
-  const booking = await loadPublicBookingPage(supabaseAdmin(), slug);
+  const { t: linkParam } = await searchParams;
+  const db = supabaseAdmin();
+  const booking = await loadPublicBookingPage(db, slug);
   const type = booking?.types.find((t) => t.slug === typeSlug);
   if (!booking || !type) notFound();
+  // A personal link sent from a chat: pre-fill the form for that contact.
+  const linkToken = typeof linkParam === 'string' ? linkParam : undefined;
+  const linked = linkToken ? await resolveLinkedGuest(db, booking.host.account_id, linkToken) : null;
   const t = await getTranslations('Booking');
   const initials = booking.host.name
     .split(/\s+/)
@@ -71,6 +82,8 @@ export default async function BookTypePage({ params }: { params: Promise<{ slug:
           <BookingWidget
             pageSlug={slug}
             hostName={booking.host.name}
+            prefill={linked?.prefill}
+            link={linked ? linkToken : undefined}
             type={{
               slug: type.slug,
               name: type.name,

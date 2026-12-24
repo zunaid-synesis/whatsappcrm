@@ -1,8 +1,9 @@
-import { NextResponse } from 'next/server'
+import { after, NextResponse } from 'next/server'
 import { supabaseAdmin } from '@/lib/ai/admin-client'
 import { checkRateLimit, getClientIp, rateLimitResponse } from '@/lib/rate-limit'
 import { createBooking, validateGuest } from '@/lib/calendar/booking'
-import { loadPublicBookingPage } from '@/lib/calendar/server'
+import { loadPublicBookingPage, resolveLinkedGuest } from '@/lib/calendar/server'
+import { afterMeetingChange } from '@/lib/calendar/notify'
 
 // Public: book a time. No login; rate-limited per IP; a hidden
 // "website" field catches simple bots.
@@ -28,7 +29,15 @@ export async function POST(request: Request, { params }: { params: Promise<{ slu
   const guest = validateGuest(body, type)
   if (!guest.ok) return NextResponse.json({ error: guest.error }, { status: 400 })
 
-  const result = await createBooking(db, booking, type, start, guest.value)
+  // A personal link from a chat ties the booking to that contact and chat.
+  const linked = body.link ? await resolveLinkedGuest(db, booking.host.account_id, body.link) : null
+  const result = await createBooking(db, booking, type, start, guest.value, {
+    contactId: linked?.contactId ?? null,
+    conversationId: linked?.conversationId ?? null,
+  })
   if (!result.ok) return NextResponse.json({ error: result.error }, { status: result.status })
+  const meetingId = result.meeting.id
+  const origin = new URL(request.url).origin
+  after(() => afterMeetingChange(meetingId, 'booked', { origin }))
   return NextResponse.json({ meeting: result.meeting, manageToken: result.manageToken }, { status: 201 })
 }

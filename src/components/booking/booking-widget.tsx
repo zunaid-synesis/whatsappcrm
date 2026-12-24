@@ -25,7 +25,9 @@ interface Props {
   /** Set when moving an existing booking from the manage page. */
   reschedule?: { token: string; onDone: (startsAt: string, endsAt: string) => void };
   /** Pre-fill (from a personal link sent in the chat, Sprint 7). */
-  prefill?: { name?: string; phone?: string; email?: string };
+  prefill?: { name?: string; phone?: string; email?: string; company?: string };
+  /** The personal link's token, sent back with the booking. */
+  link?: string;
 }
 
 interface Booked {
@@ -44,7 +46,7 @@ function guessTimeZone(): string {
   }
 }
 
-export function BookingWidget({ pageSlug, hostName, type, reschedule, prefill }: Props) {
+export function BookingWidget({ pageSlug, hostName, type, reschedule, prefill, link }: Props) {
   const t = useTranslations('Booking');
   const [tz, setTz] = useState('UTC');
   const [month, setMonth] = useState<string | null>(null); // 'YYYY-MM-01' in guest tz
@@ -57,7 +59,7 @@ export function BookingWidget({ pageSlug, hostName, type, reschedule, prefill }:
     name: prefill?.name ?? '',
     phone: prefill?.phone ?? '',
     email: prefill?.email ?? '',
-    company: '',
+    company: prefill?.company ?? '',
     notes: '',
     website: '',
   });
@@ -178,7 +180,7 @@ export function BookingWidget({ pageSlug, hostName, type, reschedule, prefill }:
       const res = await fetch(`/api/book/${encodeURIComponent(pageSlug)}/${encodeURIComponent(type.slug)}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...form, start: slot, timezone: tz }),
+        body: JSON.stringify({ ...form, start: slot, timezone: tz, ...(link ? { link } : {}) }),
       });
       const body = (await res.json().catch(() => ({}))) as {
         error?: string;

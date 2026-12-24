@@ -3287,7 +3287,9 @@
     "prefsFailed": "No se pudo guardar tu elección",
     "bannerText": "Recibe avisos de nuevos mensajes de clientes en este dispositivo.",
     "bannerAction": "Activar",
-    "bannerDismiss": "Ahora no"
+    "bannerDismiss": "Ahora no",
+    "meetings": "Reuniones",
+    "meetingsDesc": "Reservas nuevas, movidas y canceladas, y recordatorios antes de tus reuniones."
   },
   "Booking": {
     "genericError": "Algo salió mal. Inténtalo de nuevo.",
@@ -3433,6 +3435,38 @@
     "daysOff": "Días libres",
     "daysOffDesc": "Festivos y permisos: sin reservas en estas fechas.",
     "addDayOff": "Añadir día libre",
-    "removeDayOff": "Quitar día libre"
+    "removeDayOff": "Quitar día libre",
+    "messagesCard": "Mensajes a clientes",
+    "messagesCardDesc": "Confirmaciones, cambios y recordatorios llegan al cliente en su chat de WhatsApp o Messenger.",
+    "notifyCustomer": "Enviar mensajes en el chat",
+    "notifyCustomerDesc": "Confirmación de la reserva, nueva hora, cancelación y recordatorios.",
+    "reminders": "Recordatorios",
+    "remindersDesc": "Antes de la reunión, al cliente en el chat y a ti por notificación push. Elige hasta cuatro.",
+    "leadMinutes": "{n} min antes",
+    "leadHours": "{n} h antes",
+    "leadDay": "1 día antes",
+    "waTemplate": "Plantilla de WhatsApp (fuera de 24 horas)",
+    "waTemplateDesc": "WhatsApp solo permite texto libre dentro de las 24 horas posteriores al último mensaje del cliente. Después se envía esta plantilla aprobada.",
+    "waTemplateNone": "Ninguna: omitir y mostrar una nota en el chat",
+    "waTemplateHint": "Sus variables se rellenan en orden: 1 nombre, 2 reunión, 3 fecha y hora, 4 enlace para unirse, 5 enlace para cambiar o cancelar."
+  },
+  "BookingLink": {
+    "button": "Enviar enlace de reserva",
+    "loading": "Cargando…",
+    "setUp": "Configura tu página de reservas",
+    "minutes": "{n} min",
+    "inserted": "Enlace de reserva añadido al mensaje",
+    "failed": "No se pudo crear el enlace"
+  },
+  "MeetingNote": {
+    "sending": "Enviando la confirmación…",
+    "sent_confirmation": "Confirmación enviada por {channel}",
+    "sent_reminder": "Recordatorio enviado por {channel}",
+    "sent_rescheduled": "Nueva hora enviada por {channel}",
+    "sent_cancelled": "Cancelación enviada por {channel}",
+    "notSent_confirmation": "Confirmación no enviada: {reason}",
+    "notSent_reminder": "Recordatorio no enviado: {reason}",
+    "notSent_rescheduled": "Nueva hora no enviada: {reason}",
+    "notSent_cancelled": "Cancelación no enviada: {reason}"
   }
 }

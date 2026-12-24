@@ -23,6 +23,8 @@ const tablesWithoutDomainData = new Set([
   // they come from a booking page, which belongs to the person and
   // follows them into the team, so joining loses nothing in practice.
   "meetings",
+  // Log of messages sent about those meetings; follows the meeting.
+  "meeting_notices",
 ]);
 
 function accountScopedTables(): Set<string> {

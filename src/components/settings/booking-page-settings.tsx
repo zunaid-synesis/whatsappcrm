@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
+import { createClient } from '@/lib/supabase/client';
 import { Copy, ExternalLink, Loader2, Plus, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useTranslations } from 'next-intl';
@@ -19,6 +20,7 @@ import {
   type DayKey,
   type MeetingTypeInput,
   type TimeRange,
+  REMINDER_OPTIONS,
 } from '@/lib/calendar/availability';
 import { SettingsPanelHead } from './settings-panel-head';
 
@@ -333,6 +335,8 @@ export function BookingPageSettings() {
         </Card>
       </div>
 
+      {page && <CustomerMessages page={page} onChange={(patch) => setPage({ ...page, ...patch })} />}
+
       {(dirty || !exists) && (
         <div className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card/95 p-3 pb-safe backdrop-blur lg:left-64">
           <div className="mx-auto flex max-w-4xl justify-end gap-2">
@@ -387,5 +391,122 @@ function DaysOff({ value, onChange }: { value: string[]; onChange: (dates: strin
         </div>
       )}
     </div>
+  );
+}
+
+interface ApprovedTemplate {
+  name: string;
+  language: string | null;
+  body_text: string;
+}
+
+/** Messages to the customer: on/off, reminder times, WhatsApp template. */
+function CustomerMessages({
+  page,
+  onChange,
+}: {
+  page: BookingPageInput;
+  onChange: (patch: Partial<BookingPageInput>) => void;
+}) {
+  const t = useTranslations('BookingSettings');
+  const [templates, setTemplates] = useState<ApprovedTemplate[] | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    void createClient()
+      .from('message_templates')
+      .select('name, language, body_text')
+      .eq('status', 'Approved')
+      .order('name')
+      .then(({ data }) => {
+        if (!cancelled) setTemplates((data as ApprovedTemplate[] | null) ?? []);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const lead = (m: number) =>
+    m === 1440 ? t('leadDay') : m % 60 === 0 ? t('leadHours', { n: m / 60 }) : t('leadMinutes', { n: m });
+  const toggle = (m: number) => {
+    const has = page.reminder_offsets_min.includes(m);
+    const next = has ? page.reminder_offsets_min.filter((x) => x !== m) : [...page.reminder_offsets_min, m];
+    onChange({ reminder_offsets_min: next.sort((a, b) => b - a).slice(0, 4) });
+  };
+  const current = page.wa_template ? `${page.wa_template.name}|${page.wa_template.language ?? ''}` : '';
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="text-foreground">{t('messagesCard')}</CardTitle>
+        <CardDescription>{t('messagesCardDesc')}</CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-5">
+        <div className="flex items-center justify-between gap-4 rounded-md border border-border p-3">
+          <div className="min-w-0">
+            <p className="text-sm font-medium text-foreground">{t('notifyCustomer')}</p>
+            <p className="text-xs text-muted-foreground">{t('notifyCustomerDesc')}</p>
+          </div>
+          <Switch
+            checked={page.notify_customer}
+            onCheckedChange={(v) => onChange({ notify_customer: v })}
+            aria-label={t('notifyCustomer')}
+          />
+        </div>
+
+        <div className="space-y-2">
+          <p className="text-sm font-medium text-foreground">{t('reminders')}</p>
+          <p className="text-xs text-muted-foreground">{t('remindersDesc')}</p>
+          <div className="flex flex-wrap gap-2">
+            {REMINDER_OPTIONS.map((m) => {
+              const on = page.reminder_offsets_min.includes(m);
+              return (
+                <button
+                  key={m}
+                  type="button"
+                  aria-pressed={on}
+                  onClick={() => toggle(m)}
+                  disabled={!on && page.reminder_offsets_min.length >= 4}
+                  className={
+                    'rounded-full border px-3 py-1 text-xs transition-colors disabled:opacity-40 ' +
+                    (on ? 'border-primary bg-primary/10 text-primary' : 'border-border text-muted-foreground hover:text-foreground')
+                  }
+                >
+                  {lead(m)}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="space-y-2">
+          <label htmlFor="wa-template" className="text-sm font-medium text-foreground">
+            {t('waTemplate')}
+          </label>
+          <p className="text-xs text-muted-foreground">{t('waTemplateDesc')}</p>
+          <select
+            id="wa-template"
+            value={current}
+            onChange={(e) => {
+              const [name, language] = e.target.value.split('|');
+              onChange({ wa_template: name ? { name, language: language || null } : null });
+            }}
+            className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground"
+          >
+            <option value="">{t('waTemplateNone')}</option>
+            {current && !templates?.some((x) => `${x.name}|${x.language ?? ''}` === current) && (
+              <option value={current}>{page.wa_template?.name}</option>
+            )}
+            {(templates ?? []).map((x) => (
+              <option key={`${x.name}|${x.language ?? ''}`} value={`${x.name}|${x.language ?? ''}`}>
+                {x.name}
+                {x.language ? ` (${x.language})` : ''}
+              </option>
+            ))}
+          </select>
+          <p className="text-xs text-muted-foreground">{t('waTemplateHint')}</p>
+        </div>
+      </CardContent>
+    </Card>
   );
 }

@@ -11,7 +11,7 @@ deploy) happens only after the owner approves it.
 | 3 | Softphone click-to-call | Live |
 | 4 | Security review (runs in parallel, read-only) | Done: report in docs/security-review.md (local only) |
 | 5 | Push notifications (PC + mobile) | Live |
-| 6–9 | Calendar and demo booking | 6 built (not live); 7–9 planned |
+| 6–9 | Calendar and demo booking | 6 live; 7 built (not live); 8–9 planned |
 
 ---
 
@@ -266,8 +266,8 @@ Decisions (owner, 2026-12-24):
 
 | Sprint | Theme | Status |
 | --- | --- | --- |
-| 6 | Calendar page + booking pages | Built (not live) |
-| 7 | Booking from chat, confirmations, reminders, notifications | Planned |
+| 6 | Calendar page + booking pages | Live |
+| 7 | Booking from chat, confirmations, reminders, notifications | Built (not live) |
 | 8 | Calendar sync: ICS feed (Windows/Mac), Google, Outlook, Calendly, any iCal | Planned |
 | 9 | AI daily summary | Planned |
 
@@ -328,6 +328,29 @@ demo on a public page within the member's available hours.
 4. **Team notifications:** push (Sprint 5) + in-app notification for
    new, rescheduled and cancelled bookings; per-person setting.
 5. The booking also appears in the conversation as a system note.
+
+### Sprint 7 as built
+
+- **Send booking link:** calendar button in the chat composer (WhatsApp and
+  Messenger) lists my meeting types; picking one puts a personal link in
+  the message box. The link carries a signed token (contact + chat, 30
+  days, HMAC), so the form comes pre-filled and the booking lands on that
+  chat.
+- **Customer messages** (Settings → Booking page → Messages to customers):
+  confirmation, new time, cancellation and reminders, sent in the chat.
+  Inside WhatsApp's 24-hour window as text; outside it, the chosen
+  approved template ({{1}} name, {{2}} meeting, {{3}} date/time, {{4}}
+  join link, {{5}} change/cancel link), otherwise skipped. Messenger
+  outside 24 hours is skipped.
+- **Reminders:** host picks up to four (default 1 day and 1 hour). Run by
+  the existing `/api/automations/cron` job, so no new cron is needed.
+  Each is claimed once in `meeting_notices`.
+- **Host alerts:** in-app notification + push for new, moved and
+  cancelled bookings, and a push before each meeting. "Meetings" switch
+  in Settings → Notifications.
+- **Chat note:** a strip above the composer shows the customer's next
+  meeting and whether the confirmation/reminder reached them (or why not).
+- Migration 082.
 
 ## Sprint 8: Calendar sync
 

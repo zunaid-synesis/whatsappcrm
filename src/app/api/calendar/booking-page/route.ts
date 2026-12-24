@@ -33,6 +33,9 @@ export async function GET() {
       date_overrides: [],
       fixed_meeting_url: null,
       meeting_types: [DEFAULT_MEETING_TYPE],
+      notify_customer: true,
+      reminder_offsets_min: [1440, 60],
+      wa_template: null,
     }
     return NextResponse.json({ exists: false, page: suggestion })
   } catch (err) {
@@ -67,6 +70,9 @@ export async function PUT(request: Request) {
       weekly_hours: input.weekly_hours,
       date_overrides: input.date_overrides,
       fixed_meeting_url: input.fixed_meeting_url,
+      notify_customer: input.notify_customer,
+      reminder_offsets_min: input.reminder_offsets_min,
+      wa_template: input.wa_template,
       updated_at: new Date().toISOString(),
     }
     const { data: page, error: pageErr } = await db

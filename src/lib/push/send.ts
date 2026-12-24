@@ -11,7 +11,7 @@ import {
 } from '@/lib/notifications/browser-notify'
 import type { ContentType } from '@/types'
 import { isAllowedPushEndpoint } from './endpoint'
-import { parsePushPrefs, selectRecipients, type PushChannel, type PushMember } from './prefs'
+import { inQuietHours, parsePushPrefs, selectRecipients, type PushChannel, type PushMember } from './prefs'
 
 /** A subscription is dropped after this many failures in a row. */
 export const MAX_PUSH_FAILURES = 5
@@ -256,5 +256,40 @@ export async function notifyInboundMessage(args: {
     )
   } catch (err) {
     console.error('[push] notifyInboundMessage failed:', err)
+  }
+}
+
+/**
+ * Push one alert to one person's devices (meeting alerts). Respects
+ * their "Meetings" switch and quiet hours. Never throws.
+ */
+export async function notifyUserPush(args: {
+  userId: string
+  payload: PushPayload
+  db?: SupabaseClient
+  deliver?: PushDeliver
+  now?: Date
+}): Promise<number> {
+  try {
+    const vapid = getVapidConfig()
+    if (!vapid) return 0
+    const db = args.db ?? supabaseAdmin()
+    const now = args.now ?? new Date()
+    const { data: profile } = await db.from('profiles').select('push_prefs').eq('user_id', args.userId).maybeSingle()
+    const prefs = parsePushPrefs(profile?.push_prefs)
+    if (!prefs.meetings || inQuietHours(prefs, now)) return 0
+    const { data: subs } = await db
+      .from('push_subscriptions')
+      .select('id, user_id, endpoint, p256dh, auth, failure_count')
+      .eq('user_id', args.userId)
+    if (!subs?.length) return 0
+    return await deliverToSubscriptions(db, subs as SubscriptionRow[], () => args.payload, {
+      vapid,
+      deliver: args.deliver,
+      now,
+    })
+  } catch (err) {
+    console.warn('[push] user alert failed:', (err as Error)?.message)
+    return 0
   }
 }

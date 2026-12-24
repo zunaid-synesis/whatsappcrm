@@ -1,4 +1,6 @@
 import { createHash, randomBytes } from 'node:crypto'
+import { encrypt } from '@/lib/whatsapp/encryption'
+import { verifyBookingLink } from './link-token'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { findExistingContact, isUniqueViolation } from '@/lib/contacts/dedupe'
 import { normalizePhone } from '@/lib/whatsapp/phone-utils'
@@ -17,6 +19,9 @@ export interface BookingPageRow {
   weekly_hours: WeeklyHours
   date_overrides: DateOverride[]
   fixed_meeting_url: string | null
+  notify_customer: boolean
+  reminder_offsets_min: number[]
+  wa_template: { name: string; language?: string | null } | null
 }
 
 export interface MeetingTypeRow {
@@ -44,7 +49,8 @@ export interface PublicBookingPage {
   branding: ResolvedBranding
 }
 
-export const PAGE_COLUMNS = 'id, user_id, slug, title, welcome_text, enabled, timezone, weekly_hours, date_overrides, fixed_meeting_url'
+export const PAGE_COLUMNS =
+  'id, user_id, slug, title, welcome_text, enabled, timezone, weekly_hours, date_overrides, fixed_meeting_url, notify_customer, reminder_offsets_min, wa_template'
 export const TYPE_COLUMNS =
   'id, booking_page_id, slug, name, description, duration_min, slot_step_min, buffer_before_min, buffer_after_min, min_notice_min, max_days_ahead, require_email, ask_company, enabled, position'
 
@@ -190,4 +196,49 @@ async function fillBlanks(
 /** Postgres exclusion violation: the host already has a meeting then. */
 export function isDoubleBooking(error: unknown): boolean {
   return (error as { code?: string } | null)?.code === '23P01'
+}
+
+/** The guest's manage token, stored encrypted for later messages. */
+export function sealManageToken(token: string): string | null {
+  try {
+    return encrypt(token)
+  } catch {
+    return null
+  }
+}
+
+export interface LinkedGuest {
+  contactId: string
+  conversationId: string
+  prefill: { name: string; phone: string; email: string; company: string }
+}
+
+/**
+ * A personal link's contact and chat, checked against the host's
+ * workspace (and that the chat is that contact's). Null if anything
+ * doesn't match: the page then works as a normal public page.
+ */
+export async function resolveLinkedGuest(
+  db: SupabaseClient,
+  accountId: string,
+  token: unknown,
+): Promise<LinkedGuest | null> {
+  const claims = verifyBookingLink(token)
+  if (!claims) return null
+  const [{ data: contact }, { data: conv }] = await Promise.all([
+    db.from('contacts').select('id, name, phone, email, company').eq('id', claims.contactId).eq('account_id', accountId).maybeSingle(),
+    db.from('conversations').select('id').eq('id', claims.conversationId).eq('account_id', accountId).eq('contact_id', claims.contactId).maybeSingle(),
+  ])
+  if (!contact || !conv) return null
+  const phone = (contact.phone as string | null) ?? ''
+  return {
+    contactId: claims.contactId,
+    conversationId: claims.conversationId,
+    prefill: {
+      name: (contact.name as string | null) ?? '',
+      phone: phone && /^\d+$/.test(phone) ? `+${phone}` : phone,
+      email: (contact.email as string | null) ?? '',
+      company: (contact.company as string | null) ?? '',
+    },
+  }
 }

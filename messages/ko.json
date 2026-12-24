@@ -3287,7 +3287,9 @@
     "prefsFailed": "선택을 저장할 수 없습니다",
     "bannerText": "이 기기에서 새 고객 메시지 알림을 받으세요.",
     "bannerAction": "켜기",
-    "bannerDismiss": "나중에"
+    "bannerDismiss": "나중에",
+    "meetings": "미팅",
+    "meetingsDesc": "새 예약, 변경 및 취소된 예약, 미팅 전 알림."
   },
   "Booking": {
     "genericError": "문제가 발생했습니다. 다시 시도하세요.",
@@ -3433,6 +3435,38 @@
     "daysOff": "휴무일",
     "daysOffDesc": "휴일과 휴가: 이 날짜에는 예약을 받지 않습니다.",
     "addDayOff": "휴무일 추가",
-    "removeDayOff": "휴무일 삭제"
+    "removeDayOff": "휴무일 삭제",
+    "messagesCard": "고객 메시지",
+    "messagesCardDesc": "확인, 변경, 알림 메시지가 고객의 WhatsApp 또는 Messenger 채팅으로 전송됩니다.",
+    "notifyCustomer": "채팅으로 메시지 보내기",
+    "notifyCustomerDesc": "예약 확인, 시간 변경, 취소, 알림.",
+    "reminders": "알림",
+    "remindersDesc": "미팅 전에 고객에게는 채팅으로, 나에게는 푸시로 보냅니다. 최대 4개까지 선택하세요.",
+    "leadMinutes": "{n}분 전",
+    "leadHours": "{n}시간 전",
+    "leadDay": "1일 전",
+    "waTemplate": "WhatsApp 템플릿 (24시간 이후)",
+    "waTemplateDesc": "WhatsApp은 고객의 마지막 메시지 후 24시간 동안만 자유 텍스트를 허용합니다. 그 이후에는 이 승인된 템플릿이 전송됩니다.",
+    "waTemplateNone": "없음: 건너뛰고 채팅에 메모 표시",
+    "waTemplateHint": "변수는 순서대로 채워집니다: 1 이름, 2 미팅, 3 날짜와 시간, 4 참여 링크, 5 변경/취소 링크."
+  },
+  "BookingLink": {
+    "button": "예약 링크 보내기",
+    "loading": "불러오는 중…",
+    "setUp": "예약 페이지 설정하기",
+    "minutes": "{n}분",
+    "inserted": "메시지에 예약 링크를 추가했습니다",
+    "failed": "링크를 만들 수 없습니다"
+  },
+  "MeetingNote": {
+    "sending": "확인 메시지를 보내는 중…",
+    "sent_confirmation": "{channel}으로 확인 메시지를 보냈습니다",
+    "sent_reminder": "{channel}으로 알림을 보냈습니다",
+    "sent_rescheduled": "{channel}으로 변경된 시간을 보냈습니다",
+    "sent_cancelled": "{channel}으로 취소 안내를 보냈습니다",
+    "notSent_confirmation": "확인 메시지 미발송: {reason}",
+    "notSent_reminder": "알림 미발송: {reason}",
+    "notSent_rescheduled": "변경 안내 미발송: {reason}",
+    "notSent_cancelled": "취소 안내 미발송: {reason}"
   }
 }

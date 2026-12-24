@@ -51,6 +51,7 @@ import {
 import { deleteAccountMedia } from "@/lib/storage/upload-media";
 import { TemplatePicker } from "./template-picker";
 import { AiThreadBanner } from "./ai-thread-banner";
+import { ConversationMeetingNote } from "@/components/calendar/conversation-meeting-note";
 import { CallButton } from "@/components/calling/call-button";
 import { buildReplyPreview } from "./reply-quote";
 import {
@@ -1291,6 +1292,10 @@ export function MessageThread({
           </div>
         )}
       </div>
+
+      {/* Booked meeting note: next meeting + whether the customer got
+          the confirmation / reminder. */}
+      {conversation.contact_id && <ConversationMeetingNote contactId={conversation.contact_id} />}
 
       {/* AI auto-reply banner — take over an active bot, or resume it
           after a handoff. Renders nothing unless the account has

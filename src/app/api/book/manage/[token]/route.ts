@@ -1,4 +1,5 @@
-import { NextResponse } from 'next/server'
+import { after, NextResponse } from 'next/server'
+import { afterMeetingChange } from '@/lib/calendar/notify'
 import { supabaseAdmin } from '@/lib/ai/admin-client'
 import { checkRateLimit, getClientIp, rateLimitResponse } from '@/lib/rate-limit'
 import { isSlotAvailable } from '@/lib/calendar/slots'
@@ -90,6 +91,8 @@ export async function POST(request: Request, { params }: { params: Promise<{ tok
       .update({ status: 'cancelled', cancel_reason: reason, updated_at: new Date().toISOString() })
       .eq('id', meeting.id)
     if (error) throw error
+    const origin = new URL(request.url).origin
+    after(() => afterMeetingChange(meeting.id as string, 'cancelled', { origin }))
     return NextResponse.json({ ok: true, status: 'cancelled' })
   }
 
@@ -117,6 +120,8 @@ export async function POST(request: Request, { params }: { params: Promise<{ tok
       if (isDoubleBooking(error)) return NextResponse.json({ error: 'That time was just taken.' }, { status: 409 })
       throw error
     }
+    const origin = new URL(request.url).origin
+    after(() => afterMeetingChange(meeting.id as string, 'rescheduled', { origin }))
     return NextResponse.json({ ok: true, starts_at: data.starts_at, ends_at: data.ends_at })
   }
 

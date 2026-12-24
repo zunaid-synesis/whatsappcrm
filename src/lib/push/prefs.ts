@@ -16,6 +16,8 @@ export interface PushPrefs {
   hidePreview: boolean
   /** Stay quiet while the AI agent is answering the conversation. */
   skipWhenAi: boolean
+  /** Meeting alerts: new, moved and cancelled bookings, and reminders. */
+  meetings: boolean
   /** Optional quiet hours in the person's own time zone. */
   quiet: { enabled: boolean; start: string; end: string; tz: string }
 }
@@ -25,6 +27,7 @@ export const DEFAULT_PUSH_PREFS: PushPrefs = {
   scope: 'all',
   hidePreview: false,
   skipWhenAi: false,
+  meetings: true,
   quiet: { enabled: false, start: '22:00', end: '08:00', tz: 'UTC' },
 }
 
@@ -60,6 +63,7 @@ export function parsePushPrefs(raw: unknown): PushPrefs {
     scope: r.scope === 'mine' ? 'mine' : 'all',
     hidePreview: bool(r.hidePreview, d.hidePreview),
     skipWhenAi: bool(r.skipWhenAi, d.skipWhenAi),
+    meetings: bool(r.meetings, d.meetings),
     quiet: {
       enabled: bool(q.enabled, d.quiet.enabled),
       start: typeof q.start === 'string' && TIME.test(q.start) ? q.start : d.quiet.start,

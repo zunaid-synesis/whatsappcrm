@@ -7,6 +7,7 @@ import {
   isDoubleBooking,
   loadBusy,
   newManageToken,
+  sealManageToken,
   slotRules,
   type MeetingTypeRow,
   type PublicBookingPage,
@@ -111,6 +112,7 @@ export async function createBooking(
     answers: { company: guest.company, notes: guest.notes },
     source: 'booking_page',
     manage_token_hash: hash,
+    manage_token_enc: sealManageToken(token),
   }
   const { data, error } = await db.from('meetings').insert(row).select('id, title, starts_at, ends_at, meeting_url').single()
   if (error) {

@@ -46,6 +46,12 @@ export interface BookingPageInput {
   date_overrides: DateOverride[]
   fixed_meeting_url: string | null
   meeting_types: MeetingTypeInput[]
+  /** Confirmations and reminders in the customer's chat (Sprint 7). */
+  notify_customer: boolean
+  /** Reminder times, minutes before the start. */
+  reminder_offsets_min: number[]
+  /** Approved WhatsApp template for outside the 24-hour window. */
+  wa_template: { name: string; language: string | null } | null
 }
 
 export const DEFAULT_WEEKLY_HOURS: WeeklyHours = {
@@ -217,6 +223,30 @@ export function validateBookingPage(raw: unknown): Validation<BookingPageInput> 
       date_overrides: overrides,
       fixed_meeting_url: url,
       meeting_types: types,
+      notify_customer: r.notify_customer !== false,
+      reminder_offsets_min: cleanReminderOffsets(r.reminder_offsets_min),
+      wa_template: cleanWaTemplate(r.wa_template),
     },
   }
+}
+
+/** Allowed reminder times (minutes before), most four, nearest first. */
+export const REMINDER_OPTIONS = [15, 30, 60, 120, 240, 1440, 2880] as const
+
+export function cleanReminderOffsets(raw: unknown): number[] {
+  if (raw === undefined) return [1440, 60]
+  if (!Array.isArray(raw)) return []
+  const allowed = new Set<number>(REMINDER_OPTIONS)
+  return [...new Set(raw.filter((n): n is number => typeof n === 'number' && allowed.has(n)))]
+    .sort((a, b) => b - a)
+    .slice(0, 4)
+}
+
+export function cleanWaTemplate(raw: unknown): { name: string; language: string | null } | null {
+  if (!raw || typeof raw !== 'object') return null
+  const r = raw as Record<string, unknown>
+  const name = typeof r.name === 'string' ? r.name.trim() : ''
+  if (!/^[a-z0-9_]{1,512}$/.test(name)) return null
+  const language = typeof r.language === 'string' && /^[A-Za-z_-]{2,15}$/.test(r.language) ? r.language : null
+  return { name, language }
 }

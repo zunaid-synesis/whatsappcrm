@@ -3287,7 +3287,9 @@
     "prefsFailed": "Não foi possível salvar sua escolha",
     "bannerText": "Receba avisos de novas mensagens de clientes neste dispositivo.",
     "bannerAction": "Ativar",
-    "bannerDismiss": "Agora não"
+    "bannerDismiss": "Agora não",
+    "meetings": "Reuniões",
+    "meetingsDesc": "Reservas novas, alteradas e canceladas, e lembretes antes das suas reuniões."
   },
   "Booking": {
     "genericError": "Algo deu errado. Tente novamente.",
@@ -3433,6 +3435,38 @@
     "daysOff": "Dias de folga",
     "daysOffDesc": "Feriados e folgas: sem reservas nestas datas.",
     "addDayOff": "Adicionar folga",
-    "removeDayOff": "Remover folga"
+    "removeDayOff": "Remover folga",
+    "messagesCard": "Mensagens aos clientes",
+    "messagesCardDesc": "Confirmações, alterações e lembretes vão para o cliente na conversa do WhatsApp ou Messenger.",
+    "notifyCustomer": "Enviar mensagens na conversa",
+    "notifyCustomerDesc": "Confirmação da reserva, novo horário, cancelamento e lembretes.",
+    "reminders": "Lembretes",
+    "remindersDesc": "Antes da reunião, para o cliente na conversa e para você por push. Escolha até quatro.",
+    "leadMinutes": "{n} min antes",
+    "leadHours": "{n} h antes",
+    "leadDay": "1 dia antes",
+    "waTemplate": "Modelo do WhatsApp (fora de 24 horas)",
+    "waTemplateDesc": "O WhatsApp só permite texto livre até 24 horas após a última mensagem do cliente. Depois disso, este modelo aprovado é enviado.",
+    "waTemplateNone": "Nenhum: pular e mostrar uma nota na conversa",
+    "waTemplateHint": "As variáveis são preenchidas em ordem: 1 nome, 2 reunião, 3 data e hora, 4 link para entrar, 5 link para alterar ou cancelar."
+  },
+  "BookingLink": {
+    "button": "Enviar link de agendamento",
+    "loading": "Carregando…",
+    "setUp": "Configure sua página de reservas",
+    "minutes": "{n} min",
+    "inserted": "Link de agendamento adicionado à mensagem",
+    "failed": "Não foi possível criar o link"
+  },
+  "MeetingNote": {
+    "sending": "Enviando a confirmação…",
+    "sent_confirmation": "Confirmação enviada pelo {channel}",
+    "sent_reminder": "Lembrete enviado pelo {channel}",
+    "sent_rescheduled": "Novo horário enviado pelo {channel}",
+    "sent_cancelled": "Cancelamento enviado pelo {channel}",
+    "notSent_confirmation": "Confirmação não enviada: {reason}",
+    "notSent_reminder": "Lembrete não enviado: {reason}",
+    "notSent_rescheduled": "Novo horário não enviado: {reason}",
+    "notSent_cancelled": "Cancelamento não enviado: {reason}"
   }
 }

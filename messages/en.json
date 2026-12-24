@@ -3287,7 +3287,9 @@
     "prefsFailed": "Couldn't save your choice",
     "bannerText": "Get notified about new customer messages on this device.",
     "bannerAction": "Turn on",
-    "bannerDismiss": "Not now"
+    "bannerDismiss": "Not now",
+    "meetings": "Meetings",
+    "meetingsDesc": "New, moved and cancelled bookings, and reminders before your meetings."
   },
   "Booking": {
     "genericError": "Something went wrong. Please try again.",
@@ -3433,6 +3435,38 @@
     "daysOff": "Days off",
     "daysOffDesc": "Holidays and leave: no bookings on these dates.",
     "addDayOff": "Add day off",
-    "removeDayOff": "Remove day off"
+    "removeDayOff": "Remove day off",
+    "messagesCard": "Messages to customers",
+    "messagesCardDesc": "Confirmations, changes and reminders go to the customer in their WhatsApp or Messenger chat.",
+    "notifyCustomer": "Send messages in the chat",
+    "notifyCustomerDesc": "Booking confirmation, new time, cancellation and reminders.",
+    "reminders": "Reminders",
+    "remindersDesc": "Before the meeting, to the customer in the chat and to you by push. Pick up to four.",
+    "leadMinutes": "{n} min before",
+    "leadHours": "{n} h before",
+    "leadDay": "1 day before",
+    "waTemplate": "WhatsApp template (outside 24 hours)",
+    "waTemplateDesc": "WhatsApp only allows free text within 24 hours of the customer's last message. After that, this approved template is sent instead.",
+    "waTemplateNone": "None: skip and show a note in the chat",
+    "waTemplateHint": "Its placeholders are filled in order: 1 name, 2 meeting, 3 date and time, 4 join link, 5 change/cancel link."
+  },
+  "BookingLink": {
+    "button": "Send booking link",
+    "loading": "Loading…",
+    "setUp": "Set up your booking page",
+    "minutes": "{n} min",
+    "inserted": "Booking link added to your message",
+    "failed": "Couldn't make the link"
+  },
+  "MeetingNote": {
+    "sending": "Sending the confirmation…",
+    "sent_confirmation": "Confirmation sent on {channel}",
+    "sent_reminder": "Reminder sent on {channel}",
+    "sent_rescheduled": "New time sent on {channel}",
+    "sent_cancelled": "Cancellation sent on {channel}",
+    "notSent_confirmation": "Confirmation not sent: {reason}",
+    "notSent_reminder": "Reminder not sent: {reason}",
+    "notSent_rescheduled": "New time not sent: {reason}",
+    "notSent_cancelled": "Cancellation not sent: {reason}"
   }
 }

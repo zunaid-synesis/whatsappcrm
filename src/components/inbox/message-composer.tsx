@@ -55,6 +55,7 @@ import {
 import { validateInteractivePayload } from "@/lib/whatsapp/interactive";
 import type { InteractiveMessagePayload, QuickReply } from "@/types";
 import { QuickReplyPicker } from "./quick-reply-picker";
+import { BookingLinkButton } from "@/components/calendar/booking-link-button";
 
 /** Media content types an agent can send from the composer. */
 export type ComposerMediaKind = "image" | "video" | "document" | "audio";
@@ -399,6 +400,24 @@ export function MessageComposer({
     [openInteractiveBuilder, adjustHeight],
   );
 
+  // A personal booking link from the calendar button joins the draft.
+  const insertSnippet = useCallback(
+    (body: string) => {
+      setText((prev) =>
+        prev && !/\s$/.test(prev) ? `${prev}\n${body}` : `${prev}${body}`,
+      );
+      requestAnimationFrame(() => {
+        adjustHeight();
+        const el = textareaRef.current;
+        if (el) {
+          el.focus();
+          el.setSelectionRange(el.value.length, el.value.length);
+        }
+      });
+    },
+    [adjustHeight],
+  );
+
   // Upload a captured file to chat-media and stage it as a draft.
   const stageUpload = useCallback(
     async (kind: ComposerMediaKind, file: File) => {
@@ -720,6 +739,14 @@ export function MessageComposer({
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
+
+          {!readOnly && (
+            <BookingLinkButton
+              conversationId={conversationId}
+              disabled={inputsDisabled}
+              onInsert={insertSnippet}
+            />
+          )}
 
           {channel !== "messenger" && (
             <GatedButton
