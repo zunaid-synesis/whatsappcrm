@@ -10,6 +10,7 @@ import { cn } from "@/lib/utils";
 import { useAuth } from "@/hooks/use-auth";
 import { useUnreadByChannel } from "@/hooks/use-total-unread";
 import { useUnreadNotifications } from "@/hooks/use-unread-notifications";
+import { useLeadPool } from "@/hooks/use-lead-pool";
 import {
   Bell,
   Bot,
@@ -31,6 +32,7 @@ import {
   Workflow,
   X,
   Zap,
+  Target,
 } from "lucide-react";
 import type { AccountRole } from "@/lib/auth/roles";
 
@@ -98,6 +100,7 @@ interface NavItem {
 const navItems: NavItem[] = [
   { href: "/dashboard", labelKey: "dashboard", icon: LayoutDashboard },
   { href: "/inbox", labelKey: "inbox", icon: MessageSquare },
+  { href: "/leads", labelKey: "leads", icon: Target },
   { href: "/notifications", labelKey: "notifications", icon: Bell },
   { href: "/calendar", labelKey: "calendar", icon: CalendarDays },
   { href: "/contacts", labelKey: "contacts", icon: Users },
@@ -135,6 +138,7 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
   const [installHelpOpen, setInstallHelpOpen] = useState(false);
   const totalUnread = unread.total;
   const unreadNotifications = useUnreadNotifications();
+  const leadPool = useLeadPool(!!profile);
   // Only surface the account-name strip when it actually carries
   // information. A solo user's personal account is named after them
   // (the 017 signup trigger seeds it from `full_name`), so showing it
@@ -241,6 +245,7 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
               // viewing this section".
               const showNotificationBadge =
                 item.href === "/notifications" && unreadNotifications > 0;
+              const showLeadBadge = item.href === "/leads" && leadPool > 0;
 
               return (
                 <li key={item.href}>
@@ -279,6 +284,15 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
                         className="flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-semibold text-primary-foreground"
                       >
                         {unreadNotifications > 9 ? "9+" : unreadNotifications}
+                      </span>
+                    )}
+                    {showLeadBadge && (
+                      <span
+                        aria-label={t("leadsWaiting", { count: leadPool })}
+                        title={t("leadsWaiting", { count: leadPool })}
+                        className="flex h-5 min-w-5 items-center justify-center rounded-full bg-amber-500 px-1 text-[10px] font-semibold text-white"
+                      >
+                        {leadPool > 99 ? "99+" : leadPool}
                       </span>
                     )}
                   </Link>

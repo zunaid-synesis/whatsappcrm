@@ -269,7 +269,7 @@ Decisions (owner, 2026-12-24):
 | 6 | Calendar page + booking pages | Live |
 | 7 | Booking from chat, confirmations, reminders, notifications | Live |
 | 8 | Calendar sync: ICS feed (Windows/Mac), Google, Outlook, Calendly, any iCal | Live |
-| 9 | AI daily summary | Built (not live) |
+| 9 | AI daily summary | Live |
 
 ## Sprint 6: Calendar page + booking pages
 
@@ -427,3 +427,135 @@ demo on a public page within the member's available hours.
   after the chosen time; nothing on days without meetings. Plain list
   (no AI call in the cron).
 - Covers your own meetings only (not the whole team).
+
+---
+
+# Lead hub (Sprints 10–13)
+
+Goal: one place for every lead and customer, whatever the source.
+Leads from Facebook Lead Ads, a Google Sheet or an Excel file land in a
+shared Leads pool; agents claim them, call them from the softphone, log
+the outcome and follow up. Everything said, noted and decided shows up
+next to the chat and in one customer timeline.
+
+Decisions (from the owner):
+- **Sources:** Facebook Lead Ads directly **and** Google Sheet sync,
+  plus Excel/CSV upload.
+- **Leads page:** a separate Leads area with its own stages that each
+  workspace sets up itself; a qualified lead converts into a pipeline deal.
+- **Assignment:** new leads wait in an unassigned pool; agents claim them.
+- **Calls:** outcome + note + optional follow-up reminder after each call.
+
+Every lead is linked to a contact (matched by phone, then email), so the
+same person's chats, calls, notes and meetings are always together.
+
+| Sprint | Theme | Status |
+| --- | --- | --- |
+| 10 | Leads page, custom lead stages, pool, Excel/CSV import | Built (not live) |
+| 11 | Lead sources: Facebook Lead Ads + Google Sheet sync | Planned |
+| 12 | Calling workflow: call log, outcomes, follow-ups, call queue | Planned |
+| 13 | One customer view: lead info in chat, unified timeline, automations | Planned |
+
+## Sprint 10: Leads page and custom stages
+
+1. **Lead stages set by each workspace** (Settings → Lead stages): add,
+   rename, colour, drag to reorder, delete (moving leads elsewhere).
+   Each stage is Open, Won (qualified) or Lost. Starts with New,
+   Contacted, Interested, Qualified, Not interested.
+2. **Leads page** in the sidebar: list view (search, filter by stage,
+   source, owner, follow-up date, "unassigned") and board view (drag
+   between stages).
+3. **Unassigned pool:** new leads have no owner; agents click "Claim".
+   Admins can assign or reassign. New-lead count badge in the sidebar.
+4. **Lead detail drawer:** contact info, source and form answers, stage,
+   owner, follow-up date, notes, stage history, and buttons to call,
+   open WhatsApp/Messenger chat, book a meeting.
+5. **Convert to deal:** a qualified lead becomes a deal in a chosen
+   pipeline (value, owner carried over); the lead keeps a link to it.
+6. **Add leads by hand and import Excel (.xlsx) or CSV** with column
+   mapping, duplicate detection (phone, then email) and a preview.
+7. Contacts created from leads get the lead's source, so it shows
+   everywhere the contact does.
+
+### Sprint 10 as built
+
+- Migration 085: `lead_stages`, `leads`, `lead_events` (read by workspace
+  members; all writes through the server). An external lead (Facebook
+  lead id, sheet row) can only be imported once.
+- Leads page (sidebar, with an amber count of leads waiting in the pool):
+  list view (search, stage, owner incl. "Unassigned pool" / "My leads",
+  source, follow-up filters, load more) and board view (drag between
+  stages; view choice remembered per device).
+- Claiming is first-come: two agents can't take the same lead. Agents can
+  return their own lead to the pool; admins assign or reassign anyone.
+  Agents edit unclaimed leads and their own; admins edit all.
+- Lead panel: call (softphone), open chat, email, stage, owner, follow-up
+  date and time, editable details and value, form answers / extra
+  details, notes and full history, turn into deal, delete (admins).
+- Turn into deal: pick pipeline and stage; owner, value and latest chat
+  carry over; the lead moves to the first Won stage.
+- A lead with a phone is linked to the contact with that number (created
+  if new); email-only leads link to a contact with that email if one
+  exists. A person who is already a lead is recognised (phone, then
+  email): adding by hand offers "open existing"; imports add the details
+  to the existing lead and log "came in again".
+- Excel (.xlsx) / CSV import: column matching with Facebook export
+  columns recognised automatically, first + last name joined, extra
+  columns kept as details, start stage, merge or skip duplicates,
+  batches of 200 with progress, up to 10,000 rows, per-row errors.
+- Settings → Lead stages (admins): add, rename, colour, reorder, type
+  (open / won / lost). Default stages: New, Contacted, Interested,
+  Qualified (won), Not interested (lost).
+- Not done here (moved to Sprint 13): showing lead source on the
+  contact page and in the chat panel.
+
+## Sprint 11: Lead sources
+
+1. **Facebook Lead Ads (direct):** connect the Facebook Page, pick which
+   lead forms to import; leads arrive within seconds via Meta's webhook.
+   Form questions map to lead fields (name, phone, email, company, custom
+   answers kept on the lead). "Import recent leads" backfills the last
+   90 days. Needs the Meta app to have the `leads_retrieval` permission
+   (works for app admins without Meta review; guide provided).
+2. **Google Sheet sync:** connect Google (same Google Cloud app as
+   calendar sync, read-only Sheets access), pick the spreadsheet and tab,
+   map columns once; new rows become leads every 5 minutes. Rows already
+   imported are remembered, so edits or re-sorting don't duplicate.
+3. **Source rules:** each form / sheet can set the starting stage and
+   tags. Duplicate leads (same phone or email) are merged into the
+   existing lead with a "came in again" note.
+4. **Alerts:** in-app notification and push to agents when new leads
+   land in the pool (per-person on/off).
+5. Source health in Settings: last import, errors, "Sync now".
+
+## Sprint 12: Calling workflow
+
+1. **Call log:** every softphone call is recorded (who, when, which lead
+   or contact), replacing the plain "called" notes.
+2. **After-call card:** pops up when the agent comes back from a call:
+   outcome buttons (customisable: No answer, Busy, Interested, Call back,
+   Not interested, Wrong number), a note, an optional follow-up date and
+   time, and the lead's stage, all in one step.
+3. **Follow-ups:** "My follow-ups" list (overdue / today / upcoming),
+   push reminder at the follow-up time, and included in the morning
+   summary.
+4. **Call queue:** "Start calling" on a filtered lead list dials the
+   next lead after each logged call.
+5. Call stats per agent (calls made, connected, interested) on the
+   Leads page.
+
+## Sprint 13: One customer view
+
+1. **Lead info in the chat:** the inbox side panel shows the lead's
+   stage (changeable), source and ad/form, form answers, owner, next
+   follow-up, pinned notes and custom fields; stage and tags show as
+   chips in the chat header.
+2. **Notes upgrade:** pin, edit, delete own notes; notes from calls,
+   leads and chats are the same notes everywhere.
+3. **Customer timeline** on the contact page and in the chat panel:
+   messages (per conversation), calls with outcomes, notes, lead stage
+   changes, meetings, deals, in one list.
+4. **AI briefing before a call or reply:** "What we know" summary from
+   the timeline, using the existing AI setup.
+5. **Automations:** new triggers for lead created, lead stage changed
+   and call outcome; new step to move a lead's stage.

@@ -1,0 +1,96 @@
+import { NextResponse } from 'next/server'
+import { getCurrentAccount, requireRole, toErrorResponse } from '@/lib/auth/account'
+import { supabaseAdmin } from '@/lib/ai/admin-client'
+import { hasMinRole } from '@/lib/auth/roles'
+import { checkRateLimit, rateLimitResponse } from '@/lib/rate-limit'
+import { LEAD_COLUMNS, LEAD_SOURCES, cleanLeadInput, type LeadSource } from '@/lib/leads/core'
+import { createLead, loadStages } from '@/lib/leads/server'
+import { defaultStageNames } from '@/lib/leads/stage-names'
+import { isMember } from '@/lib/leads/access'
+import { addDays, isValidTimeZone, localDate, zonedToUtc } from '@/lib/calendar/tz'
+
+const UUID = /^[0-9a-f-]{36}$/i
+const PAGE = 50
+
+// Leads list. Filters: stage, source, owner (me | none | <user id>), q, follow (overdue | today | upcoming), sort, offset.
+export async function GET(request: Request) {
+  try {
+    const { accountId, userId } = await getCurrentAccount()
+    const url = new URL(request.url)
+    const p = url.searchParams
+    const db = supabaseAdmin()
+    let query = db.from('leads').select(LEAD_COLUMNS, { count: 'exact' }).eq('account_id', accountId)
+
+    const stage = p.get('stage')
+    if (stage && UUID.test(stage)) query = query.eq('stage_id', stage)
+    const source = p.get('source')
+    if (source && LEAD_SOURCES.includes(source as LeadSource)) query = query.eq('source', source)
+    const owner = p.get('owner')
+    if (owner === 'me') query = query.eq('owner_id', userId)
+    else if (owner === 'none') query = query.is('owner_id', null)
+    else if (owner && UUID.test(owner)) query = query.eq('owner_id', owner)
+
+    const follow = p.get('follow')
+    const now = new Date()
+    const tzParam = p.get('tz')
+    const tz = isValidTimeZone(tzParam) ? tzParam : 'UTC'
+    const dayEnd = new Date(zonedToUtc(addDays(localDate(now.getTime(), tz), 1), '00:00', tz))
+    if (follow === 'overdue') query = query.lt('follow_up_at', now.toISOString())
+    else if (follow === 'today') query = query.lt('follow_up_at', dayEnd.toISOString())
+    else if (follow === 'upcoming') query = query.gte('follow_up_at', now.toISOString())
+
+    const q = (p.get('q') ?? '').replace(/[,()*%\\]/g, ' ').trim().slice(0, 80)
+    if (q) query = query.or(['name', 'phone', 'email', 'company'].map((c) => `${c}.ilike.%${q}%`).join(','))
+
+    const sort = p.get('sort')
+    if (sort === 'follow_up') query = query.order('follow_up_at', { ascending: true, nullsFirst: false })
+    else if (sort === 'activity') query = query.order('last_activity_at', { ascending: false })
+    else query = query.order('created_at', { ascending: false })
+
+    const offset = Math.max(0, Math.min(Number(p.get('offset')) || 0, 100_000))
+    const limit = p.get('board') === '1' ? 500 : PAGE
+    const { data, count, error } = await query.range(offset, offset + limit - 1)
+    if (error) throw error
+    return NextResponse.json({ leads: data ?? [], total: count ?? 0, next: offset + limit < (count ?? 0) ? offset + limit : null })
+  } catch (err) {
+    return toErrorResponse(err)
+  }
+}
+
+// Add a lead by hand. 409 with the existing lead when the person is already a lead (unless force).
+export async function POST(request: Request) {
+  try {
+    const { accountId, userId, role } = await requireRole('agent')
+    const limit = checkRateLimit(`lead-add:${userId}`, { limit: 60, windowMs: 10 * 60_000 })
+    if (!limit.success) return rateLimitResponse(limit)
+    const body = (await request.json().catch(() => null)) as Record<string, unknown> | null
+    const clean = cleanLeadInput(body)
+    if ('error' in clean) return NextResponse.json({ error: clean.error }, { status: 400 })
+    const db = supabaseAdmin()
+
+    let ownerId: string | null = null
+    if (body?.owner === 'me') ownerId = userId
+    else if (typeof body?.owner === 'string' && UUID.test(body.owner)) {
+      if (!hasMinRole(role, 'admin') && body.owner !== userId) return NextResponse.json({ error: 'Only admins can assign leads to others.' }, { status: 403 })
+      if (!(await isMember(db, accountId, body.owner))) return NextResponse.json({ error: 'Unknown team member.' }, { status: 400 })
+      ownerId = body.owner
+    }
+    const stages = await loadStages(db, accountId, await defaultStageNames())
+    const stageId = typeof body?.stage_id === 'string' && stages.some((s) => s.id === body.stage_id) ? body.stage_id : null
+    const result = await createLead(db, {
+      accountId,
+      userId,
+      actingUserId: userId,
+      input: clean.lead,
+      source: 'manual',
+      stageId,
+      ownerId,
+      stages,
+      onDuplicate: body?.force === true ? 'new' : 'skip',
+    })
+    if (result.status === 'skipped') return NextResponse.json({ error: 'This person is already a lead.', duplicate: result.lead }, { status: 409 })
+    return NextResponse.json({ lead: result.lead }, { status: 201 })
+  } catch (err) {
+    return toErrorResponse(err)
+  }
+}

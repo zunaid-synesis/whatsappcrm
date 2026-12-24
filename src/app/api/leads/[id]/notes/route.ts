@@ -1,0 +1,25 @@
+import { NextResponse } from 'next/server'
+import { requireRole, toErrorResponse } from '@/lib/auth/account'
+import { supabaseAdmin } from '@/lib/ai/admin-client'
+import { logLeadEvent } from '@/lib/leads/server'
+
+// Add a note to a lead's history.
+export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
+  try {
+    const { accountId, userId } = await requireRole('agent')
+    const { id } = await params
+    if (!/^[0-9a-f-]{36}$/i.test(id)) return NextResponse.json({ error: 'Not found' }, { status: 404 })
+    const body = (await request.json().catch(() => null)) as { body?: unknown } | null
+    const text = typeof body?.body === 'string' ? body.body.trim() : ''
+    if (!text || text.length > 5000) return NextResponse.json({ error: 'Write a note (up to 5000 characters).' }, { status: 400 })
+    const db = supabaseAdmin()
+    const { data: lead } = await db.from('leads').select('id').eq('id', id).eq('account_id', accountId).maybeSingle()
+    if (!lead) return NextResponse.json({ error: 'Not found' }, { status: 404 })
+    await logLeadEvent(db, { leadId: id, accountId, userId, kind: 'note', body: text })
+    const now = new Date().toISOString()
+    await db.from('leads').update({ last_activity_at: now }).eq('id', id)
+    return NextResponse.json({ ok: true }, { status: 201 })
+  } catch (err) {
+    return toErrorResponse(err)
+  }
+}

@@ -25,6 +25,10 @@ const tablesWithoutDomainData = new Set([
   "meetings",
   // Log of messages sent about those meetings; follows the meeting.
   "meeting_notices",
+  // Leads (Sprint 10). A brand-new personal account has none to move.
+  "lead_stages",
+  "leads",
+  "lead_events",
 ]);
 
 function accountScopedTables(): Set<string> {

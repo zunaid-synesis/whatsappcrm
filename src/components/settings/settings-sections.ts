@@ -4,6 +4,7 @@ import {
   CalendarSync,
   Phone,
   Coins,
+  Kanban,
   FileText,
   Brush,
   Inbox,
@@ -45,6 +46,7 @@ export const SETTINGS_SECTIONS = [
   'inbox',
   'fields',
   'deals',
+  'lead-stages',
   'members',
   'api',
 ] as const;
@@ -78,6 +80,7 @@ export const SECTION_META: Record<SettingsSection, SectionMeta> = {
   inbox: { id: 'inbox', label: 'Inbox', icon: Inbox, group: 'workspace' },
   fields: { id: 'fields', label: 'Fields & tags', icon: Tags, group: 'workspace' },
   deals: { id: 'deals', label: 'Deals & currency', icon: Coins, group: 'workspace' },
+  'lead-stages': { id: 'lead-stages', label: 'Lead stages', icon: Kanban, group: 'workspace' },
   members: { id: 'members', label: 'Team members', icon: UsersRound, group: 'workspace' },
   api: { id: 'api', label: 'API keys', icon: KeyRound, group: 'workspace' },
 };
