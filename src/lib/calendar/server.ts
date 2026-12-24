@@ -59,7 +59,7 @@ export async function loadPublicBookingPage(db: SupabaseClient, slug: string): P
   if (!page) return null
   const [{ data: types }, { data: profile }] = await Promise.all([
     db.from('meeting_types').select(TYPE_COLUMNS).eq('booking_page_id', page.id).eq('enabled', true).order('position'),
-    db.from('profiles').select('full_name, email, avatar_url, account_id').eq('id', page.user_id).maybeSingle(),
+    db.from('profiles').select('full_name, email, avatar_url, account_id').eq('user_id', page.user_id).maybeSingle(),
   ])
   if (!profile?.account_id || !types?.length) return null
   const { data: brand } = await db

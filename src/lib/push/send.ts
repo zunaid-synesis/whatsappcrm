@@ -191,10 +191,10 @@ export async function notifyInboundMessage(args: {
 
     const { data: memberRows, error: memberErr } = await db
       .from('profiles')
-      .select('id, push_prefs')
+      .select('user_id, push_prefs')
       .eq('account_id', args.accountId)
     if (memberErr || !memberRows?.length) return
-    const userIds = memberRows.map((m) => m.id as string)
+    const userIds = memberRows.map((m) => m.user_id as string)
 
     const { data: subs, error: subErr } = await db
       .from('push_subscriptions')
@@ -211,7 +211,7 @@ export async function notifyInboundMessage(args: {
     if (!conv) return
 
     const members: PushMember[] = memberRows.map((m) => ({
-      userId: m.id as string,
+      userId: m.user_id as string,
       prefs: parsePushPrefs(m.push_prefs),
     }))
     const withDevices = new Set(subs.map((s) => s.user_id as string))

@@ -48,7 +48,7 @@ export async function POST(request: Request) {
         .select('enabled, number_format, dial_prefix, integration_enabled, integration_url, integration_secret, log_calls')
         .eq('account_id', accountId)
         .maybeSingle(),
-      db.from('profiles').select('full_name, email, phone_extension').eq('id', userId).maybeSingle(),
+      db.from('profiles').select('full_name, email, phone_extension').eq('user_id', userId).maybeSingle(),
     ])
     if (!contact) return NextResponse.json({ error: 'Contact not found' }, { status: 404 })
     if (!hasCallableNumber(contact.phone)) {

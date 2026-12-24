@@ -14,7 +14,7 @@ export async function PUT(request: Request) {
     else if (typeof ext === 'string' && /^[A-Za-z0-9_.@+*#-]{1,64}$/.test(ext.trim())) value = ext.trim()
     else return NextResponse.json({ error: 'Extension: up to 64 letters, digits or _.@+*#-' }, { status: 400 })
 
-    const { error } = await supabaseAdmin().from('profiles').update({ phone_extension: value }).eq('id', userId)
+    const { error } = await supabaseAdmin().from('profiles').update({ phone_extension: value }).eq('user_id', userId)
     if (error) throw error
     return NextResponse.json({ extension: value })
   } catch (err) {

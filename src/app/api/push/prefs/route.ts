@@ -10,7 +10,7 @@ export async function GET() {
     const { data, error } = await supabaseAdmin()
       .from('profiles')
       .select('push_prefs')
-      .eq('id', userId)
+      .eq('user_id', userId)
       .maybeSingle()
     if (error) throw error
     return NextResponse.json({ prefs: parsePushPrefs(data?.push_prefs) })
@@ -31,7 +31,7 @@ export async function PUT(request: Request) {
       return NextResponse.json({ error: 'prefs is required' }, { status: 400 })
     }
     const prefs = parsePushPrefs(body.prefs)
-    const { error } = await supabaseAdmin().from('profiles').update({ push_prefs: prefs }).eq('id', userId)
+    const { error } = await supabaseAdmin().from('profiles').update({ push_prefs: prefs }).eq('user_id', userId)
     if (error) throw error
     return NextResponse.json({ prefs })
   } catch (err) {

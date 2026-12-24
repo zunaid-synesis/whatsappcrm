@@ -21,7 +21,7 @@ export async function GET() {
       const { data: types } = await db.from('meeting_types').select(TYPE_COLUMNS).eq('booking_page_id', page.id).order('position')
       return NextResponse.json({ exists: true, page: { ...page, meeting_types: types ?? [] } })
     }
-    const { data: profile } = await db.from('profiles').select('full_name, email').eq('id', userId).maybeSingle()
+    const { data: profile } = await db.from('profiles').select('full_name, email').eq('user_id', userId).maybeSingle()
     const base = slugify((profile?.full_name as string | null) || ((profile?.email as string | null) ?? '').split('@')[0] || 'me')
     const suggestion: BookingPageInput = {
       slug: base.length >= 3 ? base : `${base || 'me'}-meet`,

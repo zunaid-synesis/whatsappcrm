@@ -29,7 +29,7 @@ async function load(token: string) {
       ? db.from('meeting_types').select(TYPE_COLUMNS).eq('id', meeting.meeting_type_id).maybeSingle()
       : Promise.resolve({ data: null }),
     db.from('booking_pages').select(PAGE_COLUMNS).eq('user_id', meeting.host_user_id).maybeSingle(),
-    db.from('profiles').select('full_name').eq('id', meeting.host_user_id).maybeSingle(),
+    db.from('profiles').select('full_name').eq('user_id', meeting.host_user_id).maybeSingle(),
   ])
   return {
     db,

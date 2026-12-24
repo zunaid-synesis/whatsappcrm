@@ -35,12 +35,12 @@ export async function GET(request: Request) {
 
     const [{ data: meetings, error }, { data: members }] = await Promise.all([
       q,
-      db.from('profiles').select('id, full_name, email').eq('account_id', accountId),
+      db.from('profiles').select('user_id, full_name, email').eq('account_id', accountId),
     ])
     if (error) throw error
     return NextResponse.json({
       meetings: meetings ?? [],
-      hosts: (members ?? []).map((m) => ({ id: m.id, name: (m.full_name as string | null) || (m.email as string) })),
+      hosts: (members ?? []).map((m) => ({ id: m.user_id as string, name: (m.full_name as string | null) || (m.email as string) })),
       me: userId,
     })
   } catch (err) {

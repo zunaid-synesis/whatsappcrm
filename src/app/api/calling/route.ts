@@ -28,7 +28,7 @@ export async function GET() {
         .select(`${PUBLIC_COLUMNS}, integration_url, integration_secret`)
         .eq('account_id', accountId)
         .maybeSingle(),
-      db.from('profiles').select('phone_extension').eq('id', userId).maybeSingle(),
+      db.from('profiles').select('phone_extension').eq('user_id', userId).maybeSingle(),
     ])
     if (error) throw error
     const { integration_url, integration_secret, ...rest } = data ?? {

@@ -252,9 +252,9 @@ describe('notifyInboundMessage', () => {
     vi.stubEnv('VAPID_PRIVATE_KEY', env.VAPID_PRIVATE_KEY)
     const { db } = fakeDb({
       profiles: [
-        { id: 'u1', account_id: 'acc', push_prefs: null },
-        { id: 'u2', account_id: 'acc', push_prefs: { channels: { whatsapp: false } } },
-        { id: 'u9', account_id: 'other', push_prefs: null },
+        { user_id: 'u1', account_id: 'acc', push_prefs: null },
+        { user_id: 'u2', account_id: 'acc', push_prefs: { channels: { whatsapp: false } } },
+        { user_id: 'u9', account_id: 'other', push_prefs: null },
       ],
       push_subscriptions: [sub('s1'), sub('s2', { user_id: 'u2' }), sub('s9', { user_id: 'u9' })],
       conversations: [{ id: 'c1', account_id: 'acc', assigned_agent_id: null, contact: { name: 'Karim' } }],
