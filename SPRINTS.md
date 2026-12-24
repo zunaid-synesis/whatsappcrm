@@ -6,11 +6,11 @@ deploy) happens only after the owner approves it.
 
 | Sprint | Theme | Status |
 | --- | --- | --- |
-| 1 | Custom branding | Built (not live) |
-| 2 | Installable app + mobile optimization | Built (not live) |
-| 3 | Softphone click-to-call | Built (not live) |
+| 1 | Custom branding | Live |
+| 2 | Installable app + mobile optimization | Live |
+| 3 | Softphone click-to-call | Live |
 | 4 | Security review (runs in parallel, read-only) | Done: report in docs/security-review.md (local only) |
-| 5 | Push notifications (PC + mobile) | Planned |
+| 5 | Push notifications (PC + mobile) | Built (not live) |
 
 ---
 
@@ -179,7 +179,7 @@ that with real Web Push.
 ### Build
 1. **Keys:** generate a VAPID key pair; `VAPID_PUBLIC_KEY`,
    `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` (mailto:) in Vercel env. Never in git.
-2. **Migration 078 `push_subscriptions`:** `id`, `account_id`, `user_id`,
+2. **Migration 079 `push_subscriptions`:** `id`, `account_id`, `user_id`,
    `endpoint` (unique), `p256dh`, `auth` (encrypted with the existing
    AES-GCM helper), `user_agent`, `created_at`, `last_used_at`,
    `failure_count`. RLS: a user sees and deletes only their own rows;
@@ -217,6 +217,23 @@ that with real Web Push.
    App-icon badge with the unread count where supported (Badging API).
 8. **Tests:** recipient selection, payload/preview trimming, dead
    subscription clean-up, subscribe API guard and endpoint allow-list.
+
+### As built
+- Migration `079_push_notifications.sql`: `push_subscriptions` keyed by person
+  (not workspace; recipients come from `profiles.account_id` at send time),
+  keys encrypted, endpoint and keys never granted to the browser;
+  `profiles.push_prefs` (JSON, validated by `parsePushPrefs`).
+- Env: `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` (server only;
+  the page fetches the public key from `GET /api/push/subscribe`).
+- API: `/api/push/subscribe` (GET key, POST, DELETE), `/api/push/devices`
+  (GET, DELETE ?id=), `/api/push/prefs` (GET, PUT), `/api/push/test` (POST).
+- Sender `src/lib/push/send.ts`, called right after the message is stored and
+  before flows/automations/AI, so the push isn't held up by the AI reply.
+- Default is to notify even while the AI replies (the AI is always on here);
+  "Stay quiet while the AI agent is replying" is a per-person opt-in.
+- Notification text is English for now (the server doesn't know each
+  person's language).
+- Settings → Notifications (new section; the old in-tab card moved there).
 
 ### Done when
 - A message from a test customer pops a notification within a few

@@ -7,6 +7,8 @@ import { dispatchInboundToAiReply } from '@/lib/ai/auto-reply'
 import { dispatchInboundToFlows } from '@/lib/flows/engine'
 import { resumeAwaitingReply, runAutomationsForTrigger } from '@/lib/automations/engine'
 import { dispatchWebhookEvent } from '@/lib/webhooks/deliver'
+import { notifyInboundMessage } from '@/lib/push/send'
+import type { ContentType } from '@/types'
 import { getMessengerUserName } from './api'
 import { findMessengerConfigByPage, type MessengerConfigRow } from './config'
 import { previewText, type MessengerInboundEvent } from './events'
@@ -271,6 +273,17 @@ export async function processMessengerEvent(
     if (bumpErr) console.error('[messenger] conversation bump failed:', bumpErr.message)
 
     await reopenClosedConversation(db, conversation as { id: string; status?: string | null })
+
+    // Push notification to the team's devices (Sprint 5). Never throws.
+    const lastItem = event.items[event.items.length - 1]
+    await notifyInboundMessage({
+      accountId,
+      conversationId: conversation.id,
+      channel: 'messenger',
+      contentType: (lastItem.contentType === 'location' ? 'text' : lastItem.contentType) as ContentType,
+      text: lastItem.text ?? event.replyText ?? null,
+      db,
+    })
 
     // Same order and rules as the WhatsApp webhook: a flow that consumes
     // the message (advanced or started a run) wins; otherwise an

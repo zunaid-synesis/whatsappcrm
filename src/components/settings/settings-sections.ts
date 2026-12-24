@@ -1,4 +1,5 @@
 import {
+  Bell,
   Phone,
   Coins,
   FileText,
@@ -30,6 +31,7 @@ export const SETTINGS_SECTIONS = [
   'profile',
   'security',
   'appearance',
+  'notifications',
   'branding',
   'whatsapp',
   'messenger',
@@ -60,6 +62,7 @@ export const SECTION_META: Record<SettingsSection, SectionMeta> = {
   profile: { id: 'profile', label: 'Your profile', icon: User, group: 'account' },
   security: { id: 'security', label: 'Login & security', icon: Shield, group: 'account' },
   appearance: { id: 'appearance', label: 'Appearance', icon: Palette, group: 'account' },
+  notifications: { id: 'notifications', label: 'Notifications', icon: Bell, group: 'account' },
   branding: { id: 'branding', label: 'Branding', icon: Brush, group: 'workspace' },
   whatsapp: { id: 'whatsapp', label: 'WhatsApp', icon: PlugZap, group: 'workspace' },
   messenger: { id: 'messenger', label: 'Messenger', icon: MessageCircle, group: 'workspace' },

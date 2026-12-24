@@ -28,6 +28,8 @@ import { resumeAwaitingReply, runAutomationsForTrigger } from '@/lib/automations
 import { dispatchInboundToFlows } from '@/lib/flows/engine'
 import { dispatchInboundToAiReply } from '@/lib/ai/auto-reply'
 import { dispatchWebhookEvent } from '@/lib/webhooks/deliver'
+import { notifyInboundMessage } from '@/lib/push/send'
+import type { ContentType } from '@/types'
 import {
   applyBroadcastRecipientStatus,
   flagBroadcastReply,
@@ -827,6 +829,17 @@ async function processMessage(
   // update above so the write can be gated on the row's CURRENT status in
   // SQL — see the helper for why that matters.
   await reopenClosedConversation(supabaseAdmin(), conversation)
+
+  // Push notification to the team's devices (Sprint 5). Sent before the
+  // flow / automation / AI work below so it arrives within seconds.
+  // Never throws; a no-op when push isn't configured.
+  await notifyInboundMessage({
+    accountId,
+    conversationId: conversation.id,
+    channel: 'whatsapp',
+    contentType: contentType as ContentType,
+    text: contentText,
+  })
 
   // If this contact was a recent broadcast recipient, flag the reply
   // so the broadcast's `replied_count` advances (via the aggregate

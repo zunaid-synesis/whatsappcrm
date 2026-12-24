@@ -15,6 +15,7 @@ import { WhatsAppConfig } from '@/components/settings/whatsapp-config';
 import { MessengerConfig } from '@/components/settings/messenger-config';
 import { CallingSettingsPanel } from '@/components/settings/calling-settings';
 import { BrandingSettings } from '@/components/settings/branding-settings';
+import { PushNotificationsPanel } from '@/components/settings/push-notifications-panel';
 import { TemplateManager } from '@/components/settings/template-manager';
 import { QuickRepliesManager } from '@/components/settings/quick-replies-manager';
 import { FieldsAndTagsPanel } from '@/components/settings/fields-and-tags-panel';
@@ -81,6 +82,7 @@ function SettingsPageInner() {
     whatsapp: <WhatsAppConfig />,
     messenger: <MessengerConfig />,
     calling: <CallingSettingsPanel />,
+    notifications: <PushNotificationsPanel />,
     branding: <BrandingSettings />,
     templates: <TemplateManager />,
     'quick-replies': <QuickRepliesManager />,
