@@ -61,6 +61,17 @@ export function LeadsView() {
   useEffect(() => {
     const saved = window.localStorage.getItem(VIEW_KEY);
     if (saved === 'board') queueMicrotask(() => setView('board'));
+    // Links from alerts: /leads?lead=<id>, /leads?owner=none, /leads?follow=overdue
+    const url = new URLSearchParams(window.location.search);
+    const lead = url.get('lead');
+    const owner = url.get('owner');
+    const follow = url.get('follow');
+    if (lead || owner || follow) {
+      queueMicrotask(() => {
+        if (lead && /^[0-9a-f-]{36}$/i.test(lead)) setOpenId(lead);
+        if (owner || follow) setFilters((f) => ({ ...f, owner: owner ?? f.owner, follow: follow ?? f.follow }));
+      });
+    }
     fetchStages().then(setStages).catch(() => undefined);
     fetchMembers().then(setMembers).catch(() => undefined);
   }, []);

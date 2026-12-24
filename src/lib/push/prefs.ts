@@ -18,6 +18,8 @@ export interface PushPrefs {
   skipWhenAi: boolean
   /** Meeting alerts: new, moved and cancelled bookings, and reminders. */
   meetings: boolean
+  /** New leads from Facebook / Google Sheets (mine, or the pool). */
+  leads: boolean
   /** Optional quiet hours in the person's own time zone. */
   quiet: { enabled: boolean; start: string; end: string; tz: string }
   /** Optional morning push listing today's meetings, at `time` in `tz`. */
@@ -30,6 +32,7 @@ export const DEFAULT_PUSH_PREFS: PushPrefs = {
   hidePreview: false,
   skipWhenAi: false,
   meetings: true,
+  leads: true,
   quiet: { enabled: false, start: '22:00', end: '08:00', tz: 'UTC' },
   digest: { enabled: false, time: '08:30', tz: 'UTC' },
 }
@@ -68,6 +71,7 @@ export function parsePushPrefs(raw: unknown): PushPrefs {
     hidePreview: bool(r.hidePreview, d.hidePreview),
     skipWhenAi: bool(r.skipWhenAi, d.skipWhenAi),
     meetings: bool(r.meetings, d.meetings),
+    leads: bool(r.leads, d.leads),
     quiet: {
       enabled: bool(q.enabled, d.quiet.enabled),
       start: typeof q.start === 'string' && TIME.test(q.start) ? q.start : d.quiet.start,

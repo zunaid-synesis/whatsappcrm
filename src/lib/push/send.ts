@@ -270,7 +270,7 @@ export async function notifyUserPush(args: {
   deliver?: PushDeliver
   now?: Date
   /** 'digest' = the morning summary the person scheduled themselves. */
-  kind?: 'meeting' | 'digest'
+  kind?: 'meeting' | 'digest' | 'lead'
 }): Promise<number> {
   try {
     const vapid = getVapidConfig()
@@ -281,6 +281,8 @@ export async function notifyUserPush(args: {
     const prefs = parsePushPrefs(profile?.push_prefs)
     if (args.kind === 'digest') {
       if (!prefs.digest.enabled) return 0
+    } else if (args.kind === 'lead') {
+      if (!prefs.leads || inQuietHours(prefs, now)) return 0
     } else if (!prefs.meetings || inQuietHours(prefs, now)) return 0
     const { data: subs } = await db
       .from('push_subscriptions')

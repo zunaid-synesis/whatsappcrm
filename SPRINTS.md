@@ -451,8 +451,8 @@ same person's chats, calls, notes and meetings are always together.
 
 | Sprint | Theme | Status |
 | --- | --- | --- |
-| 10 | Leads page, custom lead stages, pool, Excel/CSV import | Built (not live) |
-| 11 | Lead sources: Facebook Lead Ads + Google Sheet sync | Planned |
+| 10 | Leads page, custom lead stages, pool, Excel/CSV import | Live |
+| 11 | Lead sources: Facebook Lead Ads + Google Sheet sync | Built (not live) |
 | 12 | Calling workflow: call log, outcomes, follow-ups, call queue | Planned |
 | 13 | One customer view: lead info in chat, unified timeline, automations | Planned |
 
@@ -527,6 +527,36 @@ same person's chats, calls, notes and meetings are always together.
 4. **Alerts:** in-app notification and push to agents when new leads
    land in the pool (per-person on/off).
 5. Source health in Settings: last import, errors, "Sync now".
+
+### Sprint 11 as built
+
+- Migration 087: `lead_source_accounts` (connected Facebook Page / Google
+  account per workspace, tokens encrypted, never readable by members),
+  `lead_sources` (one per Facebook form or sheet tab, with rules and
+  health), `leads.source_id`, and a `lead_new` notification type.
+- Facebook Lead Ads: connect with the Messenger Page's token or a
+  pasted Page token. All forms on the Page are added switched on (new
+  forms are added automatically when their first lead arrives). Leads
+  arrive through the existing Page webhook (`/api/messenger/webhook`,
+  field `leadgen`); the cron also checks each form every 15 minutes as a
+  safety net. "Import last 90 days" per form. Form answers become lead
+  details; campaign and ad names are kept.
+- Google Sheets: read-only Google sign-in (same Google Cloud app as
+  calendar sync), paste a link, pick the tab, match columns (matched by
+  header name, so moving columns is fine), optional unique-ID column.
+  Synced every 5 minutes by the cron; rows are remembered by ID or by
+  phone / email. Existing rows import on connect. "Sync now".
+- Rules per form / sheet: on/off, starting stage, assign to a teammate
+  or the pool, tag the contact.
+- Alerts: one in-app notification + push per batch, to the assigned
+  teammate or to every agent/admin for pool leads. New "New leads"
+  switch in push settings. Alerts open the lead (`/leads?lead=…`).
+- Settings → Lead sources shows each source's lead count, last lead,
+  last check and errors. Setup guide: `docs/lead-sources.md`.
+- Needs from the owner: subscribe the Meta app's Page webhook to
+  `leadgen`, give the app Leads access, a Page token with
+  `leads_retrieval`; and for Sheets a Google Cloud OAuth client
+  (`GOOGLE_CALENDAR_CLIENT_ID` / `_SECRET`, not set yet on Vercel).
 
 ## Sprint 12: Calling workflow
 

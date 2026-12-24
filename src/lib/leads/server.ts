@@ -118,6 +118,8 @@ export interface CreateLeadArgs {
   /** 'merge' = a repeat submission updates the existing lead; 'skip' = leave it; 'new' = always a new lead. */
   onDuplicate?: 'merge' | 'skip' | 'new'
   stages?: LeadStage[]
+  /** The Facebook form / Google Sheet that brought it in. */
+  sourceId?: string | null
 }
 
 export type CreateLeadResult =
@@ -182,6 +184,7 @@ export async function createLead(db: SupabaseClient, a: CreateLeadArgs): Promise
       source: a.source,
       source_detail: a.sourceDetail ?? null,
       source_ref: a.sourceRef ?? null,
+      source_id: a.sourceId ?? null,
       answers: a.input.answers,
       value: a.input.value,
       currency: a.input.currency,

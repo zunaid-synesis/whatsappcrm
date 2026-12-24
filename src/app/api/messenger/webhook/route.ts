@@ -6,6 +6,8 @@ import { readCappedBody } from '@/lib/whatsapp/webhook-body'
 import { parseMessengerEvents, parseMessengerReceipts } from '@/lib/messenger/events'
 import { processMessengerEvent } from '@/lib/messenger/inbound'
 import { applyMessengerReceipt } from '@/lib/messenger/receipts'
+import { parseLeadgenChanges } from '@/lib/leads/sources/core'
+import { handleLeadgen } from '@/lib/leads/sources/run'
 
 // Facebook Messenger webhook. Meta signs it with the same App Secret as
 // the WhatsApp webhook (META_APP_SECRET), so the same verifier applies.
@@ -63,7 +65,9 @@ export async function POST(request: Request) {
 
   const events = parseMessengerEvents(body)
   const receipts = parseMessengerReceipts(body)
-  if (events.length > 0 || receipts.length > 0) {
+  // Facebook Lead Ads: the Page webhook also carries new form leads.
+  const leadgen = parseLeadgenChanges(body)
+  if (events.length > 0 || receipts.length > 0 || leadgen.length > 0) {
     after(async () => {
       const db = supabaseAdmin()
       // Sequential so two messages from one person keep their order.
@@ -73,6 +77,9 @@ export async function POST(request: Request) {
       // Delivered / read ticks on messages we sent.
       for (const receipt of receipts) {
         await applyMessengerReceipt(db, receipt)
+      }
+      for (const change of leadgen) {
+        await handleLeadgen(db, change)
       }
     })
   }

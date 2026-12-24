@@ -305,6 +305,13 @@ export function PushNotificationsPanel() {
                   aria-label={t('meetings')}
                 />
               </Row>
+              <Row label={t('leads')} desc={t('leadsDesc')}>
+                <Switch
+                  checked={prefs.leads}
+                  onCheckedChange={(v) => void savePrefs({ ...prefs, leads: v })}
+                  aria-label={t('leads')}
+                />
+              </Row>
               <div className="space-y-3 rounded-md border border-border p-3">
                 <div className="flex items-center justify-between gap-4">
                   <div className="min-w-0">

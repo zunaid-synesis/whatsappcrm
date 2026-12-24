@@ -13,6 +13,7 @@ import {
   MessageCircle,
   Palette,
   PlugZap,
+  Magnet,
   Shield,
   Tags,
   User,
@@ -47,6 +48,7 @@ export const SETTINGS_SECTIONS = [
   'fields',
   'deals',
   'lead-stages',
+  'lead-sources',
   'members',
   'api',
 ] as const;
@@ -81,6 +83,7 @@ export const SECTION_META: Record<SettingsSection, SectionMeta> = {
   fields: { id: 'fields', label: 'Fields & tags', icon: Tags, group: 'workspace' },
   deals: { id: 'deals', label: 'Deals & currency', icon: Coins, group: 'workspace' },
   'lead-stages': { id: 'lead-stages', label: 'Lead stages', icon: Kanban, group: 'workspace' },
+  'lead-sources': { id: 'lead-sources', label: 'Lead sources', icon: Magnet, group: 'workspace' },
   members: { id: 'members', label: 'Team members', icon: UsersRound, group: 'workspace' },
   api: { id: 'api', label: 'API keys', icon: KeyRound, group: 'workspace' },
 };

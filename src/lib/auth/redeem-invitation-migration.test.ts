@@ -29,6 +29,8 @@ const tablesWithoutDomainData = new Set([
   "lead_stages",
   "leads",
   "lead_events",
+  "lead_source_accounts",
+  "lead_sources",
 ]);
 
 function accountScopedTables(): Set<string> {
