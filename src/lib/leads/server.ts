@@ -27,10 +27,15 @@ export async function loadStages(db: SupabaseClient, accountId: string, defaultN
     color: s.color,
     kind: s.kind,
     position: i,
+    seed_key: s.key,
   }))
-  const { data: seeded, error: seedError } = await db.from('lead_stages').insert(rows).select(STAGE_COLUMNS)
+  // Two requests may seed at the same moment: the (account, seed_key)
+  // constraint makes the second one a no-op.
+  const { error: seedError } = await db.from('lead_stages').upsert(rows, { onConflict: 'account_id,seed_key', ignoreDuplicates: true })
   if (seedError) throw seedError
-  return ((seeded ?? []) as LeadStage[]).sort((a, b) => a.position - b.position)
+  const { data: seeded, error: readError } = await db.from('lead_stages').select(STAGE_COLUMNS).eq('account_id', accountId).order('position')
+  if (readError) throw readError
+  return (seeded ?? []) as LeadStage[]
 }
 
 export async function logLeadEvent(
