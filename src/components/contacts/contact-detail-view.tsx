@@ -46,6 +46,7 @@ import { planCustomValueWrites } from '@/lib/contacts/custom-value-writes';
 import { contactHandle } from '@/lib/whatsapp/wa-identity';
 import { parseInternationalPhone } from '@/lib/whatsapp/phone-utils';
 import { CallButton } from '@/components/calling/call-button';
+import { ContactMeetings } from '@/components/calendar/contact-meetings';
 import { ContactReferralSourceLine } from '@/components/contacts/contact-referral-source';
 
 interface ContactDetailViewProps {
@@ -432,6 +433,7 @@ export function ContactDetailView({
                     referralSource={contact.referral_source}
                     receivedAt={contact.referral_received_at}
                   />
+                  <ContactMeetings contactId={contact.id} className="mt-3" />
                 </div>
               </div>
               <div className="mt-3">

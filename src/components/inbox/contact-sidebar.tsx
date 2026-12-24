@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback } from "react";
 import { CallButton } from "@/components/calling/call-button";
+import { ContactMeetings } from "@/components/calendar/contact-meetings";
 import { createClient } from "@/lib/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { canSendMessages } from "@/lib/auth/roles";
@@ -226,6 +227,8 @@ export function ContactSidebar({ contact }: ContactSidebarProps) {
               </div>
             )}
           </div>
+
+          <ContactMeetings contactId={contact.id} className="mt-4" />
 
           {/* Divider */}
           <div className="my-4 border-t border-border" />

@@ -19,6 +19,10 @@ const tablesWithoutDomainData = new Set([
   "account_branding",
   // Settings only (softphone link, PBX URL): no customer data.
   "account_calling",
+  // Calendar meetings (Sprint 6). A brand-new personal account has none:
+  // they come from a booking page, which belongs to the person and
+  // follows them into the team, so joining loses nothing in practice.
+  "meetings",
 ]);
 
 function accountScopedTables(): Set<string> {

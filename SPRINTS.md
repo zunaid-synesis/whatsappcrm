@@ -1,4 +1,4 @@
-# Sprint plan: branding, installable app, softphone, security
+# Sprint plan: branding, installable app, softphone, security, push, calendar
 
 Started 2026-12-24. Each sprint ends green (tests, typecheck, lint, build)
 and with one commit. Going live (Supabase migration, GitHub push, Vercel
@@ -10,7 +10,8 @@ deploy) happens only after the owner approves it.
 | 2 | Installable app + mobile optimization | Live |
 | 3 | Softphone click-to-call | Live |
 | 4 | Security review (runs in parallel, read-only) | Done: report in docs/security-review.md (local only) |
-| 5 | Push notifications (PC + mobile) | Built (not live) |
+| 5 | Push notifications (PC + mobile) | Live |
+| 6–9 | Calendar and demo booking | 6 built (not live); 7–9 planned |
 
 ---
 
@@ -242,3 +243,121 @@ that with real Web Push.
 - Turning it off on one device stops pushes there only.
 - No push for our own replies, AI replies or other workspaces.
 
+---
+
+# Calendar and demo booking (Sprints 6 to 9)
+
+Requested 2026-12-24. A **Calendar** item in the sidebar; every team
+member can switch on a public booking page where customers pick a time
+for a demo inside the hours that member allows. Bookings sync with
+Google, Outlook, Calendly and any other calendar (Windows / Mac
+included), notify the team, and an AI summary tells each person what
+today looks like.
+
+Decisions (owner, 2026-12-24):
+- **Every member** can have a booking page (e.g. `/book/zunaid/demo`).
+- **Confirmations go out through the chat channels** (WhatsApp /
+  Messenger) and, when a Google or Outlook calendar is connected, as a
+  calendar invite email sent by that calendar. No separate email
+  service. Agents can send the booking link from the chat composer.
+- **Meeting link:** Google Meet / Teams created automatically when that
+  calendar is connected, otherwise the member's own fixed link
+  (Convay, Zoom, ...).
+
+| Sprint | Theme | Status |
+| --- | --- | --- |
+| 6 | Calendar page + booking pages | Built (not live) |
+| 7 | Booking from chat, confirmations, reminders, notifications | Planned |
+| 8 | Calendar sync: ICS feed (Windows/Mac), Google, Outlook, Calendly, any iCal | Planned |
+| 9 | AI daily summary | Planned |
+
+## Sprint 6: Calendar page + booking pages
+
+**Goal:** members see their meetings in the CRM and customers can book a
+demo on a public page within the member's available hours.
+
+1. **Migration 080:**
+   - `booking_pages`: per member: `slug` (unique, url-safe), `title`,
+     `enabled`, `timezone`, `weekly_hours` (JSON: day → time ranges),
+     `date_overrides` (days off / extra hours), `fixed_meeting_url`,
+     `welcome_text`.
+   - `meeting_types`: per booking page: name ("Product demo"), slug,
+     duration (15–240 min), buffer before/after, minimum notice,
+     how many days ahead, questions to ask (name, email, phone,
+     company, notes), `enabled`.
+   - `meetings`: `account_id`, `host_user_id`, `meeting_type_id`,
+     `contact_id` (matched or created by phone/email), `conversation_id`,
+     `title`, `starts_at`, `ends_at`, `status`
+     (scheduled/cancelled/completed/no_show), `meeting_url`,
+     `guest_name/email/phone`, `answers` (JSON), `source`
+     (booking_page/manual/google/outlook/calendly/ics), `external_ids`,
+     `manage_token_hash` (guest's cancel/reschedule link).
+   - An exclusion constraint so one host can never be double-booked.
+   - RLS: members see their workspace's meetings; writes through the API.
+2. **Slot engine** (`src/lib/calendar/slots.ts`, pure + tested): weekly
+   hours in the host's time zone, overrides, notice, horizon, buffers,
+   existing meetings (and later external busy times) → free slots, shown
+   in the guest's own time zone. DST-safe.
+3. **Public booking page** `/book/[member]/[type]`: no login. Month
+   calendar → day → time slots → short form → confirmed page with
+   "Add to calendar" (.ics download, Google/Outlook links), cancel and
+   reschedule links. Uses the workspace branding. Rate-limited, a
+   honeypot field, re-checks the slot at submit.
+4. **Calendar page** (sidebar → Calendar): month / week / day / list
+   views, my meetings or the whole team (filter), meeting detail
+   drawer (contact link, open chat, join link, cancel, mark done /
+   no-show, notes), "New meeting" for manual entries.
+5. **Settings → Booking page** (each member): on/off, link + copy,
+   weekly hours editor, days off, time zone, fixed meeting link,
+   meeting types editor.
+6. Contact page and chat sidebar show the contact's upcoming meetings.
+
+## Sprint 7: Booking from chat, confirmations, reminders, notifications
+
+1. **"Send booking link"** button in the chat composer (WhatsApp and
+   Messenger): picks one of my meeting types and sends a personal link.
+   The link carries a signed token, so the booking attaches to that
+   contact and conversation and the form comes pre-filled.
+2. **Confirmation in the chat:** after booking, the customer gets a
+   WhatsApp / Messenger message with date, time (their time zone), the
+   meeting link and the manage link. WhatsApp outside the 24-hour window
+   uses an approved template (setting to choose it); otherwise skipped
+   and shown as a note in the chat.
+3. **Reminders:** 24 h and 1 h before (configurable) to the customer in
+   the chat, and to the host by push. Sent by the existing cron.
+4. **Team notifications:** push (Sprint 5) + in-app notification for
+   new, rescheduled and cancelled bookings; per-person setting.
+5. The booking also appears in the conversation as a system note.
+
+## Sprint 8: Calendar sync
+
+1. **Any calendar app (Windows, Mac, phone):** a private ICS feed per
+   member (`webcal://.../api/calendar/feed/<token>.ics`) to subscribe in
+   Outlook desktop, Windows Calendar, Apple Calendar, Google, etc.
+   Updates on the calendar app's own refresh. Token can be rotated.
+2. **Busy times from any iCal URL** (Apple iCloud, Proton, Yahoo, a
+   company calendar): paste its private iCal link; busy times block
+   booking slots. Read every 15 minutes.
+3. **Google Calendar** (OAuth, per member): busy times block slots;
+   bookings are written as events with a Google Meet link and the
+   customer as attendee, so Google emails the invite; changes made in
+   Google (moved / deleted) flow back. Push channel + 15-minute
+   fallback sync.
+4. **Microsoft Outlook / 365** (OAuth via Microsoft Graph): same as
+   Google, with a Teams link and Outlook invite email.
+5. **Calendly** (personal access token + webhook): Calendly bookings
+   show up in the CRM calendar and attach to the contact by email /
+   phone; cancellations follow.
+6. Tokens encrypted; refresh handled; disconnect removes them.
+   Needs the owner to create a Google Cloud OAuth client and a
+   Microsoft Entra app registration (step-by-step guide provided).
+
+## Sprint 9: AI daily summary
+
+1. **"Today" card** on the Calendar page: number of meetings today and
+   a short AI summary of each (who, company, what they asked, last chat
+   messages, deal stage), using the workspace's existing AI provider and
+   fallbacks. Cached per person per day; "Refresh" button.
+2. **Morning push** (optional, per person, at a chosen time): "You have
+   4 meetings today: ..." opening the Calendar.
+3. Works without AI configured (plain list, no summary text).

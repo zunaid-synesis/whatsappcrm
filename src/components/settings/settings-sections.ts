@@ -1,5 +1,6 @@
 import {
   Bell,
+  CalendarClock,
   Phone,
   Coins,
   FileText,
@@ -32,6 +33,7 @@ export const SETTINGS_SECTIONS = [
   'security',
   'appearance',
   'notifications',
+  'booking',
   'branding',
   'whatsapp',
   'messenger',
@@ -63,6 +65,7 @@ export const SECTION_META: Record<SettingsSection, SectionMeta> = {
   security: { id: 'security', label: 'Login & security', icon: Shield, group: 'account' },
   appearance: { id: 'appearance', label: 'Appearance', icon: Palette, group: 'account' },
   notifications: { id: 'notifications', label: 'Notifications', icon: Bell, group: 'account' },
+  booking: { id: 'booking', label: 'Booking page', icon: CalendarClock, group: 'account' },
   branding: { id: 'branding', label: 'Branding', icon: Brush, group: 'workspace' },
   whatsapp: { id: 'whatsapp', label: 'WhatsApp', icon: PlugZap, group: 'workspace' },
   messenger: { id: 'messenger', label: 'Messenger', icon: MessageCircle, group: 'workspace' },
