@@ -43,6 +43,7 @@
     "defaultAvatar": "아바타",
     "menuProfile": "프로필",
     "menuSettings": "설정",
+    "menuInstallApp": "앱 설치",
     "menuSignOut": "로그아웃"
   },
   "Header": {
@@ -3143,5 +3144,15 @@
     "resetConfirm": "모든 브랜딩을 기본 모양으로 재설정할까요? 로고도 제거됩니다.",
     "discard": "변경 취소",
     "save": "브랜딩 저장"
+  },
+  "InstallApp": {
+    "title": "{name} 설치",
+    "description": "자체 아이콘과 창이 있는 일반 앱처럼 사용하세요.",
+    "iosStep1": "Safari에서 화면 아래(또는 위)의 공유 버튼을 누르세요.",
+    "iosStep2": "아래로 스크롤해 “홈 화면에 추가”를 누르세요.",
+    "iosStep3": "추가를 누르세요. 이제 홈 화면에서 {name}이(가) 전체 화면으로 열립니다.",
+    "desktopStep1": "컴퓨터에서는 Chrome 또는 Edge를 사용하세요. 주소창 오른쪽 끝의 설치 아이콘을 클릭합니다.",
+    "desktopStep2": "또는 브라우저 메뉴(⋮)에서 “앱 설치” / “앱 → 이 사이트를 앱으로 설치”를 선택하세요.",
+    "androidStep": "Android에서는 Chrome 메뉴(⋮)를 열고 “앱 설치” 또는 “홈 화면에 추가”를 누르세요."
   }
 }

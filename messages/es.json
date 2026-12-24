@@ -43,6 +43,7 @@
     "defaultAvatar": "Avatar",
     "menuProfile": "Perfil",
     "menuSettings": "Configuración",
+    "menuInstallApp": "Instalar app",
     "menuSignOut": "Cerrar sesión"
   },
   "Header": {
@@ -3143,5 +3144,15 @@
     "resetConfirm": "¿Restablecer la marca al aspecto predeterminado? También se quitará el logotipo.",
     "discard": "Descartar cambios",
     "save": "Guardar marca"
+  },
+  "InstallApp": {
+    "title": "Instalar {name}",
+    "description": "Úsala como una app normal, con su propio icono y ventana.",
+    "iosStep1": "En Safari, toca el botón Compartir en la parte inferior (o superior) de la pantalla.",
+    "iosStep2": "Desplázate y toca “Añadir a pantalla de inicio”.",
+    "iosStep3": "Toca Añadir. {name} se abrirá desde tu pantalla de inicio, a pantalla completa.",
+    "desktopStep1": "En un ordenador, usa Chrome o Edge: haz clic en el icono de instalar al final de la barra de direcciones.",
+    "desktopStep2": "O abre el menú del navegador (⋮) y elige “Instalar app” / “Aplicaciones → Instalar este sitio como app”.",
+    "androidStep": "En Android, abre el menú de Chrome (⋮) y toca “Instalar app” o “Añadir a pantalla de inicio”."
   }
 }

@@ -43,6 +43,7 @@
     "defaultAvatar": "Avatar",
     "menuProfile": "Profile",
     "menuSettings": "Settings",
+    "menuInstallApp": "Install app",
     "menuSignOut": "Sign out"
   },
   "Header": {
@@ -3143,5 +3144,15 @@
     "resetConfirm": "Reset all branding to the default look? This also removes the logo.",
     "discard": "Discard changes",
     "save": "Save branding"
+  },
+  "InstallApp": {
+    "title": "Install {name}",
+    "description": "Use it like a regular app, with its own icon and window.",
+    "iosStep1": "In Safari, tap the Share button at the bottom (or top) of the screen.",
+    "iosStep2": "Scroll down and tap “Add to Home Screen”.",
+    "iosStep3": "Tap Add. {name} now opens from your home screen, full screen.",
+    "desktopStep1": "On a computer, use Chrome or Edge: click the install icon at the right end of the address bar.",
+    "desktopStep2": "Or open the browser menu (⋮) and choose “Install app” / “Apps → Install this site as an app”.",
+    "androidStep": "On Android, open Chrome's menu (⋮) and tap “Install app” or “Add to Home screen”."
   }
 }

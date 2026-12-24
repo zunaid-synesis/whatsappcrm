@@ -6,6 +6,7 @@ import { Hind_Siliguri, Inter, Lato, Nunito, Open_Sans, Poppins, Roboto } from "
 import { getRequestBranding } from "@/lib/branding/server";
 import { brandingCss, brandingHtmlAttributes } from "@/lib/branding/branding";
 import { BrandingProvider } from "@/components/branding-provider";
+import { ServiceWorkerRegister } from "@/components/pwa/service-worker-register";
 import Script from "next/script";
 import "./globals.css";
 import { ThemeProvider } from "@/hooks/use-theme";
@@ -52,7 +53,14 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     ...metadata,
     title: { default: branding.name, template: `%s — ${branding.name}` },
-    icons: { icon: [{ url: branding.logo ?? "/icon" }] },
+    icons: {
+      icon: [{ url: branding.logo ?? "/icon" }],
+      // Home-screen icon on iPhone / iPad.
+      apple: [{ url: "/app-icon/180", sizes: "180x180", type: "image/png" }],
+    },
+    // Installed on iOS: full screen, branded title, status bar over content.
+    appleWebApp: { capable: true, title: branding.name, statusBarStyle: "black-translucent" },
+    applicationName: branding.name,
     description: t("description"),
   };
 }
@@ -76,10 +84,19 @@ const metadata: Metadata = {
   },
 };
 
-export const viewport: Viewport = {
-  themeColor: "#020617",
-  colorScheme: "dark light",
-};
+export async function generateViewport(): Promise<Viewport> {
+  const branding = await getRequestBranding();
+  return {
+    // Browser / installed-app title bar color.
+    themeColor: branding.chrome_color ?? "#020617",
+    colorScheme: "dark light",
+    width: "device-width",
+    initialScale: 1,
+    // Let the app draw under the notch / home bar; safe-area padding
+    // keeps content clear of them.
+    viewportFit: "cover",
+  };
+}
 
 // Inline boot script — runs before React hydrates so the user's
 // chosen accent (data-theme) AND mode (data-mode) are on the <html>
@@ -168,6 +185,7 @@ export default async function RootLayout({
             <ThemeProvider>
               {children}
               <ThemedToaster />
+              <ServiceWorkerRegister />
             </ThemeProvider>
           </BrandingProvider>
         </NextIntlClientProvider>

@@ -7,9 +7,10 @@ deploy) happens only after the owner approves it.
 | Sprint | Theme | Status |
 | --- | --- | --- |
 | 1 | Custom branding | Built (not live) |
-| 2 | Installable app + mobile optimization | In progress |
+| 2 | Installable app + mobile optimization | Built (not live) |
 | 3 | Softphone click-to-call | Planned |
 | 4 | Security review (runs in parallel, read-only) | Done: report in docs/security-review.md (local only) |
+| 5 | Push notifications (PC + mobile) | Planned |
 
 ---
 
@@ -156,3 +157,71 @@ fix for each. Nothing is changed without the owner's go-ahead.
 `docs/security-review.md`, kept out of git (the repo is public and an
 open list of unfixed issues would help an attacker). Fixes are then
 scheduled as their own sprint.
+
+## Sprint 5: Push notifications (PC + mobile)
+
+**Goal:** when a customer sends a new WhatsApp or Messenger message, the
+people on that workspace get a push notification on their PC or phone,
+even when the CRM tab is closed. Tapping it opens that conversation.
+
+Builds on Sprint 2 (service worker + installable app). Today's
+"browser notifications" only fire while a CRM tab is open; this replaces
+that with real Web Push.
+
+### Where it works
+| Platform | Works? | Notes |
+|---|---|---|
+| Windows / macOS / Linux: Chrome, Edge, Firefox | Yes | Browser or installed app; browser must be running (Edge/Chrome can run in the background). |
+| Android: Chrome, Edge, Samsung Internet | Yes | Browser or installed app. |
+| iPhone / iPad | Yes, iOS 16.4+ | **Only after "Add to Home Screen"**, opened from that icon. Not in a Safari tab. The settings page explains this and links to the install steps. |
+| macOS Safari 16+ | Yes | |
+
+### Build
+1. **Keys:** generate a VAPID key pair; `VAPID_PUBLIC_KEY`,
+   `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` (mailto:) in Vercel env. Never in git.
+2. **Migration 078 `push_subscriptions`:** `id`, `account_id`, `user_id`,
+   `endpoint` (unique), `p256dh`, `auth` (encrypted with the existing
+   AES-GCM helper), `user_agent`, `created_at`, `last_used_at`,
+   `failure_count`. RLS: a user sees and deletes only their own rows;
+   writes through the API. Listed in the redeem_invitation test.
+3. **Per-person preferences** (on the profile): on/off, which channels
+   (WhatsApp, Messenger), "only conversations assigned to me or
+   unassigned" vs "every new message", and quiet hours (optional).
+4. **API:** `POST /api/push/subscribe` (save/refresh this device),
+   `DELETE /api/push/subscribe` (this device), `POST /api/push/test`
+   (send a test to my devices). Rate-limited; endpoint host must be a
+   known push service (FCM, Mozilla, Apple, Windows) — no SSRF.
+5. **Sender** `src/lib/push/send.ts` using `web-push`: called from the
+   WhatsApp and Messenger inbound handlers after a customer message is
+   stored (not for our own outbound/echo messages). Runs after the
+   webhook has answered Meta (`after()`), so webhooks stay fast.
+   - Who gets it: workspace members whose preferences match; the
+     assigned agent first if the conversation is assigned.
+   - Payload: contact name, channel, a short preview (first 80 chars;
+     "📷 Photo" etc. for media), conversation URL. A per-person setting
+     can hide the preview for privacy on lock screens.
+   - Grouping: `tag` = conversation id, so a burst of messages from one
+     customer replaces one notification instead of stacking ten.
+   - Skip sending while the AI agent is handling the conversation
+     (setting: "notify me even when the AI replies", default off).
+   - Clean-up: 404/410 from the push service deletes that subscription;
+     other failures bump `failure_count` and drop it after 5.
+6. **Service worker:** `push` handler shows the notification with the
+   branding icon/badge; `notificationclick` focuses an open CRM window
+   and navigates to the conversation, or opens one. Bumps the SW
+   version so devices pick it up.
+7. **UI:** Settings → Your profile → Notifications: "Turn on for this
+   device", test button, list of my devices (remove any), the
+   preferences above, and the iPhone "add to Home Screen first" note.
+   A one-time banner in the inbox offers to turn it on.
+   App-icon badge with the unread count where supported (Badging API).
+8. **Tests:** recipient selection, payload/preview trimming, dead
+   subscription clean-up, subscribe API guard and endpoint allow-list.
+
+### Done when
+- A message from a test customer pops a notification within a few
+  seconds on Windows Chrome/Edge, Android, and an installed iPhone app,
+  with the tab closed; tapping it opens the right conversation.
+- Turning it off on one device stops pushes there only.
+- No push for our own replies, AI replies or other workspaces.
+

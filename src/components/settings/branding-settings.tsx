@@ -264,10 +264,10 @@ export function BrandingSettings() {
         <CardContent>
           <div
             style={previewStyle}
-            className="flex overflow-hidden rounded-lg border border-border text-[0.875em]"
+            className="flex flex-col overflow-hidden rounded-lg border border-border text-[0.875em] sm:flex-row"
           >
             <div
-              className="flex w-40 shrink-0 flex-col gap-2 p-3"
+              className="flex w-full shrink-0 flex-col gap-2 p-3 sm:w-40"
               style={
                 chrome
                   ? { backgroundColor: chrome, color: readableOn(chrome) }
@@ -291,7 +291,7 @@ export function BrandingSettings() {
             <div className="flex flex-1 flex-col gap-3 bg-background p-4">
               <p className="font-semibold text-foreground">{t('previewHeading')}</p>
               <p className="text-muted-foreground">{t('previewBody')}</p>
-              <div className="flex gap-2">
+              <div className="flex flex-wrap gap-2">
                 <span className="rounded-md bg-primary px-3 py-1.5 text-primary-foreground">{t('previewButton')}</span>
                 <span className="rounded-md border border-border px-3 py-1.5 text-foreground">{t('previewSecondary')}</span>
               </div>
@@ -471,11 +471,12 @@ export function BrandingSettings() {
         </CardContent>
       </Card>
 
-      <div className="sticky bottom-0 z-10 -mx-1 flex flex-wrap items-center justify-between gap-2 border-t border-border bg-background/95 px-1 py-3 backdrop-blur">
-        <Button type="button" variant="ghost" onClick={() => void resetAll()} disabled={saving || uploading}>
+      {/* Phones: Discard + Save share the first row, Reset sits under them. */}
+      <div className="sticky bottom-0 z-10 -mx-1 flex flex-col-reverse gap-2 border-t border-border bg-background/95 px-1 py-3 backdrop-blur sm:flex-row sm:items-center sm:justify-between">
+        <Button type="button" variant="ghost" className="self-start" onClick={() => void resetAll()} disabled={saving || uploading}>
           <RotateCcw className="mr-2 h-4 w-4" /> {t('reset')}
         </Button>
-        <div className="flex gap-2">
+        <div className="grid grid-cols-2 gap-2 sm:flex">
           <Button type="button" variant="outline" disabled={!dirty || saving} onClick={() => setDraft(saved)}>
             {t('discard')}
           </Button>

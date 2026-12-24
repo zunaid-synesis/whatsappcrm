@@ -636,7 +636,10 @@ function InboxPageInner({ channel }: { channel?: InboxChannel }) {
   const hasActiveConv = !!activeConversation;
 
   return (
-    <div className="-m-4 flex h-[calc(100vh-3.5rem)] flex-col overflow-hidden sm:-m-6">
+    // Fills the space under the header. dvh (not vh) so the composer stays
+    // above the phone's address bar and keyboard; minus the notch inset the
+    // header adds in the installed app.
+    <div className="-m-4 flex h-[calc(100dvh-3.5rem-env(safe-area-inset-top,0px))] flex-col overflow-hidden sm:-m-6">
       {/* WhatsApp connection banner — in the flex column, not absolute,
           so it pushes the panels down instead of overlapping them. */}
       {whatsappConnected === false && channel !== "messenger" && (

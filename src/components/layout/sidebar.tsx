@@ -3,7 +3,9 @@
 import { BrandMark } from "@/components/brand-mark";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
+import { useInstallApp } from "@/hooks/use-install-app";
+import { InstallAppDialog } from "@/components/pwa/install-app-dialog";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/hooks/use-auth";
 import { useUnreadByChannel } from "@/hooks/use-total-unread";
@@ -12,6 +14,7 @@ import {
   Bell,
   Bot,
   Crown,
+  Download,
   GitBranch,
   LayoutDashboard,
   LogOut,
@@ -126,6 +129,8 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
   const pathname = usePathname();
   const { profile, profileLoading, account, accountRole, signOut } = useAuth();
   const unread = useUnreadByChannel();
+  const { platform: installPlatform, install } = useInstallApp();
+  const [installHelpOpen, setInstallHelpOpen] = useState(false);
   const totalUnread = unread.total;
   const unreadNotifications = useUnreadNotifications();
   // Only surface the account-name strip when it actually carries
@@ -186,7 +191,7 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
         className={cn(
           // Mobile: fixed drawer that slides in from the left.
           // brand-chrome: takes the workspace sidebar color (Settings → Branding).
-          "brand-chrome fixed inset-y-0 left-0 z-40 flex h-full w-64 flex-col border-r border-border bg-card",
+          "brand-chrome fixed inset-y-0 left-0 z-40 flex h-full w-64 flex-col border-r border-border bg-card pt-safe pb-safe pl-safe",
           "transition-transform duration-200 ease-out will-change-transform",
           open ? "translate-x-0" : "-translate-x-full",
           // Desktop: static, always visible — reset all the mobile framing.
@@ -432,6 +437,19 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
                 <Settings className="size-4" />
                 {t("menuSettings")}
               </DropdownMenuItem>
+              {installPlatform !== "installed" && (
+                <DropdownMenuItem
+                  onClick={() => {
+                    // One-click where the browser allows it; otherwise steps.
+                    if (installPlatform === "prompt") void install();
+                    else setInstallHelpOpen(true);
+                  }}
+                  className="text-popover-foreground focus:bg-accent focus:text-accent-foreground"
+                >
+                  <Download className="size-4" />
+                  {t("menuInstallApp")}
+                </DropdownMenuItem>
+              )}
               <DropdownMenuSeparator className="bg-border" />
               <DropdownMenuItem
                 onClick={signOut}
@@ -442,6 +460,11 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
+          <InstallAppDialog
+            open={installHelpOpen}
+            onOpenChange={setInstallHelpOpen}
+            platform={installPlatform}
+          />
         </div>
       </aside>
     </>
