@@ -6,6 +6,7 @@ import { lastCustomerMessageAt } from '@/lib/messenger/config'
 import { resolveTemplateRow } from '@/lib/whatsapp/template-body'
 import { resolveConversationByPhone } from '@/lib/whatsapp/resolve-conversation'
 import { notifyUserPush } from '@/lib/push/send'
+import { mirrorMeeting } from './sync'
 import {
   countPlaceholders,
   customerMessage,
@@ -309,10 +310,13 @@ export async function alertHost(
 export async function afterMeetingChange(
   meetingId: string,
   event: 'booked' | 'rescheduled' | 'cancelled',
-  opts: { origin?: string | null; byHost?: boolean; db?: SupabaseClient } = {},
+  opts: { origin?: string | null; byHost?: boolean; db?: SupabaseClient; skipCalendar?: boolean } = {},
 ): Promise<void> {
   try {
     const db = opts.db ?? supabaseAdmin()
+    // Google / Outlook first: a new Meet / Teams link goes into the
+    // customer's confirmation.
+    if (!opts.skipCalendar) await mirrorMeeting(db, meetingId, event)
     const ctx = await loadNoticeContext(db, meetingId)
     if (!ctx) return
     const facts = noticeFacts(ctx, siteOrigin(opts.origin))

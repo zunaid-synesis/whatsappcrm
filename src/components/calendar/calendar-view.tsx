@@ -59,6 +59,8 @@ export function CalendarView() {
   const [scope, setScope] = useState<'mine' | 'team'>('mine');
   const [host, setHost] = useState<string>('');
   const [meetings, setMeetings] = useState<CalendarMeeting[]>([]);
+  // My linked calendars' busy times (Google, Outlook, iCal), shown grey.
+  const [busy, setBusy] = useState<{ start: string; end: string; title: string | null }[]>([]);
   const [hosts, setHosts] = useState<CalendarHost[]>([]);
   const [loading, setLoading] = useState(true);
   const [selected, setSelected] = useState<CalendarMeeting | null>(null);
@@ -77,8 +79,13 @@ export function CalendarView() {
       setLoading(false);
       return;
     }
-    const body = (await res.json()) as { meetings: CalendarMeeting[]; hosts: CalendarHost[] };
+    const body = (await res.json()) as {
+      meetings: CalendarMeeting[];
+      hosts: CalendarHost[];
+      busy?: { start: string; end: string; title: string | null }[];
+    };
     setMeetings(body.meetings);
+    setBusy(body.busy ?? []);
     setHosts(body.hosts);
     setLoading(false);
   }, [range, scope, host, t]);
@@ -326,6 +333,21 @@ export function CalendarView() {
                       <div key={h} style={{ top: h * HOUR_PX, height: HOUR_PX }} className="absolute inset-x-0 border-t border-border/60" />
                     ))}
                     {nowTop !== null && <div className="absolute inset-x-0 z-10 border-t-2 border-red-500" style={{ top: nowTop }} />}
+                    {busy.map((b, bi) => {
+                      const bs = Math.max(Date.parse(b.start), dayStart);
+                      const be = Math.min(Date.parse(b.end), dayEnd);
+                      if (be <= bs) return null;
+                      return (
+                        <div
+                          key={`busy-${bi}`}
+                          title={b.title ? `${t('busy')}: ${b.title}` : t('busy')}
+                          className="absolute inset-x-0.5 overflow-hidden rounded-sm border border-dashed border-muted-foreground/30 bg-[repeating-linear-gradient(45deg,transparent,transparent_4px,var(--color-muted)_4px,var(--color-muted)_8px)] px-1 text-[10px] leading-tight text-muted-foreground"
+                          style={{ top: ((bs - dayStart) / 3600000) * HOUR_PX, height: Math.max(((be - bs) / 3600000) * HOUR_PX, 12) }}
+                        >
+                          {b.title ?? t('busy')}
+                        </div>
+                      );
+                    })}
                     {items.map(({ m, start, end }) => {
                       const l = lanes.get(m.id) ?? { lane: 0, lanes: 1 };
                       const color = hostColor(m.host_user_id);

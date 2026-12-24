@@ -1,9 +1,11 @@
-import { NextResponse } from 'next/server'
+import { after, NextResponse } from 'next/server'
+import { afterMeetingChange } from '@/lib/calendar/notify'
 import { getCurrentAccount, requireRole, toErrorResponse } from '@/lib/auth/account'
 import { supabaseAdmin } from '@/lib/ai/admin-client'
 import { checkRateLimit, rateLimitResponse } from '@/lib/rate-limit'
 import { cleanMeetingUrl } from '@/lib/calendar/availability'
 import { MEETING_COLUMNS, isDoubleBooking } from '@/lib/calendar/server'
+import { loadExternalBusy } from '@/lib/calendar/sync'
 
 const MAX_RANGE_MS = 100 * 24 * 60 * 60 * 1000
 const UUID = /^[0-9a-f-]{36}$/i
@@ -53,7 +55,20 @@ export async function GET(request: Request) {
         ;(notices[meeting_id] ??= []).push(rest)
       }
     }
+    // My own linked-calendar busy times (Google, Outlook, iCal), shown as
+    // grey blocks; never other people's.
+    let busy: { start: string; end: string; title: string | null }[] | undefined
+    if (!contactId && url.searchParams.get('scope') !== 'team') {
+      const from = Date.parse(url.searchParams.get('from') ?? '')
+      const to = Date.parse(url.searchParams.get('to') ?? '')
+      busy = (await loadExternalBusy(db, userId, from, to).catch(() => [])).map((b) => ({
+        start: new Date(b.start).toISOString(),
+        end: new Date(b.end).toISOString(),
+        title: b.title,
+      }))
+    }
     return NextResponse.json({
+      busy,
       notices,
       meetings: meetings ?? [],
       hosts: (members ?? []).map((m) => ({ id: m.user_id as string, name: (m.full_name as string | null) || (m.email as string) })),
@@ -109,6 +124,9 @@ export async function POST(request: Request) {
       if (isDoubleBooking(error)) return NextResponse.json({ error: 'You already have a meeting at that time.' }, { status: 409 })
       throw error
     }
+    // Mirror into the host's Google / Outlook calendar.
+    const newId = (data as { id: string }).id
+    after(() => afterMeetingChange(newId, 'booked', { byHost: true, origin: new URL(request.url).origin }))
     return NextResponse.json({ meeting: data }, { status: 201 })
   } catch (err) {
     return toErrorResponse(err)

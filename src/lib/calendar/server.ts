@@ -1,6 +1,7 @@
 import { createHash, randomBytes } from 'node:crypto'
 import { encrypt } from '@/lib/whatsapp/encryption'
 import { verifyBookingLink } from './link-token'
+import { ensureFreshBusy, loadExternalBusy } from './sync'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { findExistingContact, isUniqueViolation } from '@/lib/contacts/dedupe'
 import { normalizePhone } from '@/lib/whatsapp/phone-utils'
@@ -102,14 +103,23 @@ export function slotRules(page: BookingPageRow, type: MeetingTypeRow): SlotRules
 /** The host's scheduled meetings overlapping [from, to] (plus a day of slack). */
 export async function loadBusy(db: SupabaseClient, hostUserId: string, fromMs: number, toMs: number): Promise<BusyInterval[]> {
   const pad = 24 * 60 * 60 * 1000
-  const { data } = await db
-    .from('meetings')
-    .select('starts_at, ends_at')
-    .eq('host_user_id', hostUserId)
-    .eq('status', 'scheduled')
-    .lt('starts_at', new Date(toMs + pad).toISOString())
-    .gt('ends_at', new Date(fromMs - pad).toISOString())
-  return (data ?? []).map((m) => ({ start: Date.parse(m.starts_at as string), end: Date.parse(m.ends_at as string) }))
+  // Linked calendars (Google, Outlook, iCal links): refresh a stale cache
+  // first, within a small time budget.
+  await ensureFreshBusy(db, hostUserId).catch(() => undefined)
+  const [{ data }, external] = await Promise.all([
+    db
+      .from('meetings')
+      .select('starts_at, ends_at')
+      .eq('host_user_id', hostUserId)
+      .eq('status', 'scheduled')
+      .lt('starts_at', new Date(toMs + pad).toISOString())
+      .gt('ends_at', new Date(fromMs - pad).toISOString()),
+    loadExternalBusy(db, hostUserId, fromMs - pad, toMs + pad).catch(() => []),
+  ])
+  return [
+    ...(data ?? []).map((m) => ({ start: Date.parse(m.starts_at as string), end: Date.parse(m.ends_at as string) })),
+    ...external.map((b) => ({ start: b.start, end: b.end })),
+  ]
 }
 
 /** A random manage-link token and the hash that is stored. */

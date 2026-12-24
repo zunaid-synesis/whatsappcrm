@@ -17,6 +17,7 @@ import { CallingSettingsPanel } from '@/components/settings/calling-settings';
 import { BrandingSettings } from '@/components/settings/branding-settings';
 import { PushNotificationsPanel } from '@/components/settings/push-notifications-panel';
 import { BookingPageSettings } from '@/components/settings/booking-page-settings';
+import { CalendarSyncSettings } from '@/components/settings/calendar-sync-settings';
 import { TemplateManager } from '@/components/settings/template-manager';
 import { QuickRepliesManager } from '@/components/settings/quick-replies-manager';
 import { FieldsAndTagsPanel } from '@/components/settings/fields-and-tags-panel';
@@ -85,6 +86,7 @@ function SettingsPageInner() {
     calling: <CallingSettingsPanel />,
     notifications: <PushNotificationsPanel />,
     booking: <BookingPageSettings />,
+    calendars: <CalendarSyncSettings />,
     branding: <BrandingSettings />,
     templates: <TemplateManager />,
     'quick-replies': <QuickRepliesManager />,

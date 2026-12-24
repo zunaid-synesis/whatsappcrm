@@ -267,8 +267,8 @@ Decisions (owner, 2026-12-24):
 | Sprint | Theme | Status |
 | --- | --- | --- |
 | 6 | Calendar page + booking pages | Live |
-| 7 | Booking from chat, confirmations, reminders, notifications | Built (not live) |
-| 8 | Calendar sync: ICS feed (Windows/Mac), Google, Outlook, Calendly, any iCal | Planned |
+| 7 | Booking from chat, confirmations, reminders, notifications | Live |
+| 8 | Calendar sync: ICS feed (Windows/Mac), Google, Outlook, Calendly, any iCal | Built (not live) |
 | 9 | AI daily summary | Planned |
 
 ## Sprint 6: Calendar page + booking pages
@@ -374,6 +374,30 @@ demo on a public page within the member's available hours.
 6. Tokens encrypted; refresh handled; disconnect removes them.
    Needs the owner to create a Google Cloud OAuth client and a
    Microsoft Entra app registration (step-by-step guide provided).
+
+### Sprint 8 as built
+
+- Migration 083: `calendar_connections`, `external_busy`, `calendar_feeds`
+  (own rows only; token columns never readable from the browser). The
+  double-booking rule now covers only CRM bookings and manual meetings,
+  so Calendly bookings can't be rejected by it.
+- **Change from the plan:** no Google / Microsoft push channels. Busy
+  times refresh when they are 10 minutes old (on booking-page load) and
+  every 15 minutes from the automations cron; changes made in Google /
+  Outlook to our events are picked up by the same pass. Simpler and
+  works on the Vercel Hobby plan.
+- Manual meetings are mirrored too (their typed link is kept).
+- Settings → Calendar sync: subscribe link (Apple / Outlook desktop /
+  Google / Outlook.com buttons, rotate), Google, Outlook, iCal links (up
+  to 5), Calendly. "Sync now" button.
+- Week/day calendar view shows my own busy times as grey blocks.
+- Calendly: webhook on paid plans, otherwise pulled every 15 minutes.
+- iCal links are fetched with private-address blocking, a 3 MB cap and
+  a 10 s timeout.
+- Setup guide: `docs/calendar-integrations.md`. Env vars:
+  `GOOGLE_CALENDAR_CLIENT_ID`, `GOOGLE_CALENDAR_CLIENT_SECRET`,
+  `MICROSOFT_CALENDAR_CLIENT_ID`, `MICROSOFT_CALENDAR_CLIENT_SECRET`,
+  optional `MICROSOFT_CALENDAR_TENANT`.
 
 ## Sprint 9: AI daily summary
 
