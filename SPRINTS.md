@@ -268,8 +268,8 @@ Decisions (owner, 2026-12-24):
 | --- | --- | --- |
 | 6 | Calendar page + booking pages | Live |
 | 7 | Booking from chat, confirmations, reminders, notifications | Live |
-| 8 | Calendar sync: ICS feed (Windows/Mac), Google, Outlook, Calendly, any iCal | Built (not live) |
-| 9 | AI daily summary | Planned |
+| 8 | Calendar sync: ICS feed (Windows/Mac), Google, Outlook, Calendly, any iCal | Live |
+| 9 | AI daily summary | Built (not live) |
 
 ## Sprint 6: Calendar page + booking pages
 
@@ -408,3 +408,22 @@ demo on a public page within the member's available hours.
 2. **Morning push** (optional, per person, at a chosen time): "You have
    4 meetings today: ..." opening the Calendar.
 3. Works without AI configured (plain list, no summary text).
+
+### Sprint 9 as built
+
+- Migration 084: `meeting_digests` (one row per person per local day):
+  caches the summary and records when the morning push went out.
+- "Today" card above the calendar: count, a one-line AI overview, and per
+  meeting the time, contact and company, deal stage, a chat link and a
+  note of up to 30 words. Built from the contact, booking answers, meeting
+  notes, the last 10 chat messages and the latest deal. Collapsible
+  (remembered per device). The cache is rebuilt when the day's meetings
+  change or on Refresh; a failed AI run is retried on the next visit.
+- Uses the workspace's AI setup with its fallbacks; tokens are logged in
+  AI usage. Without AI the list still shows, with a hint to turn it on.
+- Morning summary push (Settings → Notifications, off by default, time
+  of your choice): "3 meetings today: 10:00 Rahim (Acme), ..." opening the
+  calendar. Sent once per day by the automations cron, within 2 hours
+  after the chosen time; nothing on days without meetings. Plain list
+  (no AI call in the cron).
+- Covers your own meetings only (not the whole team).

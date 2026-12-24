@@ -20,6 +20,8 @@ export interface PushPrefs {
   meetings: boolean
   /** Optional quiet hours in the person's own time zone. */
   quiet: { enabled: boolean; start: string; end: string; tz: string }
+  /** Optional morning push listing today's meetings, at `time` in `tz`. */
+  digest: { enabled: boolean; time: string; tz: string }
 }
 
 export const DEFAULT_PUSH_PREFS: PushPrefs = {
@@ -29,6 +31,7 @@ export const DEFAULT_PUSH_PREFS: PushPrefs = {
   skipWhenAi: false,
   meetings: true,
   quiet: { enabled: false, start: '22:00', end: '08:00', tz: 'UTC' },
+  digest: { enabled: false, time: '08:30', tz: 'UTC' },
 }
 
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/
@@ -54,6 +57,7 @@ export function parsePushPrefs(raw: unknown): PushPrefs {
   const r = raw as Record<string, unknown>
   const ch = (r.channels && typeof r.channels === 'object' ? r.channels : {}) as Record<string, unknown>
   const q = (r.quiet && typeof r.quiet === 'object' ? r.quiet : {}) as Record<string, unknown>
+  const dg = (r.digest && typeof r.digest === 'object' ? r.digest : {}) as Record<string, unknown>
   const bool = (v: unknown, fallback: boolean) => (typeof v === 'boolean' ? v : fallback)
   return {
     channels: {
@@ -69,6 +73,11 @@ export function parsePushPrefs(raw: unknown): PushPrefs {
       start: typeof q.start === 'string' && TIME.test(q.start) ? q.start : d.quiet.start,
       end: typeof q.end === 'string' && TIME.test(q.end) ? q.end : d.quiet.end,
       tz: typeof q.tz === 'string' && isValidTimeZone(q.tz) ? q.tz : d.quiet.tz,
+    },
+    digest: {
+      enabled: bool(dg.enabled, d.digest.enabled),
+      time: typeof dg.time === 'string' && TIME.test(dg.time) ? dg.time : d.digest.time,
+      tz: typeof dg.tz === 'string' && isValidTimeZone(dg.tz) ? dg.tz : d.digest.tz,
     },
   }
 }

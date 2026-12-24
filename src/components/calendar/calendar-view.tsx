@@ -29,6 +29,7 @@ import { cn } from '@/lib/utils';
 import { MeetingDetailSheet } from './meeting-detail-sheet';
 import { NewMeetingDialog } from './new-meeting-dialog';
 import { hostColor, layoutLanes, type CalendarHost, type CalendarMeeting } from './types';
+import { TodayCard } from './today-card';
 
 type View = 'month' | 'week' | 'day' | 'list';
 const HOUR_PX = 48;
@@ -217,6 +218,17 @@ export function CalendarView() {
           </>
         )}
       </div>
+
+      <TodayCard
+        onOpen={(id) => {
+          const m = meetings.find((x) => x.id === id);
+          if (m) setSelected(m);
+          else {
+            setView('day');
+            setCursor(new Date());
+          }
+        }}
+      />
 
       <div className="min-h-0 flex-1 overflow-hidden rounded-xl border border-border bg-card">
         {view === 'month' && (

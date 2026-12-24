@@ -10,6 +10,7 @@ import {
 import type { AutomationContext } from '@/lib/automations/engine'
 import { runMeetingReminders } from '@/lib/calendar/reminders'
 import { runCalendarSync } from '@/lib/calendar/sync/run'
+import { runMorningDigests } from '@/lib/calendar/morning'
 
 // Room for the calendar sync pass (it stops starting work after ~25s).
 export const maxDuration = 60
@@ -51,6 +52,7 @@ export async function GET(request: Request) {
   // Meeting reminders ride on this cron so no extra job is needed.
   const reminders = await runMeetingReminders()
   const calendars = await runCalendarSync()
+  const digests = await runMorningDigests()
   const requeued = await requeueStalledExecutions()
 
   const admin = supabaseAdmin()
@@ -63,7 +65,7 @@ export async function GET(request: Request) {
     .limit(50)
 
   if (error) return NextResponse.json({ error: error.message }, { status: 500 })
-  if (!due || due.length === 0) return NextResponse.json({ processed: 0, expired, requeued, reminders, calendars })
+  if (!due || due.length === 0) return NextResponse.json({ processed: 0, expired, requeued, reminders, calendars, digests })
 
   let processed = 0
   for (const row of due) {
@@ -87,5 +89,5 @@ export async function GET(request: Request) {
     processed++
   }
 
-  return NextResponse.json({ processed, expired, requeued, reminders, calendars })
+  return NextResponse.json({ processed, expired, requeued, reminders, calendars, digests })
 }

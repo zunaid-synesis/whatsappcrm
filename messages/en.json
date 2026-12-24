@@ -3290,7 +3290,10 @@
     "bannerAction": "Turn on",
     "bannerDismiss": "Not now",
     "meetings": "Meetings",
-    "meetingsDesc": "New, moved and cancelled bookings, and reminders before your meetings."
+    "meetingsDesc": "New, moved and cancelled bookings, and reminders before your meetings.",
+    "digestLabel": "Morning summary",
+    "digestDesc": "A push each morning listing your meetings for the day (time zone: {tz}). Nothing is sent on days without meetings.",
+    "digestTime": "Send at"
   },
   "Booking": {
     "genericError": "Something went wrong. Please try again.",
@@ -3386,7 +3389,16 @@
     "cancel": "Cancel",
     "create": "Add meeting",
     "contactMeetings": "Meetings",
-    "busy": "Busy"
+    "busy": "Busy",
+    "todayCard": {
+      "loading": "Today",
+      "none": "No meetings today",
+      "count": "{count, plural, one {# meeting today} other {# meetings today}}",
+      "refresh": "Refresh summary",
+      "aiOff": "Turn on the AI assistant (Settings → AI) to get a short note on each meeting.",
+      "aiFailed": "The AI summary couldn't be made right now. Try Refresh in a moment.",
+      "openChat": "Open chat"
+    }
   },
   "BookingSettings": {
     "title": "Booking page",

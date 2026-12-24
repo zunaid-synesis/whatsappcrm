@@ -3290,7 +3290,10 @@
     "bannerAction": "Ativar",
     "bannerDismiss": "Agora não",
     "meetings": "Reuniões",
-    "meetingsDesc": "Reservas novas, alteradas e canceladas, e lembretes antes das suas reuniões."
+    "meetingsDesc": "Reservas novas, alteradas e canceladas, e lembretes antes das suas reuniões.",
+    "digestLabel": "Resumo da manhã",
+    "digestDesc": "Uma notificação toda manhã com suas reuniões do dia (fuso horário: {tz}). Nada é enviado em dias sem reuniões.",
+    "digestTime": "Enviar às"
   },
   "Booking": {
     "genericError": "Algo deu errado. Tente novamente.",
@@ -3386,7 +3389,16 @@
     "cancel": "Cancelar",
     "create": "Adicionar reunião",
     "contactMeetings": "Reuniões",
-    "busy": "Ocupado"
+    "busy": "Ocupado",
+    "todayCard": {
+      "loading": "Hoje",
+      "none": "Nenhuma reunião hoje",
+      "count": "{count, plural, one {# reunião hoje} other {# reuniões hoje}}",
+      "refresh": "Atualizar resumo",
+      "aiOff": "Ative o assistente de IA (Configurações → IA) para ver uma nota curta de cada reunião.",
+      "aiFailed": "Não foi possível criar o resumo de IA agora. Tente Atualizar daqui a pouco.",
+      "openChat": "Abrir conversa"
+    }
   },
   "BookingSettings": {
     "title": "Página de reservas",

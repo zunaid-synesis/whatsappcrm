@@ -147,6 +147,11 @@ export function PushNotificationsPanel() {
     void savePrefs({ ...prefs, quiet: { ...prefs.quiet, tz, ...patch } });
   };
 
+  const setDigest = (patch: Partial<PushPrefs['digest']>) => {
+    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+    void savePrefs({ ...prefs, digest: { ...prefs.digest, tz, ...patch } });
+  };
+
   const dateFmt = (iso: string | null) => (iso ? new Date(iso).toLocaleString() : t('never'));
 
   return (
@@ -300,6 +305,30 @@ export function PushNotificationsPanel() {
                   aria-label={t('meetings')}
                 />
               </Row>
+              <div className="space-y-3 rounded-md border border-border p-3">
+                <div className="flex items-center justify-between gap-4">
+                  <div className="min-w-0">
+                    <p className="text-sm font-medium text-foreground">{t('digestLabel')}</p>
+                    <p className="text-xs text-muted-foreground">{t('digestDesc', { tz: prefs.digest.tz })}</p>
+                  </div>
+                  <Switch
+                    checked={prefs.digest.enabled}
+                    onCheckedChange={(v) => setDigest({ enabled: v })}
+                    aria-label={t('digestLabel')}
+                  />
+                </div>
+                {prefs.digest.enabled && (
+                  <label className="block max-w-[10rem] text-xs text-muted-foreground">
+                    {t('digestTime')}
+                    <Input
+                      type="time"
+                      className="mt-1"
+                      value={prefs.digest.time}
+                      onChange={(e) => e.target.value && setDigest({ time: e.target.value })}
+                    />
+                  </label>
+                )}
+              </div>
               <div className="space-y-3 rounded-md border border-border p-3">
                 <div className="flex items-center justify-between gap-4">
                   <div className="min-w-0">

@@ -269,6 +269,8 @@ export async function notifyUserPush(args: {
   db?: SupabaseClient
   deliver?: PushDeliver
   now?: Date
+  /** 'digest' = the morning summary the person scheduled themselves. */
+  kind?: 'meeting' | 'digest'
 }): Promise<number> {
   try {
     const vapid = getVapidConfig()
@@ -277,7 +279,9 @@ export async function notifyUserPush(args: {
     const now = args.now ?? new Date()
     const { data: profile } = await db.from('profiles').select('push_prefs').eq('user_id', args.userId).maybeSingle()
     const prefs = parsePushPrefs(profile?.push_prefs)
-    if (!prefs.meetings || inQuietHours(prefs, now)) return 0
+    if (args.kind === 'digest') {
+      if (!prefs.digest.enabled) return 0
+    } else if (!prefs.meetings || inQuietHours(prefs, now)) return 0
     const { data: subs } = await db
       .from('push_subscriptions')
       .select('id, user_id, endpoint, p256dh, auth, failure_count')

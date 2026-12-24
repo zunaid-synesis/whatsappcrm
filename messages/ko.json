@@ -3290,7 +3290,10 @@
     "bannerAction": "켜기",
     "bannerDismiss": "나중에",
     "meetings": "미팅",
-    "meetingsDesc": "새 예약, 변경 및 취소된 예약, 미팅 전 알림."
+    "meetingsDesc": "새 예약, 변경 및 취소된 예약, 미팅 전 알림.",
+    "digestLabel": "아침 요약",
+    "digestDesc": "매일 아침 그날의 미팅 목록을 푸시로 보냅니다(시간대: {tz}). 미팅이 없는 날에는 보내지 않습니다.",
+    "digestTime": "보낼 시간"
   },
   "Booking": {
     "genericError": "문제가 발생했습니다. 다시 시도하세요.",
@@ -3386,7 +3389,16 @@
     "cancel": "취소",
     "create": "미팅 추가",
     "contactMeetings": "미팅",
-    "busy": "바쁨"
+    "busy": "바쁨",
+    "todayCard": {
+      "loading": "오늘",
+      "none": "오늘은 미팅이 없습니다",
+      "count": "{count, plural, other {오늘 미팅 #건}}",
+      "refresh": "요약 새로고침",
+      "aiOff": "AI 어시스턴트를 켜면(설정 → AI) 미팅마다 짧은 메모를 볼 수 있습니다.",
+      "aiFailed": "지금은 AI 요약을 만들 수 없습니다. 잠시 후 새로고침하세요.",
+      "openChat": "채팅 열기"
+    }
   },
   "BookingSettings": {
     "title": "예약 페이지",
