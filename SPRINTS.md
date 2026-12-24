@@ -8,7 +8,7 @@ deploy) happens only after the owner approves it.
 | --- | --- | --- |
 | 1 | Custom branding | Built (not live) |
 | 2 | Installable app + mobile optimization | Built (not live) |
-| 3 | Softphone click-to-call | Planned |
+| 3 | Softphone click-to-call | Built (not live) |
 | 4 | Security review (runs in parallel, read-only) | Done: report in docs/security-review.md (local only) |
 | 5 | Push notifications (PC + mobile) | Planned |
 

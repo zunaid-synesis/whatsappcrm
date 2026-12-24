@@ -1,4 +1,5 @@
 import {
+  Phone,
   Coins,
   FileText,
   Brush,
@@ -32,6 +33,7 @@ export const SETTINGS_SECTIONS = [
   'branding',
   'whatsapp',
   'messenger',
+  'calling',
   'templates',
   'quick-replies',
   'inbox',
@@ -61,6 +63,7 @@ export const SECTION_META: Record<SettingsSection, SectionMeta> = {
   branding: { id: 'branding', label: 'Branding', icon: Brush, group: 'workspace' },
   whatsapp: { id: 'whatsapp', label: 'WhatsApp', icon: PlugZap, group: 'workspace' },
   messenger: { id: 'messenger', label: 'Messenger', icon: MessageCircle, group: 'workspace' },
+  calling: { id: 'calling', label: 'Calling', icon: Phone, group: 'workspace' },
   templates: { id: 'templates', label: 'Templates', icon: FileText, group: 'workspace' },
   'quick-replies': { id: 'quick-replies', label: 'Quick replies', icon: Zap, group: 'workspace' },
   inbox: { id: 'inbox', label: 'Inbox', icon: Inbox, group: 'workspace' },

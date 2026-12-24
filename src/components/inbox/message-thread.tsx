@@ -51,6 +51,7 @@ import {
 import { deleteAccountMedia } from "@/lib/storage/upload-media";
 import { TemplatePicker } from "./template-picker";
 import { AiThreadBanner } from "./ai-thread-banner";
+import { CallButton } from "@/components/calling/call-button";
 import { buildReplyPreview } from "./reply-quote";
 import {
   renderTemplateBody,
@@ -1052,6 +1053,16 @@ export function MessageThread({
         </div>
 
         <div className="flex items-center gap-2">
+          {/* Click-to-call (Settings → Calling). Renders nothing for
+              contacts without a phone number, e.g. Messenger. */}
+          {contact && (
+            <CallButton
+              contactId={contact.id}
+              phone={contact.phone}
+              conversationId={conversation?.id ?? null}
+              className="h-7 w-7 text-muted-foreground hover:text-foreground"
+            />
+          )}
           {/* Contact-panel toggle — desktop only. The contact sidebar
               eats a chunk of horizontal width that crowds the thread on
               smaller laptops; this lets agents reclaim it when they just
