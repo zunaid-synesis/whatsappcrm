@@ -3816,7 +3816,7 @@
     "noFollowUp": "후속 연락 없음",
     "leadStage": "리드 단계",
     "startCalling": "연속 통화 시작",
-    "startCallingHint": "이 목록의 리드에게 차례로 전화합니다",
+    "startCallingHint": "이 목록의 리드에게 차례로 전화합니다. 리드를 선택하면 선택한 리드에게만 전화합니다.",
     "queueEmpty": "이 목록에 전화번호가 있는 리드가 없습니다.",
     "queuePosition": "통화 목록 · {total}명 중 {n}번째",
     "queueSkip": "건너뛰기",
@@ -3854,7 +3854,12 @@
       "call_back": "다시 전화",
       "not_interested": "관심 없음",
       "wrong_number": "잘못된 번호"
-    }
+    },
+    "clearSelection": "선택 해제",
+    "callSelected": "선택한 리드에 전화 ({count})",
+    "selectAll": "전화할 수 있는 리드 모두 선택",
+    "selectLead": "{name} 선택",
+    "cannotCall": "전화하려면 전화번호가 있고 아직 거래가 없어야 합니다"
   },
   "Customer": {
     "notes": {

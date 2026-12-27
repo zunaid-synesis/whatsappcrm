@@ -3816,7 +3816,7 @@
     "noFollowUp": "No follow-up",
     "leadStage": "Lead stage",
     "startCalling": "Start calling",
-    "startCallingHint": "Call the leads in this list one after another",
+    "startCallingHint": "Call the leads in this list one after another. Tick leads to call only those.",
     "queueEmpty": "No leads with a phone number in this list.",
     "queuePosition": "Calling list · {n} of {total}",
     "queueSkip": "Skip",
@@ -3854,7 +3854,12 @@
       "call_back": "Call back",
       "not_interested": "Not interested",
       "wrong_number": "Wrong number"
-    }
+    },
+    "clearSelection": "Clear",
+    "callSelected": "Call selected ({count})",
+    "selectAll": "Select all leads you can call",
+    "selectLead": "Select {name}",
+    "cannotCall": "Needs a phone number (and no deal yet) to be called"
   },
   "Customer": {
     "notes": {

@@ -3816,7 +3816,7 @@
     "noFollowUp": "Sem retorno",
     "leadStage": "Etapa do lead",
     "startCalling": "Começar a ligar",
-    "startCallingHint": "Ligue para os leads desta lista um após o outro",
+    "startCallingHint": "Ligue para os leads desta lista um após o outro. Marque leads para ligar só para eles.",
     "queueEmpty": "Nenhum lead com telefone nesta lista.",
     "queuePosition": "Lista de ligações · {n} de {total}",
     "queueSkip": "Pular",
@@ -3854,7 +3854,12 @@
       "call_back": "Ligar depois",
       "not_interested": "Sem interesse",
       "wrong_number": "Número errado"
-    }
+    },
+    "clearSelection": "Limpar",
+    "callSelected": "Ligar para selecionados ({count})",
+    "selectAll": "Selecionar todos os leads para quem é possível ligar",
+    "selectLead": "Selecionar {name}",
+    "cannotCall": "Precisa de um número de telefone (e nenhum negócio ainda) para ligar"
   },
   "Customer": {
     "notes": {

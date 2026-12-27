@@ -8,6 +8,7 @@ import { toast } from 'sonner';
 import { useLocale, useTranslations } from 'next-intl';
 
 import { Button, buttonVariants } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { useCan } from '@/hooks/use-can';
 import { useAuth } from '@/hooks/use-auth';
@@ -40,6 +41,12 @@ function query(f: Filters, extra: Record<string, string> = {}): string {
   return p.toString();
 }
 
+
+/** A lead the calling list can dial: has a phone, a contact, and no deal yet. */
+function callable(l: Lead): boolean {
+  return !!(l.phone && l.contact_id && !l.deal_id);
+}
+
 export function LeadsView() {
   const t = useTranslations('Leads');
   const dateLocale = getDateLocale(useLocale());
@@ -64,6 +71,8 @@ export function LeadsView() {
   const [startingQueue, setStartingQueue] = useState(false);
   const [showStats, setShowStats] = useState(false);
   const [due, setDue] = useState(0);
+  // Leads ticked for "Call selected" (list view).
+  const [selected, setSelected] = useState<Set<string>>(() => new Set());
   const tc = useTranslations('Calls');
 
   const setQueue = useCallback((q: Queue | null) => {
@@ -133,16 +142,37 @@ export function LeadsView() {
     return () => window.removeEventListener(CALL_LOGGED_EVENT, onLogged);
   }, [load, loadDue]);
 
-  // "Start calling": the current filtered list (leads with a phone), in order.
+  const callableLoaded = useMemo(() => (leads ?? []).filter(callable), [leads]);
+
+  // A new filter or view starts a new selection.
+  useEffect(() => {
+    queueMicrotask(() => setSelected((s) => (s.size ? new Set() : s)));
+  }, [filters, view]);
+
+  const toggleSelected = (id: string, on: boolean) =>
+    setSelected((s) => {
+      const n = new Set(s);
+      if (on) n.add(id);
+      else n.delete(id);
+      return n;
+    });
+
+  // "Start calling": the ticked leads, or else the current filtered list
+  // (leads with a phone), in list order.
   const startCalling = async () => {
     setStartingQueue(true);
     try {
-      const d = await api<{ leads: Lead[] }>(`/api/leads?${query(filters, { board: '1' })}`);
-      const items: QueueItem[] = d.leads
-        .filter((l) => l.phone && l.contact_id && !l.deal_id)
+      const source = selected.size
+        ? (leads ?? []).filter((l) => selected.has(l.id))
+        : (await api<{ leads: Lead[] }>(`/api/leads?${query(filters, { board: '1' })}`)).leads;
+      const items: QueueItem[] = source
+        .filter(callable)
         .map((l) => ({ id: l.id, contact_id: l.contact_id as string, name: l.name, phone: l.phone as string, company: l.company }));
       if (!items.length) toast.error(tc('queueEmpty'));
-      else setQueue({ items, index: 0 });
+      else {
+        setQueue({ items, index: 0 });
+        setSelected(new Set());
+      }
     } catch (err) {
       toast.error((err as Error).message);
     } finally {
@@ -271,8 +301,20 @@ export function LeadsView() {
           )}
           {canWrite && (
             <>
-              <Button variant="outline" size="sm" disabled={startingQueue || !!queue} onClick={() => void startCalling()} title={tc('startCallingHint')}>
-                {startingQueue ? <Loader2 className="size-4 animate-spin" /> : <PhoneCall className="size-4" />} {tc('startCalling')}
+              {selected.size > 0 && (
+                <Button variant="ghost" size="sm" onClick={() => setSelected(new Set())}>
+                  {tc('clearSelection')}
+                </Button>
+              )}
+              <Button
+                variant={selected.size ? 'default' : 'outline'}
+                size="sm"
+                disabled={startingQueue || !!queue}
+                onClick={() => void startCalling()}
+                title={selected.size ? undefined : tc('startCallingHint')}
+              >
+                {startingQueue ? <Loader2 className="size-4 animate-spin" /> : <PhoneCall className="size-4" />}{' '}
+                {selected.size ? tc('callSelected', { count: selected.size }) : tc('startCalling')}
               </Button>
               <Button variant="outline" size="sm" onClick={() => setImporting(true)}>
                 <Upload className="size-4" /> {t('importButton')}
@@ -355,6 +397,17 @@ export function LeadsView() {
             <table className="w-full min-w-[720px] text-sm">
               <thead className="sticky top-0 z-10 bg-card text-left text-xs text-muted-foreground">
                 <tr className="border-b border-border">
+                  {canWrite && (
+                    <th className="w-9 py-2 pl-3">
+                      <Checkbox
+                        aria-label={tc('selectAll')}
+                        checked={callableLoaded.length > 0 && callableLoaded.every((l) => selected.has(l.id))}
+                        indeterminate={selected.size > 0 && !callableLoaded.every((l) => selected.has(l.id))}
+                        disabled={!callableLoaded.length || !!queue}
+                        onCheckedChange={(v) => setSelected(v === true ? new Set(callableLoaded.map((l) => l.id)) : new Set())}
+                      />
+                    </th>
+                  )}
                   <th className="px-3 py-2 font-medium">{t('colLead')}</th>
                   <th className="px-3 py-2 font-medium">{t('stage')}</th>
                   <th className="px-3 py-2 font-medium">{t('source')}</th>
@@ -365,7 +418,22 @@ export function LeadsView() {
               </thead>
               <tbody>
                 {leads.map((l) => (
-                  <tr key={l.id} onClick={() => setOpenId(l.id)} className="cursor-pointer border-b border-border/60 hover:bg-muted/50">
+                  <tr
+                    key={l.id}
+                    onClick={() => setOpenId(l.id)}
+                    className={cn('cursor-pointer border-b border-border/60 hover:bg-muted/50', selected.has(l.id) && 'bg-primary/5')}
+                  >
+                    {canWrite && (
+                      <td className="w-9 py-2 pl-3" onClick={(e) => e.stopPropagation()}>
+                        <Checkbox
+                          aria-label={tc('selectLead', { name: leadLabel(l) })}
+                          title={callable(l) ? undefined : tc('cannotCall')}
+                          checked={selected.has(l.id)}
+                          disabled={!callable(l) || !!queue}
+                          onCheckedChange={(v) => toggleSelected(l.id, v === true)}
+                        />
+                      </td>
+                    )}
                     <td className="max-w-[16rem] px-3 py-2">
                       <p className="truncate font-medium text-foreground">{leadLabel(l)}</p>
                       <p className="truncate text-xs text-muted-foreground">{[l.company, l.name ? l.phone || l.email : null].filter(Boolean).join(' · ')}</p>
