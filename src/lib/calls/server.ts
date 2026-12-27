@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { getTranslations } from 'next-intl/server'
+import { fireLeadTrigger } from '@/lib/leads/automations'
 import { logLeadEvent } from '@/lib/leads/server'
 import { DEFAULT_OUTCOME_KEYS, callSummary, storedOutcomes, type CallOutcome } from './core'
 
@@ -103,13 +104,15 @@ export async function logCall(db: SupabaseClient, call: CallRow, userId: string,
       await db.from('leads').update(patch).eq('id', lead.id)
       await logLeadEvent(db, { leadId: lead.id as string, accountId: call.account_id, userId, kind: 'call', to: input.outcome?.key ?? null, body: summary })
       if (movedFrom) await logLeadEvent(db, { leadId: lead.id as string, accountId: call.account_id, userId, kind: 'stage', from: movedFrom, to: input.stageId as string })
+      if (input.outcome) await fireLeadTrigger(db, { accountId: call.account_id, trigger: 'call_outcome', leadId: lead.id as string, contactId: call.contact_id, stageId: (patch.stage_id as string | undefined) ?? (lead.stage_id as string), outcome: input.outcome.key })
+      if (movedFrom) await fireLeadTrigger(db, { accountId: call.account_id, trigger: 'lead_stage_changed', leadId: lead.id as string, contactId: call.contact_id, stageId: input.stageId as string })
     }
   }
 
   if (call.contact_id) {
     const { data: settings } = await db.from('account_calling').select('log_calls').eq('account_id', call.account_id).maybeSingle()
     if (settings?.log_calls !== false) {
-      await db.from('contact_notes').insert({ contact_id: call.contact_id, account_id: call.account_id, user_id: userId, note_text: summary.slice(0, 5000) })
+      await db.from('contact_notes').insert({ contact_id: call.contact_id, account_id: call.account_id, user_id: userId, note_text: summary.slice(0, 5000), source: 'call', lead_id: call.lead_id })
     }
   }
   return saved as CallRow

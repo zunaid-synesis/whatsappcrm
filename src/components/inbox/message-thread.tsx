@@ -53,6 +53,7 @@ import { TemplatePicker } from "./template-picker";
 import { AiThreadBanner } from "./ai-thread-banner";
 import { ConversationMeetingNote } from "@/components/calendar/conversation-meeting-note";
 import { CallButton } from "@/components/calling/call-button";
+import { CustomerChips } from "@/components/customer/lead-card";
 import { buildReplyPreview } from "./reply-quote";
 import {
   renderTemplateBody,
@@ -1034,7 +1035,10 @@ export function MessageThread({
             {displayName.charAt(0).toUpperCase()}
           </div>
           <div className="min-w-0">
-            <h2 className="truncate text-sm font-semibold text-foreground">{displayName}</h2>
+            <div className="flex min-w-0 items-center gap-1.5">
+              <h2 className="truncate text-sm font-semibold text-foreground">{displayName}</h2>
+              <CustomerChips contactId={contact.id} className="hidden sm:flex" />
+            </div>
             <p className="truncate text-xs text-muted-foreground">
               {contactHandle(contact)}
             </p>

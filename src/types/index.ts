@@ -504,7 +504,11 @@ export type AutomationTriggerType =
   | 'time_based'
   /** Customer tapped a reply button / list row whose id matches; lets
    *  multi-step menus be chained across automations. */
-  | 'interactive_reply';
+  | 'interactive_reply'
+  /** Sprint 13: lead triggers. */
+  | 'lead_created'
+  | 'lead_stage_changed'
+  | 'call_outcome';
 
 export type AutomationStepType =
   | 'send_message'
@@ -519,7 +523,8 @@ export type AutomationStepType =
   | 'wait'
   | 'condition'
   | 'send_webhook'
-  | 'close_conversation';
+  | 'close_conversation'
+  | 'move_lead_stage';
 
 export type AutomationLogStatus = 'success' | 'partial' | 'failed';
 

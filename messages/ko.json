@@ -553,7 +553,8 @@
       "removeTag": "{tag} 태그 제거",
       "tagUpdateFailed": "연락처 태그를 업데이트하지 못했습니다.",
       "noDeals": "딜 없음",
-      "addNotePlaceholder": "메모 추가..."
+      "addNotePlaceholder": "메모 추가...",
+      "timeline": "타임라인"
     },
     "aiBanner": {
       "pausedTitle": "이 대화에서 AI 어시스턴트가 일시 중지됨",
@@ -1227,7 +1228,8 @@
         "wait": "대기",
         "condition": "조건 (If/Else)",
         "send_webhook": "웹훅 보내기",
-        "close_conversation": "대화 닫기"
+        "close_conversation": "대화 닫기",
+        "move_lead_stage": "리드 단계 이동"
       },
       "triggers": {
         "new_message_received": {
@@ -1261,6 +1263,18 @@
         "time_based": {
           "label": "시간 기반",
           "hint": "반복 일정에 따라"
+        },
+        "lead_created": {
+          "label": "리드 생성",
+          "hint": "새 리드가 들어올 때(양식, 시트, 가져오기, 직접 추가)"
+        },
+        "lead_stage_changed": {
+          "label": "리드 단계 변경",
+          "hint": "리드가 다른 단계로 이동할 때"
+        },
+        "call_outcome": {
+          "label": "통화 기록",
+          "hint": "통화 결과가 기록될 때"
         }
       },
       "trigger": "트리거",
@@ -1392,6 +1406,14 @@
         },
         "when": "{subject} 조건",
         "noUrl": "URL 없음"
+      },
+      "leads": {
+        "stageLabel": "리드 단계",
+        "pickStage": "단계 선택",
+        "anyStage": "모든 단계",
+        "outcomeLabel": "통화 결과",
+        "anyOutcome": "모든 결과",
+        "moveHint": "자동화를 실행한 리드 또는 연락처의 진행 중인 리드를 이동합니다."
       }
     }
   },
@@ -2789,7 +2811,8 @@
       "matchTypeInvalid": "일치 유형은 \"exact\", \"contains\" 또는 \"word\"여야 합니다",
       "scheduleRequired": "일정은 필수입니다",
       "replyIdRequired": "응답 ID가 하나 이상 필요합니다",
-      "replyIdsEmpty": "응답 ID는 빈 문자열일 수 없습니다"
+      "replyIdsEmpty": "응답 ID는 빈 문자열일 수 없습니다",
+      "leadStageRequired": "리드 단계를 선택하세요."
     },
     "templates": {
       "nameRequired": "템플릿 이름은 필수입니다.",
@@ -3814,5 +3837,76 @@
       "not_interested": "관심 없음",
       "wrong_number": "잘못된 번호"
     }
+  },
+  "Customer": {
+    "notes": {
+      "placeholder": "팀을 위한 메모 추가…",
+      "add": "메모 추가",
+      "empty": "아직 메모가 없습니다.",
+      "confirmDelete": "이 메모를 삭제할까요?",
+      "edit": "메모 수정",
+      "cancel": "취소",
+      "save": "저장",
+      "you": "나",
+      "teammate": "팀원",
+      "edited": "수정됨",
+      "pin": "상단 고정",
+      "unpin": "고정 해제",
+      "delete": "메모 삭제",
+      "source_chat": "채팅에서",
+      "source_lead": "리드에서",
+      "source_call": "통화에서"
+    },
+    "timelineTab": "타임라인",
+    "lead": {
+      "title": "리드",
+      "count": "{count, plural, other {리드 #개}}",
+      "open": "열기",
+      "notLead": "아직 리드가 아닙니다",
+      "add": "리드로 추가",
+      "added": "내 리드에 추가했습니다",
+      "answers": "{count, plural, other {양식 답변 #개}}"
+    },
+    "timeline": {
+      "empty": "아직 아무것도 없습니다.",
+      "messages": "{channel} 메시지 {count, plural, other {#개}}",
+      "channel_whatsapp": "WhatsApp",
+      "channel_messenger": "Messenger",
+      "callOutcome": "통화: {outcome}",
+      "callSkipped": "통화(결과 없음)",
+      "callNotLogged": "통화(미기록)",
+      "note": "메모",
+      "stageMoved": "리드 단계 변경: {from} → {to}",
+      "stageSet": "리드 단계 변경: {to}",
+      "leadConverted": "리드가 거래로 전환됨",
+      "leadRepeat": "{source}(으)로 다시 문의",
+      "leadCreated": "{source}(으)로 새 리드",
+      "meeting": "미팅: {title} ({status})",
+      "meetingUpcoming": "예정된 미팅: {title}",
+      "meetingStatus_scheduled": "예정",
+      "meetingStatus_cancelled": "취소됨",
+      "meetingStatus_completed": "완료",
+      "meetingStatus_no_show": "불참",
+      "deal": "거래: {title} · {value}",
+      "byAutomation": "자동화",
+      "them": "고객",
+      "us": "우리",
+      "openChat": "채팅 열기",
+      "openLead": "리드 열기",
+      "showAll": "모두 보기 ({count})",
+      "showLess": "접기"
+    },
+    "briefing": {
+      "button": "알고 있는 정보 (AI 요약)",
+      "buttonShort": "알고 있는 정보",
+      "title": "알고 있는 정보",
+      "copy": "복사",
+      "copied": "복사했습니다",
+      "refresh": "새로 고침",
+      "close": "닫기",
+      "loading": "기록을 읽는 중…",
+      "disclaimer": "메모, 통화, 메시지를 바탕으로 AI가 작성했습니다. 사용하기 전에 확인하세요."
+    },
+    "notesTitle": "메모"
   }
 }

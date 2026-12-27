@@ -453,8 +453,8 @@ same person's chats, calls, notes and meetings are always together.
 | --- | --- | --- |
 | 10 | Leads page, custom lead stages, pool, Excel/CSV import | Live |
 | 11 | Lead sources: Facebook Lead Ads + Google Sheet sync | Live |
-| 12 | Calling workflow: call log, outcomes, follow-ups, call queue | Built (not live) |
-| 13 | One customer view: lead info in chat, unified timeline, automations | Planned |
+| 12 | Calling workflow: call log, outcomes, follow-ups, call queue | Live |
+| 13 | One customer view: lead info in chat, unified timeline, automations | Built (not live) |
 
 ## Sprint 10: Leads page and custom stages
 
@@ -621,3 +621,28 @@ same person's chats, calls, notes and meetings are always together.
    the timeline, using the existing AI setup.
 5. **Automations:** new triggers for lead created, lead stage changed
    and call outcome; new step to move a lead's stage.
+
+### Sprint 13 as built
+
+- Migration 089: `contact_notes` gets `pinned`, `updated_at`, `lead_id`
+  and `source` (chat / lead / call). Notes written on a lead that has a
+  contact were moved into `contact_notes`, so there is one list of notes.
+- Chat side panel: a lead card (stage you can change, source and form,
+  owner, next follow-up, value, form answers, "Open"; "Add as lead" when
+  the customer isn't one), the AI briefing button, the shared notes and
+  the last 8 timeline entries. The chat header shows the lead stage and
+  up to 3 tags as chips.
+- Notes everywhere (chat, contact page, lead drawer) are the same list:
+  pinned first; anyone can pin; the author (or an admin) can edit or
+  delete. Each note shows where it was written (chat, lead, call).
+- Timeline (contact page tab, chat panel): messages grouped per chat per
+  day, calls with outcomes, notes, lead created / moved / converted,
+  meetings and deals, newest first.
+- "What we know": an AI briefing from the lead, notes, calls, meetings,
+  deals and the last 40 messages, in the user's language, using the
+  workspace's AI setup. Shown in the chat panel, the contact page and the
+  lead drawer. Nothing is stored.
+- Automations: new triggers "Lead Created", "Lead Stage Changed"
+  (optionally a specific stage) and "Call Logged" (optionally a specific
+  outcome); new step "Move Lead Stage". The step doesn't fire "Lead Stage
+  Changed" again, so automations can't loop.

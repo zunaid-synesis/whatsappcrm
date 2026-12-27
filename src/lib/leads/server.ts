@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { findOrCreateBookingContact } from '@/lib/calendar/server'
+import { fireLeadTrigger } from './automations'
 import {
   DEFAULT_STAGES,
   LEAD_COLUMNS,
@@ -199,6 +200,7 @@ export async function createLead(db: SupabaseClient, a: CreateLeadArgs): Promise
     throw error
   }
   await logLeadEvent(db, { leadId: data.id, accountId: a.accountId, userId: a.userId, kind: 'created', to: a.source, body: a.sourceDetail ?? null })
+  await fireLeadTrigger(db, { accountId: a.accountId, trigger: 'lead_created', leadId: data.id as string, contactId: (data.contact_id as string | null) ?? null, stageId: data.stage_id as string })
   return { status: 'created', lead: data as Lead }
 }
 

@@ -3,11 +3,16 @@
 import { useState, useEffect, useCallback } from "react";
 import { CallButton } from "@/components/calling/call-button";
 import { ContactMeetings } from "@/components/calendar/contact-meetings";
+import { LeadCard } from "@/components/customer/lead-card";
+import { CustomerNotes } from "@/components/customer/customer-notes";
+import { CustomerTimeline } from "@/components/customer/customer-timeline";
+import { CustomerBriefing } from "@/components/customer/customer-briefing";
+import { customerChanged } from "@/components/customer/use-customer";
 import { createClient } from "@/lib/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { canSendMessages } from "@/lib/auth/roles";
 import { cn } from "@/lib/utils";
-import type { Contact, Deal, ContactNote, Tag } from "@/types";
+import type { Contact, Deal, Tag } from "@/types";
 import {
   Phone,
   Mail,
@@ -17,11 +22,11 @@ import {
   Tag as TagIcon,
   DollarSign,
   StickyNote,
+  History,
   Plus,
   X,
 } from "lucide-react";
 import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
@@ -32,9 +37,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { format } from "date-fns";
-import { useLocale, useTranslations } from "next-intl";
-import { getDateLocale } from "@/i18n/date-locale";
+import { useTranslations } from "next-intl";
 import { contactHandle } from "@/lib/whatsapp/wa-identity";
 import { addContactTag, deleteContactTag } from "@/lib/contacts/tag-api";
 
@@ -44,35 +47,26 @@ interface ContactSidebarProps {
 
 export function ContactSidebar({ contact }: ContactSidebarProps) {
   const tSidebar = useTranslations("Inbox.sidebar");
-  const dateLocale = getDateLocale(useLocale());
   const tThread = useTranslations("Inbox.messageThread");
 
-  const { accountId, accountRole } = useAuth();
+  const { accountRole } = useAuth();
   const canManageContactTags = accountRole ? canSendMessages(accountRole) : false;
   const [copied, setCopied] = useState(false);
   const [deals, setDeals] = useState<Deal[]>([]);
-  const [notes, setNotes] = useState<ContactNote[]>([]);
   const [tags, setTags] = useState<(Tag & { contact_tag_id: string })[]>([]);
   const [allTags, setAllTags] = useState<Tag[]>([]);
   const [savingTags, setSavingTags] = useState(false);
-  const [newNote, setNewNote] = useState("");
-  const [addingNote, setAddingNote] = useState(false);
 
   const fetchContactData = useCallback(async () => {
     if (!contact) return;
 
     const supabase = createClient();
 
-    // Fetch deals, notes, and tags in parallel
-    const [dealsRes, notesRes, tagsRes, allTagsRes] = await Promise.all([
+    // Fetch deals and tags in parallel (notes: CustomerNotes)
+    const [dealsRes, tagsRes, allTagsRes] = await Promise.all([
       supabase
         .from("deals")
         .select("*, stage:pipeline_stages(*)")
-        .eq("contact_id", contact.id)
-        .order("created_at", { ascending: false }),
-      supabase
-        .from("contact_notes")
-        .select("*")
         .eq("contact_id", contact.id)
         .order("created_at", { ascending: false }),
       supabase
@@ -83,7 +77,6 @@ export function ContactSidebar({ contact }: ContactSidebarProps) {
     ]);
 
     if (dealsRes.data) setDeals(dealsRes.data);
-    if (notesRes.data) setNotes(notesRes.data);
     if (allTagsRes.data) setAllTags(allTagsRes.data as Tag[]);
     if (tagsRes.data) {
       const mapped = tagsRes.data
@@ -111,6 +104,7 @@ export function ContactSidebar({ contact }: ContactSidebarProps) {
       if (assignedTag) await deleteContactTag(contact.id, tagId);
       else await addContactTag(contact.id, tagId);
       await fetchContactData();
+      customerChanged(contact.id);
     } catch (error) {
       console.error("Failed to update contact tags from inbox:", error);
       toast.error(
@@ -134,34 +128,6 @@ export function ContactSidebar({ contact }: ContactSidebarProps) {
     // fixes the `preserve-manual-memoization` lint error.
   }, [contact]);
 
-  const handleAddNote = useCallback(async () => {
-    if (!contact || !newNote.trim()) return;
-    if (!accountId) return;
-    setAddingNote(true);
-
-    const supabase = createClient();
-    const {
-      data: { session },
-    } = await supabase.auth.getSession();
-    const user = session?.user;
-
-    const { data, error } = await supabase
-      .from("contact_notes")
-      .insert({
-        contact_id: contact.id,
-        account_id: accountId,
-        user_id: user?.id,
-        note_text: newNote.trim(),
-      })
-      .select()
-      .single();
-
-    if (!error && data) {
-      setNotes((prev) => [data, ...prev]);
-      setNewNote("");
-    }
-    setAddingNote(false);
-  }, [contact, newNote, accountId]);
 
   if (!contact) {
     return (
@@ -229,6 +195,11 @@ export function ContactSidebar({ contact }: ContactSidebarProps) {
           </div>
 
           <ContactMeetings contactId={contact.id} className="mt-4" />
+
+          <div className="mt-4 space-y-2">
+            <LeadCard contact={contact} />
+            <CustomerBriefing contactId={contact.id} />
+          </div>
 
           {/* Divider */}
           <div className="my-4 border-t border-border" />
@@ -368,41 +339,19 @@ export function ContactSidebar({ contact }: ContactSidebarProps) {
               <StickyNote className="h-3 w-3" />
               {tSidebar("notes")}
             </div>
-            <div className="mt-2">
-              <div className="flex gap-2">
-                <textarea
-                  value={newNote}
-                  onChange={(e) => setNewNote(e.target.value)}
-                  placeholder={tSidebar("addNotePlaceholder")}
-                  rows={2}
-                  className="flex-1 resize-none rounded-lg border border-border bg-muted px-3 py-2 text-xs text-foreground placeholder-muted-foreground outline-none focus:border-primary/50"
-                />
-                <Button
-                  size="sm"
-                  className="h-auto bg-primary px-2 hover:bg-primary/90"
-                  onClick={handleAddNote}
-                  disabled={!newNote.trim() || addingNote}
-                >
-                  <Plus className="h-3 w-3" />
-                </Button>
-              </div>
+            <CustomerNotes contactId={contact.id} className="mt-2" />
+          </div>
 
-              <div className="mt-2 space-y-2">
-                {notes.map((note) => (
-                  <div
-                    key={note.id}
-                    className="rounded-lg bg-muted px-3 py-2"
-                  >
-                    <p className="whitespace-pre-wrap text-xs text-muted-foreground">
-                      {note.note_text}
-                    </p>
-                    <p className="mt-1 text-[10px] text-muted-foreground">
-                      {format(new Date(note.created_at), "PP HH:mm", { locale: dateLocale })}
-                    </p>
-                  </div>
-                ))}
-              </div>
+          {/* Divider */}
+          <div className="my-4 border-t border-border" />
+
+          {/* Timeline */}
+          <div>
+            <div className="mb-2 flex items-center gap-2 px-1 text-xs font-medium uppercase tracking-wider text-muted-foreground">
+              <History className="h-3 w-3" />
+              {tSidebar("timeline")}
             </div>
+            <CustomerTimeline contactId={contact.id} limit={8} className="pl-2" />
           </div>
         </div>
       </ScrollArea>

@@ -1,9 +1,10 @@
-import { NextResponse } from 'next/server'
+import { NextResponse, after } from 'next/server'
 import { getCurrentAccount, requireRole, toErrorResponse } from '@/lib/auth/account'
 import { supabaseAdmin } from '@/lib/ai/admin-client'
 import { LEAD_COLUMNS, cleanAnswers, cleanEmail, cleanPhone, type Lead } from '@/lib/leads/core'
 import { linkContact, loadStages, logLeadEvent } from '@/lib/leads/server'
 import { canEditLead, canSetOwner, isMember } from '@/lib/leads/access'
+import { fireLeadTrigger } from '@/lib/leads/automations'
 
 const UUID = /^[0-9a-f-]{36}$/i
 type Params = { params: Promise<{ id: string }> }
@@ -116,6 +117,10 @@ export async function PATCH(request: Request, { params }: Params) {
     const { data, error } = await db.from('leads').update(patch).eq('id', id).eq('account_id', accountId).select(LEAD_COLUMNS).single()
     if (error) throw error
     for (const e of events) await logLeadEvent(db, { leadId: id, accountId, userId, ...e })
+    if (patch.stage_id) {
+      const saved = data as Lead
+      after(() => fireLeadTrigger(db, { accountId, trigger: 'lead_stage_changed', leadId: id, contactId: saved.contact_id, stageId: saved.stage_id }))
+    }
     return NextResponse.json({ lead: data })
   } catch (err) {
     return toErrorResponse(err)

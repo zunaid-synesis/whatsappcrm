@@ -553,7 +553,8 @@
       "removeTag": "Quitar {tag}",
       "tagUpdateFailed": "No se pudieron actualizar las etiquetas del contacto.",
       "noDeals": "Sin negocios",
-      "addNotePlaceholder": "Agregar una nota..."
+      "addNotePlaceholder": "Agregar una nota...",
+      "timeline": "Historial"
     },
     "aiBanner": {
       "pausedTitle": "El asistente de IA está en pausa aquí",
@@ -1227,7 +1228,8 @@
         "wait": "Esperar",
         "condition": "Condición (Si/Si no)",
         "send_webhook": "Enviar webhook",
-        "close_conversation": "Cerrar conversación"
+        "close_conversation": "Cerrar conversación",
+        "move_lead_stage": "Mover etapa del lead"
       },
       "triggers": {
         "new_message_received": {
@@ -1261,6 +1263,18 @@
         "time_based": {
           "label": "Por horario",
           "hint": "Según una programación recurrente"
+        },
+        "lead_created": {
+          "label": "Lead creado",
+          "hint": "Cuando llega un lead nuevo (formulario, hoja, importación o a mano)"
+        },
+        "lead_stage_changed": {
+          "label": "Etapa del lead cambiada",
+          "hint": "Cuando un lead pasa a otra etapa"
+        },
+        "call_outcome": {
+          "label": "Llamada registrada",
+          "hint": "Cuando se registra una llamada con resultado"
         }
       },
       "trigger": "Disparador",
@@ -1392,6 +1406,14 @@
         },
         "when": "cuando {subject}",
         "noUrl": "sin URL"
+      },
+      "leads": {
+        "stageLabel": "Etapa del lead",
+        "pickStage": "Elige una etapa",
+        "anyStage": "Cualquier etapa",
+        "outcomeLabel": "Resultado de la llamada",
+        "anyOutcome": "Cualquier resultado",
+        "moveHint": "Mueve el lead que activó la automatización, o el lead abierto del contacto."
       }
     }
   },
@@ -2789,7 +2811,8 @@
       "matchTypeInvalid": "el tipo de coincidencia debe ser \"exact\", \"contains\" o \"word\"",
       "scheduleRequired": "la programación es obligatoria",
       "replyIdRequired": "se requiere al menos un ID de respuesta",
-      "replyIdsEmpty": "los IDs de respuesta no pueden estar vacíos"
+      "replyIdsEmpty": "los IDs de respuesta no pueden estar vacíos",
+      "leadStageRequired": "Elige una etapa del lead."
     },
     "templates": {
       "nameRequired": "El nombre de la plantilla es obligatorio.",
@@ -3814,5 +3837,76 @@
       "not_interested": "No interesado",
       "wrong_number": "Número equivocado"
     }
+  },
+  "Customer": {
+    "notes": {
+      "placeholder": "Añade una nota para el equipo…",
+      "add": "Añadir nota",
+      "empty": "Aún no hay notas.",
+      "confirmDelete": "¿Eliminar esta nota?",
+      "edit": "Editar nota",
+      "cancel": "Cancelar",
+      "save": "Guardar",
+      "you": "Tú",
+      "teammate": "Compañero",
+      "edited": "editada",
+      "pin": "Fijar arriba",
+      "unpin": "Desfijar",
+      "delete": "Eliminar nota",
+      "source_chat": "Desde el chat",
+      "source_lead": "Desde el lead",
+      "source_call": "Desde una llamada"
+    },
+    "timelineTab": "Historial",
+    "lead": {
+      "title": "Lead",
+      "count": "{count, plural, one {# lead} other {# leads}}",
+      "open": "Abrir",
+      "notLead": "Aún no es un lead",
+      "add": "Añadir como lead",
+      "added": "Añadido a tus leads",
+      "answers": "{count, plural, one {# respuesta del formulario} other {# respuestas del formulario}}"
+    },
+    "timeline": {
+      "empty": "Todavía no hay nada.",
+      "messages": "{count, plural, one {# mensaje} other {# mensajes}} en {channel}",
+      "channel_whatsapp": "WhatsApp",
+      "channel_messenger": "Messenger",
+      "callOutcome": "Llamada: {outcome}",
+      "callSkipped": "Llamada (sin resultado)",
+      "callNotLogged": "Llamada (sin registrar)",
+      "note": "Nota",
+      "stageMoved": "Lead movido de {from} a {to}",
+      "stageSet": "Lead movido a {to}",
+      "leadConverted": "Lead convertido en oportunidad",
+      "leadRepeat": "Volvió por {source}",
+      "leadCreated": "Nuevo lead por {source}",
+      "meeting": "Reunión: {title} ({status})",
+      "meetingUpcoming": "Próxima reunión: {title}",
+      "meetingStatus_scheduled": "programada",
+      "meetingStatus_cancelled": "cancelada",
+      "meetingStatus_completed": "hecha",
+      "meetingStatus_no_show": "no se presentó",
+      "deal": "Oportunidad: {title} · {value}",
+      "byAutomation": "automatización",
+      "them": "Cliente",
+      "us": "Nosotros",
+      "openChat": "Abrir chat",
+      "openLead": "Abrir lead",
+      "showAll": "Ver todo ({count})",
+      "showLess": "Ver menos"
+    },
+    "briefing": {
+      "button": "Lo que sabemos (resumen IA)",
+      "buttonShort": "Lo que sabemos",
+      "title": "Lo que sabemos",
+      "copy": "Copiar",
+      "copied": "Copiado",
+      "refresh": "Actualizar",
+      "close": "Cerrar",
+      "loading": "Leyendo el historial…",
+      "disclaimer": "Escrito por IA a partir de tus notas, llamadas y mensajes. Revísalo antes de confiar en él."
+    },
+    "notesTitle": "Notas"
   }
 }

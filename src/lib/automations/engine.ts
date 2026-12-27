@@ -48,6 +48,10 @@ export interface AutomationContext {
   agent_id?: string
   /** Button / list-row id the customer tapped, for interactive_reply. */
   interactive_reply_id?: string
+  /** Lead triggers: the lead, its new stage, the call outcome key. */
+  lead_id?: string
+  stage_id?: string
+  call_outcome?: string
 }
 
 export interface DispatchInput {
@@ -1021,6 +1025,13 @@ async function runStep(step: AutomationStep, args: ExecuteArgs): Promise<string>
       return `webhook ${res.status}`
     }
 
+    case 'move_lead_stage': {
+      const stageId = (step.step_config as { stage_id?: string }).stage_id
+      if (!stageId) throw new Error('Pick a lead stage')
+      const { moveLeadStage } = await import('@/lib/leads/automations')
+      return moveLeadStage(db, { accountId: args.automation.account_id, leadId: args.context?.lead_id ?? null, contactId: args.contactId ?? null, stageId })
+    }
+
     case 'close_conversation': {
       if (!args.contactId) throw new Error(tErr('needsContact', { step: 'close_conversation' }))
       await db
@@ -1153,6 +1164,16 @@ export function triggerMatches(automation: Automation, ctx: AutomationContext | 
     const cfg = automation.trigger_config as TagTriggerConfig
     const tagId = ctx?.tag_id
     return Boolean(tagId && cfg?.tag_id && cfg.tag_id === tagId)
+  }
+
+  // Lead triggers: an empty filter means "any stage" / "any outcome".
+  if (automation.trigger_type === 'lead_stage_changed') {
+    const want = (automation.trigger_config as { stage_id?: string } | null)?.stage_id
+    return !want || want === ctx?.stage_id
+  }
+  if (automation.trigger_type === 'call_outcome') {
+    const want = (automation.trigger_config as { outcome?: string } | null)?.outcome
+    return Boolean(ctx?.call_outcome) && (!want || want === ctx?.call_outcome)
   }
 
   return true

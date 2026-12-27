@@ -159,6 +159,9 @@ function validateOne(step: StepLike, path: string, issues: ValidationIssue[]): v
     case 'close_conversation':
       // No config required.
       break
+    case 'move_lead_stage':
+      if (!nonEmpty(c.stage_id)) issues.push({ path: `${path}.stage_id`, message: t('leadStageRequired') })
+      break
     default:
       issues.push({ path, message: t('unknownStepType', { type: step.step_type }) })
   }

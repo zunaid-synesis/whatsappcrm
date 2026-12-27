@@ -18,6 +18,9 @@ import { useAuth } from '@/hooks/use-auth';
 import { useCan } from '@/hooks/use-can';
 import { getDateLocale } from '@/i18n/date-locale';
 import { leadLabel } from '@/lib/leads/core';
+import { CustomerNotes } from '@/components/customer/customer-notes';
+import { CustomerBriefing } from '@/components/customer/customer-briefing';
+import { customerChanged } from '@/components/customer/use-customer';
 import { ConvertLeadDialog } from './convert-lead-dialog';
 import { SELECT, api, memberName, toLocalInput, type Lead, type Member, type StageWithCount } from './shared';
 
@@ -63,6 +66,7 @@ export function LeadDrawer({
 
 function Body({ id, stages, members, onChanged, onClose }: { id: string; stages: StageWithCount[]; members: Member[]; onChanged: (l: Lead | null) => void; onClose: () => void }) {
   const t = useTranslations('Leads');
+  const tc = useTranslations('Customer');
   const dateLocale = getDateLocale(useLocale());
   const { user } = useAuth();
   const me = user?.id ?? null;
@@ -108,6 +112,7 @@ function Body({ id, stages, members, onChanged, onClose }: { id: string; stages:
     try {
       const r = await api<{ lead: Lead }>(`/api/leads/${id}`, { method: 'PATCH', body: JSON.stringify(body) });
       onChanged(r.lead);
+      if (r.lead.contact_id) customerChanged(r.lead.contact_id);
       await load();
       return true;
     } catch (err) {
@@ -320,9 +325,17 @@ function Body({ id, stages, members, onChanged, onClose }: { id: string; stages:
         )}
       </div>
 
+      {lead.contact_id && (
+        <div className="space-y-2">
+          <CustomerBriefing contactId={lead.contact_id} />
+          <p className="text-sm font-medium text-foreground">{tc('notesTitle')}</p>
+          <CustomerNotes contactId={lead.contact_id} leadId={lead.id} hideSources={['call']} />
+        </div>
+      )}
+
       <div className="space-y-2">
         <p className="text-sm font-medium text-foreground">{t('activity')}</p>
-        {canWrite && (
+        {canWrite && !lead.contact_id && (
           <div className="space-y-2">
             <Textarea value={note} onChange={(e) => setNote(e.target.value)} placeholder={t('notePlaceholder')} rows={2} maxLength={5000} />
             <Button size="sm" variant="outline" disabled={!note.trim() || busy !== null} onClick={() => void addNote()}>
@@ -331,7 +344,7 @@ function Body({ id, stages, members, onChanged, onClose }: { id: string; stages:
           </div>
         )}
         <ul className="space-y-2">
-          {d.events.map((e) => (
+          {d.events.filter((e) => !(lead.contact_id && e.kind === 'note')).map((e) => (
             <li key={e.id} className="flex gap-2 text-sm">
               <span className="mt-1 shrink-0 text-muted-foreground">{e.kind === 'note' ? <StickyNote className="size-3.5" /> : e.kind === 'repeat' ? <Repeat className="size-3.5" /> : <span className="block size-1.5 translate-y-1 rounded-full bg-muted-foreground" />}</span>
               <div className="min-w-0 flex-1">

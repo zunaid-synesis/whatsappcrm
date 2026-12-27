@@ -553,7 +553,8 @@
       "removeTag": "Remove {tag}",
       "tagUpdateFailed": "Could not update contact tags.",
       "noDeals": "No deals",
-      "addNotePlaceholder": "Add a note..."
+      "addNotePlaceholder": "Add a note...",
+      "timeline": "Timeline"
     },
     "aiBanner": {
       "pausedTitle": "AI assistant is paused here",
@@ -1227,7 +1228,8 @@
         "wait": "Wait",
         "condition": "Condition (If/Else)",
         "send_webhook": "Send Webhook",
-        "close_conversation": "Close Conversation"
+        "close_conversation": "Close Conversation",
+        "move_lead_stage": "Move Lead Stage"
       },
       "triggers": {
         "new_message_received": {
@@ -1261,6 +1263,18 @@
         "time_based": {
           "label": "Time-Based",
           "hint": "On a recurring schedule"
+        },
+        "lead_created": {
+          "label": "Lead Created",
+          "hint": "When a new lead comes in (form, sheet, import or added by hand)"
+        },
+        "lead_stage_changed": {
+          "label": "Lead Stage Changed",
+          "hint": "When a lead moves to another stage"
+        },
+        "call_outcome": {
+          "label": "Call Logged",
+          "hint": "When a call is logged with an outcome"
         }
       },
       "trigger": "Trigger",
@@ -1392,6 +1406,14 @@
         },
         "when": "when {subject}",
         "noUrl": "no url"
+      },
+      "leads": {
+        "stageLabel": "Lead stage",
+        "pickStage": "Pick a stage",
+        "anyStage": "Any stage",
+        "outcomeLabel": "Call outcome",
+        "anyOutcome": "Any outcome",
+        "moveHint": "Moves the lead that fired the automation, or the contact's open lead."
       }
     }
   },
@@ -2789,7 +2811,8 @@
       "matchTypeInvalid": "match type must be \"exact\", \"contains\" or \"word\"",
       "scheduleRequired": "schedule is required",
       "replyIdRequired": "at least one reply id is required",
-      "replyIdsEmpty": "reply ids cannot be empty strings"
+      "replyIdsEmpty": "reply ids cannot be empty strings",
+      "leadStageRequired": "Pick a lead stage."
     },
     "templates": {
       "nameRequired": "Template name is required.",
@@ -3814,5 +3837,76 @@
       "not_interested": "Not interested",
       "wrong_number": "Wrong number"
     }
+  },
+  "Customer": {
+    "notes": {
+      "placeholder": "Add a note for the team…",
+      "add": "Add note",
+      "empty": "No notes yet.",
+      "confirmDelete": "Delete this note?",
+      "edit": "Edit note",
+      "cancel": "Cancel",
+      "save": "Save",
+      "you": "You",
+      "teammate": "Teammate",
+      "edited": "edited",
+      "pin": "Pin to top",
+      "unpin": "Unpin",
+      "delete": "Delete note",
+      "source_chat": "From the chat",
+      "source_lead": "From the lead",
+      "source_call": "From a call"
+    },
+    "timelineTab": "Timeline",
+    "lead": {
+      "title": "Lead",
+      "count": "{count, plural, one {# lead} other {# leads}}",
+      "open": "Open",
+      "notLead": "Not a lead yet",
+      "add": "Add as lead",
+      "added": "Added to your leads",
+      "answers": "{count, plural, one {# form answer} other {# form answers}}"
+    },
+    "timeline": {
+      "empty": "Nothing here yet.",
+      "messages": "{count, plural, one {# message} other {# messages}} on {channel}",
+      "channel_whatsapp": "WhatsApp",
+      "channel_messenger": "Messenger",
+      "callOutcome": "Call: {outcome}",
+      "callSkipped": "Call (no outcome)",
+      "callNotLogged": "Call (not logged)",
+      "note": "Note",
+      "stageMoved": "Lead moved from {from} to {to}",
+      "stageSet": "Lead moved to {to}",
+      "leadConverted": "Lead turned into a deal",
+      "leadRepeat": "Came back via {source}",
+      "leadCreated": "New lead via {source}",
+      "meeting": "Meeting: {title} ({status})",
+      "meetingUpcoming": "Upcoming meeting: {title}",
+      "meetingStatus_scheduled": "scheduled",
+      "meetingStatus_cancelled": "cancelled",
+      "meetingStatus_completed": "done",
+      "meetingStatus_no_show": "no-show",
+      "deal": "Deal: {title} · {value}",
+      "byAutomation": "automation",
+      "them": "Them",
+      "us": "Us",
+      "openChat": "Open chat",
+      "openLead": "Open lead",
+      "showAll": "Show all ({count})",
+      "showLess": "Show less"
+    },
+    "briefing": {
+      "button": "What we know (AI briefing)",
+      "buttonShort": "What we know",
+      "title": "What we know",
+      "copy": "Copy",
+      "copied": "Copied",
+      "refresh": "Refresh",
+      "close": "Close",
+      "loading": "Reading the history…",
+      "disclaimer": "Written by AI from your notes, calls and messages. Check before relying on it."
+    },
+    "notesTitle": "Notes"
   }
 }

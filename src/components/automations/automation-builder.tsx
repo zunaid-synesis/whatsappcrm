@@ -27,6 +27,7 @@ import {
   GitBranch,
   Webhook,
   CircleSlash,
+  Target,
   Zap,
   Loader2,
   ArrowDown,
@@ -72,6 +73,7 @@ import {
   type StepPath,
 } from "@/lib/automations/builder-tree"
 import { cn } from "@/lib/utils"
+import { LeadStageSelect, OutcomeSelect } from "./lead-pickers"
 import {
   Select,
   SelectContent,
@@ -134,6 +136,7 @@ const STEP_META: Record<AutomationStepType, StepMeta> = {
   condition: { label: "condition", icon: GitBranch, border: "border-l-amber-500" },
   send_webhook: { label: "send_webhook", icon: Webhook, border: "border-l-primary" },
   close_conversation: { label: "close_conversation", icon: CircleSlash, border: "border-l-primary" },
+  move_lead_stage: { label: "move_lead_stage", icon: Target, border: "border-l-primary" },
 }
 
 const ADDABLE_STEPS: AutomationStepType[] = [
@@ -150,6 +153,7 @@ const ADDABLE_STEPS: AutomationStepType[] = [
   "condition",
   "send_webhook",
   "close_conversation",
+  "move_lead_stage",
 ]
 
 const TRIGGER_OPTIONS: { value: AutomationTriggerType }[] = [
@@ -161,6 +165,9 @@ const TRIGGER_OPTIONS: { value: AutomationTriggerType }[] = [
   { value: "conversation_assigned" },
   { value: "tag_added" },
   { value: "time_based" },
+  { value: "lead_created" },
+  { value: "lead_stage_changed" },
+  { value: "call_outcome" },
 ]
 
 function cid(): string {
@@ -217,6 +224,8 @@ function blankConfig(type: AutomationStepType): Record<string, unknown> {
       return { url: "", headers: {}, body_template: "" }
     case "close_conversation":
       return {}
+    case "move_lead_stage":
+      return { stage_id: "" }
     default:
       return {}
   }
@@ -890,6 +899,19 @@ function TriggerCard({
                   t={t}
                 />
               </div>
+            )}
+            {type === "lead_stage_changed" && (
+              <LeadStageSelect
+                value={(config.stage_id as string) ?? ""}
+                onChange={(v) => onConfigChange(v ? { ...config, stage_id: v } : {})}
+                anyLabel={t("leads.anyStage")}
+              />
+            )}
+            {type === "call_outcome" && (
+              <OutcomeSelect
+                value={(config.outcome as string) ?? ""}
+                onChange={(v) => onConfigChange(v ? { ...config, outcome: v } : {})}
+              />
             )}
             {type === "time_based" && (
               <div>
@@ -1582,6 +1604,13 @@ function StepEditor({
               className="min-h-20 bg-muted font-mono text-xs text-foreground"
             />
           </FieldBlock>
+        </>
+      )
+    case "move_lead_stage":
+      return (
+        <>
+          <LeadStageSelect value={(cfg.stage_id as string) ?? ""} onChange={(v) => set({ stage_id: v })} />
+          <p className="text-xs text-muted-foreground">{t("leads.moveHint")}</p>
         </>
       )
     case "close_conversation":
