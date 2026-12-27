@@ -43,7 +43,8 @@ export async function GET(request: Request) {
     if (q) query = query.or(['name', 'phone', 'email', 'company'].map((c) => `${c}.ilike.%${q}%`).join(','))
 
     const sort = p.get('sort')
-    if (sort === 'follow_up') query = query.order('follow_up_at', { ascending: true, nullsFirst: false })
+    // Follow-up filters read best soonest-first.
+    if (sort === 'follow_up' || (!sort && follow)) query = query.order('follow_up_at', { ascending: true, nullsFirst: false })
     else if (sort === 'activity') query = query.order('last_activity_at', { ascending: false })
     else query = query.order('created_at', { ascending: false })
 

@@ -22,6 +22,7 @@ import {
   isTouchDevice,
 } from "@/lib/calling/calling";
 import { cn } from "@/lib/utils";
+import { setPendingCall } from "@/lib/calls/pending";
 
 type Method = "softphone" | "phone" | "copy" | "integration";
 
@@ -36,12 +37,15 @@ export function CallButton({
   contactId,
   phone,
   conversationId,
+  leadId,
   variant = "icon",
   className,
 }: {
   contactId: string;
   phone: string | null | undefined;
   conversationId?: string | null;
+  /** The lead this call is about (else the contact's newest open lead). */
+  leadId?: string | null;
   variant?: "icon" | "label";
   className?: string;
 }) {
@@ -69,16 +73,29 @@ export function CallButton({
   const shown = calling.enabled ? formatNumber(number, calling) : cleanNumber(number);
   const label = t("callNumber", { number: shown });
 
-  const log = (method: Method) =>
-    fetch("/api/calling/call", {
+  // Records the call; the after-call card then asks how it went.
+  const log = async (method: Method) => {
+    const res = await fetch("/api/calling/call", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         contact_id: contactId,
         conversation_id: conversationId ?? null,
+        lead_id: leadId ?? null,
         method,
       }),
     });
+    const j = (await res.json().catch(() => ({}))) as {
+      error?: string;
+      call_id?: string | null;
+      lead_id?: string | null;
+      contact_name?: string | null;
+    };
+    if (res.ok && j.call_id) {
+      setPendingCall({ id: j.call_id, leadId: j.lead_id ?? null, contactName: j.contact_name ?? null, startedAt: Date.now() });
+    }
+    return { ok: res.ok, error: j.error };
+  };
 
   const openLink = (href: string, method: Method) => {
     if (calling.enabled) void log(method).catch(() => {});
@@ -102,10 +119,9 @@ export function CallButton({
   const viaIntegration = async () => {
     setBusy(true);
     try {
-      const res = await log("integration");
-      const j = await res.json().catch(() => ({}));
-      if (res.ok) toast.success(t("ringing"));
-      else toast.error(j.error ?? t("callFailed"));
+      const r = await log("integration");
+      if (r.ok) toast.success(t("ringing"));
+      else toast.error(r.error ?? t("callFailed"));
     } catch {
       toast.error(t("callFailed"));
     } finally {

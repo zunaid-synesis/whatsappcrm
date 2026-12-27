@@ -5,22 +5,17 @@ import { checkRateLimit, rateLimitResponse } from '@/lib/rate-limit'
 import { DEFAULT_CALLING, formatNumber, hasCallableNumber } from '@/lib/calling/calling'
 import { sendCallRequest } from '@/lib/calling/integration'
 import { decrypt } from '@/lib/whatsapp/encryption'
+import { leadForContact } from '@/lib/calls/server'
 
 // An agent clicked "Call". The softphone link itself opens in the
 // browser; this route (1) asks the phone-system integration to place
-// the call when one is set up, and (2) logs a note on the contact so
-// the team sees who called and when.
+// the call when one is set up, and (2) records the call (linked to the
+// contact's lead) so the after-call card can log its outcome. The note
+// on the contact is written when the call is logged (lib/calls/server).
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const METHODS = ['softphone', 'phone', 'copy', 'integration'] as const
 type Method = (typeof METHODS)[number]
-
-const METHOD_LABEL: Record<Method, string> = {
-  softphone: 'softphone',
-  phone: 'mobile phone',
-  copy: 'number copied',
-  integration: 'phone system',
-}
 
 export async function POST(request: Request) {
   try {
@@ -31,6 +26,7 @@ export async function POST(request: Request) {
     const body = (await request.json().catch(() => null)) as Record<string, unknown> | null
     const contactId = body?.contact_id
     const conversationId = body?.conversation_id ?? null
+    const leadIdIn = body?.lead_id ?? null
     const method = body?.method as Method
     if (typeof contactId !== 'string' || !UUID.test(contactId)) {
       return NextResponse.json({ error: 'contact_id is required' }, { status: 400 })
@@ -39,6 +35,9 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Bad conversation_id' }, { status: 400 })
     }
     if (!METHODS.includes(method)) return NextResponse.json({ error: 'Bad method' }, { status: 400 })
+    if (leadIdIn !== null && (typeof leadIdIn !== 'string' || !UUID.test(leadIdIn))) {
+      return NextResponse.json({ error: 'Bad lead_id' }, { status: 400 })
+    }
 
     const db = supabaseAdmin()
     const [{ data: contact }, { data: settings }, { data: me }] = await Promise.all([
@@ -84,20 +83,34 @@ export async function POST(request: Request) {
       integration = result.ok ? { ok: true } : { ok: false, error: result.error }
     }
 
-    if (s.log_calls && method !== 'copy' && (integration === null || integration.ok)) {
-      const who = me?.full_name || me?.email || 'An agent'
-      await db.from('contact_notes').insert({
-        contact_id: contact.id,
-        account_id: accountId,
-        user_id: userId,
-        note_text: `📞 ${who} called ${formatNumber(contact.phone, s)} (${METHOD_LABEL[method]})`,
-      })
-    }
-
     if (integration && !integration.ok) {
       return NextResponse.json({ ok: false, error: integration.error }, { status: 502 })
     }
-    return NextResponse.json({ ok: true })
+    if (method === 'copy') return NextResponse.json({ ok: true })
+
+    // The lead this call is about: the one it was started from, else the
+    // contact's newest open lead.
+    let leadId: string | null = null
+    if (leadIdIn) {
+      const { data: lead } = await db.from('leads').select('id').eq('id', leadIdIn).eq('account_id', accountId).maybeSingle()
+      leadId = (lead?.id as string | undefined) ?? null
+    }
+    leadId ??= await leadForContact(db, accountId, contact.id)
+    const { data: call, error: callError } = await db
+      .from('calls')
+      .insert({
+        account_id: accountId,
+        user_id: userId,
+        contact_id: contact.id,
+        lead_id: leadId,
+        conversation_id: conversationId as string | null,
+        method,
+        number: formatNumber(contact.phone, s).slice(0, 40),
+      })
+      .select('id')
+      .single()
+    if (callError) console.warn('[calls] could not record call:', callError.message)
+    return NextResponse.json({ ok: true, call_id: call?.id ?? null, lead_id: leadId, contact_name: contact.name ?? null })
   } catch (err) {
     return toErrorResponse(err)
   }

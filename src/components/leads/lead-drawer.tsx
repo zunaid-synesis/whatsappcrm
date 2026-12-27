@@ -13,6 +13,7 @@ import { Label } from '@/components/ui/label';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { Textarea } from '@/components/ui/textarea';
 import { CallButton } from '@/components/calling/call-button';
+import { CALL_LOGGED_EVENT } from '@/lib/calls/pending';
 import { useAuth } from '@/hooks/use-auth';
 import { useCan } from '@/hooks/use-can';
 import { getDateLocale } from '@/i18n/date-locale';
@@ -23,7 +24,7 @@ import { SELECT, api, memberName, toLocalInput, type Lead, type Member, type Sta
 interface LeadEvent {
   id: string;
   user_id: string | null;
-  kind: 'created' | 'stage' | 'owner' | 'note' | 'converted' | 'repeat' | 'edited';
+  kind: 'created' | 'stage' | 'owner' | 'note' | 'converted' | 'repeat' | 'edited' | 'call';
   from_value: string | null;
   to_value: string | null;
   body: string | null;
@@ -83,6 +84,12 @@ function Body({ id, stages, members, onChanged, onClose }: { id: string; stages:
 
   useEffect(() => {
     void load();
+    // The after-call card logged a call on this lead: show it.
+    const onLogged = (ev: Event) => {
+      if ((ev as CustomEvent<{ leadId: string | null }>).detail?.leadId === id) void load();
+    };
+    window.addEventListener(CALL_LOGGED_EVENT, onLogged);
+    return () => window.removeEventListener(CALL_LOGGED_EVENT, onLogged);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
 
@@ -189,7 +196,7 @@ function Body({ id, stages, members, onChanged, onClose }: { id: string; stages:
       </SheetHeader>
 
       <div className="flex flex-wrap gap-2">
-        {d.contact && lead.phone && <CallButton contactId={d.contact.id} phone={d.contact.phone} conversationId={conv?.id ?? null} variant="label" />}
+        {d.contact && lead.phone && <CallButton contactId={d.contact.id} phone={d.contact.phone} conversationId={conv?.id ?? null} leadId={lead.id} variant="label" />}
         {conv && (
           <Link href={`/inbox?c=${conv.id}`} className="inline-flex h-8 items-center gap-1.5 rounded-md border border-border px-3 text-sm hover:bg-muted">
             <MessageCircle className="size-4" /> {t('openChat')}
@@ -328,7 +335,7 @@ function Body({ id, stages, members, onChanged, onClose }: { id: string; stages:
             <li key={e.id} className="flex gap-2 text-sm">
               <span className="mt-1 shrink-0 text-muted-foreground">{e.kind === 'note' ? <StickyNote className="size-3.5" /> : e.kind === 'repeat' ? <Repeat className="size-3.5" /> : <span className="block size-1.5 translate-y-1 rounded-full bg-muted-foreground" />}</span>
               <div className="min-w-0 flex-1">
-                {e.kind === 'note' ? <p className="whitespace-pre-wrap text-foreground">{e.body}</p> : <p className="text-foreground">{eventText(e)}</p>}
+                {e.kind === 'note' || e.kind === 'call' ? <p className="whitespace-pre-wrap text-foreground">{e.body}</p> : <p className="text-foreground">{eventText(e)}</p>}
                 {e.kind === 'repeat' && e.body && <p className="text-xs text-muted-foreground">{e.body}</p>}
                 <p className="text-xs text-muted-foreground">
                   {who(e.user_id)} · {formatDistanceToNow(new Date(e.created_at), { addSuffix: true, locale: dateLocale })}

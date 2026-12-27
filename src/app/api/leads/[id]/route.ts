@@ -76,6 +76,8 @@ export async function PATCH(request: Request, { params }: Params) {
       if (body.follow_up_at === null || body.follow_up_at === '') patch.follow_up_at = null
       else if (typeof body.follow_up_at === 'string' && Number.isFinite(Date.parse(body.follow_up_at))) patch.follow_up_at = new Date(body.follow_up_at).toISOString()
       else return NextResponse.json({ error: 'Invalid follow-up date' }, { status: 400 })
+      // A new follow-up time gets its own reminder.
+      patch.follow_up_notified_at = null
     }
     if ('value' in body) {
       const n = body.value === null || body.value === '' ? null : Number(body.value)

@@ -13,6 +13,7 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { useAuth } from '@/hooks/use-auth';
 import { refreshCalling } from '@/hooks/use-calling';
 import { canEditSettings, hasMinRole } from '@/lib/auth/roles';
+import { CallOutcomesSettings } from './call-outcomes-settings';
 import {
   buildCallLink,
   CALL_PROVIDERS,
@@ -360,6 +361,8 @@ X-Wacrm-Signature: t=<unix time>,v1=<HMAC-SHA256 hex of "<t>.<body>">
           </CardContent>
         </Card>
       )}
+
+      <CallOutcomesSettings canEdit={isAdmin} />
     </section>
   );
 }

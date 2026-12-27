@@ -319,6 +319,25 @@ export function digestPushBody(meetings: Pick<DigestMeeting, 'starts_at' | 'cont
   return clip(`${parts.join(', ')}${more}`, 240)
 }
 
+/** The morning push's title and body: today's meetings and follow-ups. */
+export function morningPush(
+  meetings: Pick<DigestMeeting, 'starts_at' | 'contact_name' | 'company' | 'title'>[],
+  followUps: string[],
+  tz: string,
+): { title: string; body: string } | null {
+  if (!meetings.length && !followUps.length) return null
+  const m = meetings.length === 1 ? '1 meeting' : `${meetings.length} meetings`
+  const f = followUps.length === 1 ? '1 follow-up' : `${followUps.length} follow-ups`
+  const title = meetings.length && followUps.length ? `${m} and ${f} today` : meetings.length ? `${m} today` : `${f} today`
+  const parts: string[] = []
+  if (meetings.length) parts.push(digestPushBody(meetings, tz))
+  if (followUps.length) {
+    const names = followUps.slice(0, 4).join(', ') + (followUps.length > 4 ? ` +${followUps.length - 4}` : '')
+    parts.push(`Follow up: ${names}`)
+  }
+  return { title, body: clip(parts.join(' · '), 240) }
+}
+
 /** Is it time for this person's morning push? (within 2 hours after their chosen time) */
 export function digestDue(localMin: number, timeMin: number): boolean {
   const diff = localMin - timeMin

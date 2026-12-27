@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { formatDistanceToNow } from 'date-fns';
-import { AlarmClock, Columns3, Hand, List, Loader2, Plus, Search, Settings2, Target, Upload } from 'lucide-react';
+import { AlarmClock, BarChart3, Columns3, Hand, List, Loader2, PhoneCall, Plus, Search, Settings2, Target, Upload } from 'lucide-react';
 import { toast } from 'sonner';
 import { useLocale, useTranslations } from 'next-intl';
 
@@ -17,6 +17,9 @@ import { LEAD_SOURCES, leadLabel } from '@/lib/leads/core';
 import { AddLeadDialog } from './add-lead-dialog';
 import { ImportLeadsDialog } from './import-leads-dialog';
 import { LeadDrawer } from './lead-drawer';
+import { CallQueueBar, loadQueue, saveQueue, type Queue, type QueueItem } from './call-queue';
+import { CallStatsPanel } from './call-stats';
+import { CALL_LOGGED_EVENT } from '@/lib/calls/pending';
 import { SELECT, api, fetchMembers, fetchStages, memberName, type Lead, type Member, type StageWithCount } from './shared';
 
 type View = 'list' | 'board';
@@ -57,6 +60,16 @@ export function LeadsView() {
   const [adding, setAdding] = useState(false);
   const [importing, setImporting] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
+  const [queue, setQueueState] = useState<Queue | null>(null);
+  const [startingQueue, setStartingQueue] = useState(false);
+  const [showStats, setShowStats] = useState(false);
+  const [due, setDue] = useState(0);
+  const tc = useTranslations('Calls');
+
+  const setQueue = useCallback((q: Queue | null) => {
+    saveQueue(q);
+    setQueueState(q);
+  }, []);
 
   useEffect(() => {
     const saved = window.localStorage.getItem(VIEW_KEY);
@@ -74,6 +87,15 @@ export function LeadsView() {
     }
     fetchStages().then(setStages).catch(() => undefined);
     fetchMembers().then(setMembers).catch(() => undefined);
+    const q = loadQueue();
+    if (q) queueMicrotask(() => setQueueState(q));
+  }, []);
+
+  // My follow-ups that are due (for the "My follow-ups" shortcut).
+  const loadDue = useCallback(() => {
+    api<{ due: number }>('/api/leads/stats')
+      .then((d) => setDue(d.due))
+      .catch(() => undefined);
   }, []);
 
   // Debounced search box.
@@ -99,6 +121,36 @@ export function LeadsView() {
   useEffect(() => {
     void load();
   }, [load]);
+
+  // A call was logged: stages and follow-ups may have changed.
+  useEffect(() => {
+    loadDue();
+    const onLogged = () => {
+      void load();
+      loadDue();
+    };
+    window.addEventListener(CALL_LOGGED_EVENT, onLogged);
+    return () => window.removeEventListener(CALL_LOGGED_EVENT, onLogged);
+  }, [load, loadDue]);
+
+  // "Start calling": the current filtered list (leads with a phone), in order.
+  const startCalling = async () => {
+    setStartingQueue(true);
+    try {
+      const d = await api<{ leads: Lead[] }>(`/api/leads?${query(filters, { board: '1' })}`);
+      const items: QueueItem[] = d.leads
+        .filter((l) => l.phone && l.contact_id && !l.deal_id)
+        .map((l) => ({ id: l.id, contact_id: l.contact_id as string, name: l.name, phone: l.phone as string, company: l.company }));
+      if (!items.length) toast.error(tc('queueEmpty'));
+      else setQueue({ items, index: 0 });
+    } catch (err) {
+      toast.error((err as Error).message);
+    } finally {
+      setStartingQueue(false);
+    }
+  };
+
+  const myFollowUps = filters.owner === 'me' && filters.follow === 'today';
 
   const reloadAll = () => {
     void load();
@@ -209,6 +261,9 @@ export function LeadsView() {
               <Columns3 className="size-4" />
             </Button>
           </div>
+          <Button variant={showStats ? 'secondary' : 'ghost'} size="icon-sm" onClick={() => setShowStats((v) => !v)} aria-label={tc('statsTitle')} title={tc('statsTitle')}>
+            <BarChart3 className="size-4" />
+          </Button>
           {canAdmin && (
             <Link href="/settings?tab=lead-stages" className={buttonVariants({ variant: 'ghost', size: 'icon-sm' })} aria-label={t('stagesSettings')} title={t('stagesSettings')}>
               <Settings2 className="size-4" />
@@ -216,6 +271,9 @@ export function LeadsView() {
           )}
           {canWrite && (
             <>
+              <Button variant="outline" size="sm" disabled={startingQueue || !!queue} onClick={() => void startCalling()} title={tc('startCallingHint')}>
+                {startingQueue ? <Loader2 className="size-4 animate-spin" /> : <PhoneCall className="size-4" />} {tc('startCalling')}
+              </Button>
               <Button variant="outline" size="sm" onClick={() => setImporting(true)}>
                 <Upload className="size-4" /> {t('importButton')}
               </Button>
@@ -227,7 +285,18 @@ export function LeadsView() {
         </div>
       </div>
 
+      {queue && <CallQueueBar queue={queue} onChange={setQueue} onOpen={setOpenId} />}
+      {showStats && <CallStatsPanel members={members} me={me} />}
+
       <div className="mb-3 flex flex-wrap items-center gap-2">
+        <Button
+          variant={myFollowUps ? 'secondary' : 'outline'}
+          size="sm"
+          onClick={() => setFilters((f) => (myFollowUps ? { ...f, owner: '', follow: '' } : { ...f, owner: 'me', follow: 'today', stage: '' }))}
+        >
+          <AlarmClock className="size-4" /> {tc('myFollowUps')}
+          {due > 0 && <span className="rounded-full bg-amber-500 px-1.5 text-[10px] font-semibold text-white">{due}</span>}
+        </Button>
         <div className="relative min-w-[12rem] flex-1 sm:max-w-xs">
           <Search className="absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t('search')} aria-label={t('search')} className="pl-8" />

@@ -452,8 +452,8 @@ same person's chats, calls, notes and meetings are always together.
 | Sprint | Theme | Status |
 | --- | --- | --- |
 | 10 | Leads page, custom lead stages, pool, Excel/CSV import | Live |
-| 11 | Lead sources: Facebook Lead Ads + Google Sheet sync | Built (not live) |
-| 12 | Calling workflow: call log, outcomes, follow-ups, call queue | Planned |
+| 11 | Lead sources: Facebook Lead Ads + Google Sheet sync | Live |
+| 12 | Calling workflow: call log, outcomes, follow-ups, call queue | Built (not live) |
 | 13 | One customer view: lead info in chat, unified timeline, automations | Planned |
 
 ## Sprint 10: Leads page and custom stages
@@ -573,6 +573,38 @@ same person's chats, calls, notes and meetings are always together.
    next lead after each logged call.
 5. Call stats per agent (calls made, connected, interested) on the
    Leads page.
+
+### Sprint 12 as built
+
+- Migration 088: `calls` (every Call click: who, when, contact, lead,
+  conversation, method, number, then outcome / note / follow-up),
+  `account_calling.call_outcomes`, `leads.follow_up_notified_at`, a
+  `call` lead event and a `lead_follow_up` notification.
+- A Call click records the call and links it to the lead it was made
+  from (else the contact's newest open lead). "Copy number" records
+  nothing. The plain "📞 X called" note is replaced by a note written
+  when the call is logged ("📞 Interested: wants a demo").
+- After-call card: a corner card (doesn't block the page, survives a
+  reload, shows on another device via the newest unlogged call) with
+  outcome buttons, note, follow-up shortcuts (1 hour, tomorrow 10:00,
+  3 days, next week, or a date) and the lead's stage. "No answer",
+  "Busy" and "Call back" suggest tomorrow. Skip logs it without an
+  outcome.
+- Outcomes are editable in Settings → Calling (name, connected, good
+  result, order; up to 12). Defaults: No answer, Busy, Interested, Call
+  back, Not interested, Wrong number.
+- Follow-ups: "My follow-ups" button on the Leads page (mine, due by end
+  of today, soonest first, with a count). At the follow-up time the
+  owner gets an in-app notification and a push (new "Follow-up
+  reminders" switch). The morning summary now lists today's follow-ups
+  too and is sent on days with follow-ups but no meetings.
+- Calling list: "Start calling" takes the current filtered list (leads
+  with a phone, not yet deals), shows one lead at a time with Call /
+  Open / Skip / Stop, and moves on when the call is logged. The call
+  itself still needs one click (browsers don't allow opening the
+  softphone without a click).
+- Call stats on the Leads page (chart button): calls, connected,
+  interested and not-logged per agent, today / 7 / 30 days.
 
 ## Sprint 13: One customer view
 
