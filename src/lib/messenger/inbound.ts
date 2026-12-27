@@ -3,6 +3,7 @@ import { decrypt } from '@/lib/whatsapp/encryption'
 import { isUniqueViolation } from '@/lib/contacts/dedupe'
 import { reopenClosedConversation } from '@/lib/conversations/reopen'
 import { claimFirstInboundMessage } from '@/lib/conversations/first-inbound'
+import { leadFromNewChat } from '@/lib/leads/from-chat'
 import { dispatchInboundToAiReply } from '@/lib/ai/auto-reply'
 import { dispatchInboundToFlows } from '@/lib/flows/engine'
 import { resumeAwaitingReply, runAutomationsForTrigger } from '@/lib/automations/engine'
@@ -273,6 +274,17 @@ export async function processMessengerEvent(
     if (bumpErr) console.error('[messenger] conversation bump failed:', bumpErr.message)
 
     await reopenClosedConversation(db, conversation as { id: string; status?: string | null })
+
+    // A new chat becomes a lead when that setting is on. Never throws.
+    if (isFirstInboundMessage) {
+      await leadFromNewChat(db, {
+        accountId,
+        contactId,
+        conversationId: conversation.id,
+        channel: (conversation as { channel?: string | null }).channel ?? 'messenger',
+        actingUserId: config.user_id,
+      })
+    }
 
     // Push notification to the team's devices (Sprint 5). Never throws.
     const lastItem = event.items[event.items.length - 1]

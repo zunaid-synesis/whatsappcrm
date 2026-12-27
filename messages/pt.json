@@ -3627,7 +3627,8 @@
       "import": "Arquivo importado",
       "facebook": "Anúncio do Facebook",
       "google_sheet": "Planilha Google",
-      "api": "API"
+      "api": "API",
+      "chat": "Chat"
     },
     "followUp": "Retorno",
     "anyFollowUp": "Qualquer retorno",
@@ -3777,7 +3778,24 @@
     "idColumnNone": "Nenhuma: usar telefone / e-mail",
     "sheetHowItWorks": "As linhas que já estão na planilha também são importadas. Depois, linhas novas entram a cada 5 minutos.",
     "connectSheet": "Conectar planilha",
-    "sheetAdded": "Planilha conectada: importando"
+    "sheetAdded": "Planilha conectada: importando",
+    "auto": {
+      "title": "Leads automáticos e atribuição",
+      "desc": "Transforme cada nova conversa em um prospect e distribua os novos leads de forma justa entre a equipe.",
+      "chatsTitle": "Adicionar cada nova conversa como lead",
+      "chatsDesc": "Quando alguém envia mensagem pela primeira vez no WhatsApp ou Messenger, é adicionado a Leads na primeira etapa. Sua equipe decide se avança ou descarta.",
+      "chatsOn": "Novas conversas serão adicionadas como leads",
+      "chatsOff": "Novas conversas não serão mais adicionadas como leads",
+      "rrTitle": "Atribuição em rodízio (round-robin)",
+      "rrDesc": "Novos leads sem responsável vão para a próxima pessoa da vez. Leads de conversas também atribuem a conversa a essa pessoa.",
+      "rrOn": "Rodízio ativado",
+      "rrOff": "Rodízio desativado",
+      "rrWho": "No rodízio ({count})",
+      "rrLast": "O último lead foi para {name}",
+      "needOne": "Mantenha pelo menos uma pessoa no rodízio.",
+      "noName": "Membro sem nome",
+      "adminOnly": "Apenas administradores podem alterar estas configurações."
+    }
   },
   "Calls": {
     "cardTitle": "Ligação com {name}",

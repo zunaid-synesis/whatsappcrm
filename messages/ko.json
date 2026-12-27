@@ -3627,7 +3627,8 @@
       "import": "파일 가져오기",
       "facebook": "Facebook 광고",
       "google_sheet": "Google 시트",
-      "api": "API"
+      "api": "API",
+      "chat": "채팅"
     },
     "followUp": "후속 연락",
     "anyFollowUp": "모든 후속 연락",
@@ -3777,7 +3778,24 @@
     "idColumnNone": "없음: 전화번호/이메일 사용",
     "sheetHowItWorks": "시트에 이미 있는 행도 가져옵니다. 이후 새 행은 5분마다 가져옵니다.",
     "connectSheet": "시트 연결",
-    "sheetAdded": "시트 연결됨: 가져오는 중"
+    "sheetAdded": "시트 연결됨: 가져오는 중",
+    "auto": {
+      "title": "자동 리드 및 배정",
+      "desc": "모든 새 채팅을 잠재 고객으로 만들고, 새 리드를 팀에 공평하게 나눕니다.",
+      "chatsTitle": "모든 새 채팅을 리드로 추가",
+      "chatsDesc": "누군가 WhatsApp 또는 Messenger로 처음 메시지를 보내면 첫 단계의 리드로 추가됩니다. 팀이 진행하거나 제외할지 결정합니다.",
+      "chatsOn": "새 채팅이 리드로 추가됩니다",
+      "chatsOff": "새 채팅이 더 이상 리드로 추가되지 않습니다",
+      "rrTitle": "라운드 로빈 배정",
+      "rrDesc": "담당자가 없는 새 리드는 순서대로 다음 사람에게 배정됩니다. 채팅에서 온 리드는 해당 채팅도 그 사람에게 배정됩니다.",
+      "rrOn": "라운드 로빈이 켜졌습니다",
+      "rrOff": "라운드 로빈이 꺼졌습니다",
+      "rrWho": "순환 대상 ({count})",
+      "rrLast": "마지막 리드 담당: {name}",
+      "needOne": "순환 대상에 최소 한 명은 남겨 두세요.",
+      "noName": "이름 없는 멤버",
+      "adminOnly": "관리자만 이 설정을 변경할 수 있습니다."
+    }
   },
   "Calls": {
     "cardTitle": "{name}님과의 통화",

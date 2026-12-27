@@ -16,6 +16,7 @@ import {
 import { findExistingContact, isUniqueViolation } from '@/lib/contacts/dedupe'
 import { reopenClosedConversation } from '@/lib/conversations/reopen'
 import { claimFirstInboundMessage } from '@/lib/conversations/first-inbound'
+import { leadFromNewChat } from '@/lib/leads/from-chat'
 import { captureReferralSource } from '@/lib/contacts/referral-source'
 import {
   verifyMetaWebhookSignature,
@@ -829,6 +830,19 @@ async function processMessage(
   // update above so the write can be gated on the row's CURRENT status in
   // SQL — see the helper for why that matters.
   await reopenClosedConversation(supabaseAdmin(), conversation)
+
+  // A new chat becomes a lead when "Add every new chat as a lead" is on
+  // (Settings → Lead sources). Before the automations so lead_created
+  // and round-robin assignment are in place when they run. Never throws.
+  if (isFirstInboundMessage) {
+    await leadFromNewChat(supabaseAdmin(), {
+      accountId,
+      contactId: contactRecord.id,
+      conversationId: conversation.id,
+      channel: 'whatsapp',
+      actingUserId: configOwnerUserId,
+    })
+  }
 
   // Push notification to the team's devices (Sprint 5). Sent before the
   // flow / automation / AI work below so it arrives within seconds.

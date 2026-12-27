@@ -3627,7 +3627,8 @@
       "import": "Archivo importado",
       "facebook": "Anuncio de Facebook",
       "google_sheet": "Hoja de Google",
-      "api": "API"
+      "api": "API",
+      "chat": "Chat"
     },
     "followUp": "Seguimiento",
     "anyFollowUp": "Cualquier seguimiento",
@@ -3777,7 +3778,24 @@
     "idColumnNone": "Ninguna: usar teléfono / correo",
     "sheetHowItWorks": "Las filas que ya están en la hoja también se importan. Después, las filas nuevas se recogen cada 5 minutos.",
     "connectSheet": "Conectar hoja",
-    "sheetAdded": "Hoja conectada: importando"
+    "sheetAdded": "Hoja conectada: importando",
+    "auto": {
+      "title": "Leads automáticos y asignación",
+      "desc": "Convierte cada chat nuevo en un prospecto y reparte los leads nuevos de forma equitativa entre el equipo.",
+      "chatsTitle": "Añadir cada chat nuevo como lead",
+      "chatsDesc": "Cuando alguien te escribe por primera vez en WhatsApp o Messenger, se añade a Leads en la primera etapa. Tu equipo decide si avanza o se descarta.",
+      "chatsOn": "Los chats nuevos se añadirán como leads",
+      "chatsOff": "Los chats nuevos ya no se añadirán como leads",
+      "rrTitle": "Asignación por turnos (round-robin)",
+      "rrDesc": "Los leads nuevos sin responsable van a la siguiente persona por turno. Los leads de chats también asignan el chat a esa persona.",
+      "rrOn": "Round-robin activado",
+      "rrOff": "Round-robin desactivado",
+      "rrWho": "En la rotación ({count})",
+      "rrLast": "El último lead fue para {name}",
+      "needOne": "Deja al menos una persona en la rotación.",
+      "noName": "Miembro sin nombre",
+      "adminOnly": "Solo los administradores pueden cambiar estos ajustes."
+    }
   },
   "Calls": {
     "cardTitle": "Llamada con {name}",

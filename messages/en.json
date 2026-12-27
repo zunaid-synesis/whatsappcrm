@@ -3627,7 +3627,8 @@
       "import": "File import",
       "facebook": "Facebook ad",
       "google_sheet": "Google Sheet",
-      "api": "API"
+      "api": "API",
+      "chat": "Chat"
     },
     "followUp": "Follow-up",
     "anyFollowUp": "Any follow-up",
@@ -3777,7 +3778,24 @@
     "idColumnNone": "None: use phone / email",
     "sheetHowItWorks": "Rows already in the sheet are imported too. After that, new rows are picked up every 5 minutes.",
     "connectSheet": "Connect sheet",
-    "sheetAdded": "Sheet connected: importing now"
+    "sheetAdded": "Sheet connected: importing now",
+    "auto": {
+      "title": "Automatic leads and assignment",
+      "desc": "Turn every new chat into a prospect, and share new leads out fairly across the team.",
+      "chatsTitle": "Add every new chat as a lead",
+      "chatsDesc": "When someone messages you for the first time on WhatsApp or Messenger, they are added to Leads in the first stage. Your team then moves them on or drops them.",
+      "chatsOn": "New chats will be added as leads",
+      "chatsOff": "New chats will no longer be added as leads",
+      "rrTitle": "Round-robin assignment",
+      "rrDesc": "New leads without an owner go to the next person in turn. Leads from chats also assign the chat to that person.",
+      "rrOn": "Round-robin is on",
+      "rrOff": "Round-robin is off",
+      "rrWho": "In the rotation ({count})",
+      "rrLast": "Last lead went to {name}",
+      "needOne": "Keep at least one person in the rotation.",
+      "noName": "Unnamed member",
+      "adminOnly": "Only admins can change these settings."
+    }
   },
   "Calls": {
     "cardTitle": "Call with {name}",

@@ -104,6 +104,24 @@ export async function findDuplicateLead(
   return null
 }
 
+/**
+ * The next person in the workspace's round-robin rotation, or null when
+ * the rotation is off or has nobody in it. Never throws.
+ */
+export async function nextRoundRobinOwner(db: SupabaseClient, accountId: string): Promise<string | null> {
+  try {
+    const { data, error } = await db.rpc('next_lead_owner', { p_account_id: accountId })
+    if (error) {
+      console.warn('[leads] round-robin failed:', error.message)
+      return null
+    }
+    return (data as string | null) ?? null
+  } catch (err) {
+    console.warn('[leads] round-robin failed:', (err as Error).message)
+    return null
+  }
+}
+
 export interface CreateLeadArgs {
   accountId: string
   /** Who added it (null for automatic sources). */
@@ -121,6 +139,10 @@ export interface CreateLeadArgs {
   stages?: LeadStage[]
   /** The Facebook form / Google Sheet that brought it in. */
   sourceId?: string | null
+  /** The contact it belongs to, when already known (skips the phone/email lookup). */
+  contactId?: string | null
+  /** false = never give it to the rotation, even when round-robin is on. */
+  roundRobin?: boolean
 }
 
 export type CreateLeadResult =
@@ -144,7 +166,7 @@ export async function createLead(db: SupabaseClient, a: CreateLeadArgs): Promise
       .maybeSingle()
     if (same) return { status: 'exists', lead: null }
   }
-  const contactId = await linkContact(db, a.accountId, a.actingUserId, a.input)
+  const contactId = a.contactId ?? (await linkContact(db, a.accountId, a.actingUserId, a.input))
 
   const mode = a.onDuplicate ?? 'merge'
   if (mode !== 'new') {
@@ -170,14 +192,21 @@ export async function createLead(db: SupabaseClient, a: CreateLeadArgs): Promise
   const stage = (a.stageId && stages.find((s) => s.id === a.stageId)) || entryStage(stages)
   if (!stage) throw new Error('No lead stage to start in')
   const now = new Date().toISOString()
+  // No owner given: the next person in the rotation, when it's on.
+  let ownerId = a.ownerId ?? null
+  let roundRobin = false
+  if (!ownerId && a.roundRobin !== false) {
+    ownerId = await nextRoundRobinOwner(db, a.accountId)
+    roundRobin = !!ownerId
+  }
   const { data, error } = await db
     .from('leads')
     .insert({
       account_id: a.accountId,
       contact_id: contactId,
       stage_id: stage.id,
-      owner_id: a.ownerId ?? null,
-      claimed_at: a.ownerId ? now : null,
+      owner_id: ownerId,
+      claimed_at: ownerId ? now : null,
       name: a.input.name,
       phone: a.input.phone,
       email: a.input.email,
@@ -200,6 +229,7 @@ export async function createLead(db: SupabaseClient, a: CreateLeadArgs): Promise
     throw error
   }
   await logLeadEvent(db, { leadId: data.id, accountId: a.accountId, userId: a.userId, kind: 'created', to: a.source, body: a.sourceDetail ?? null })
+  if (roundRobin) await logLeadEvent(db, { leadId: data.id, accountId: a.accountId, userId: null, kind: 'owner', to: ownerId, body: 'round_robin' })
   await fireLeadTrigger(db, { accountId: a.accountId, trigger: 'lead_created', leadId: data.id as string, contactId: (data.contact_id as string | null) ?? null, stageId: data.stage_id as string })
   return { status: 'created', lead: data as Lead }
 }

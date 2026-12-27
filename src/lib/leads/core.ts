@@ -4,9 +4,9 @@
  */
 
 export type StageKind = 'open' | 'won' | 'lost'
-export type LeadSource = 'manual' | 'import' | 'facebook' | 'google_sheet' | 'api'
+export type LeadSource = 'manual' | 'import' | 'facebook' | 'google_sheet' | 'api' | 'chat'
 
-export const LEAD_SOURCES: LeadSource[] = ['manual', 'import', 'facebook', 'google_sheet', 'api']
+export const LEAD_SOURCES: LeadSource[] = ['manual', 'import', 'facebook', 'google_sheet', 'api', 'chat']
 
 export interface LeadStage {
   id: string
@@ -201,4 +201,36 @@ export function followBucket(followUpAt: string | null, now: number, dayEnd: num
 /** "Rahim Uddin" or the phone/email when there's no name. */
 export function leadLabel(l: Pick<Lead, 'name' | 'phone' | 'email'>): string {
   return l.name || l.phone || l.email || '—'
+}
+
+// ------------------------------------------------------------------ settings
+
+export interface LeadSettings {
+  leads_from_chats: boolean
+  lead_round_robin: boolean
+  /** Who is in the rotation; empty = every owner, admin and agent. */
+  lead_round_robin_members: string[]
+}
+
+/** Validate a settings PATCH. `memberIds` = the people allowed in the rotation. */
+export function cleanLeadSettings(
+  body: Record<string, unknown> | null,
+  memberIds: Set<string>,
+): { patch: Partial<LeadSettings> } | { error: string } {
+  if (!body || typeof body !== 'object') return { error: 'Invalid request.' }
+  const patch: Partial<LeadSettings> = {}
+  for (const key of ['leads_from_chats', 'lead_round_robin'] as const) {
+    if (key in body) {
+      if (typeof body[key] !== 'boolean') return { error: `${key} must be true or false.` }
+      patch[key] = body[key] as boolean
+    }
+  }
+  if ('lead_round_robin_members' in body) {
+    const list = body.lead_round_robin_members
+    if (!Array.isArray(list) || list.some((id) => typeof id !== 'string')) return { error: 'Pick team members from the list.' }
+    const unique = [...new Set(list as string[])]
+    if (unique.some((id) => !memberIds.has(id))) return { error: 'Unknown team member.' }
+    patch.lead_round_robin_members = unique
+  }
+  return { patch }
 }
