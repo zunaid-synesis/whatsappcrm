@@ -2,12 +2,11 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { AlarmClock, ChevronDown, ChevronRight, ExternalLink, Loader2, Plus, Target, UserRound } from 'lucide-react';
+import { AlarmClock, ChevronDown, ChevronRight, ExternalLink, Target, UserRound } from 'lucide-react';
 import { format, isPast } from 'date-fns';
 import { toast } from 'sonner';
 import { useLocale, useTranslations } from 'next-intl';
 
-import { Button } from '@/components/ui/button';
 import { useAuth } from '@/hooks/use-auth';
 import { canSendMessages } from '@/lib/auth/roles';
 import { getDateLocale } from '@/i18n/date-locale';
@@ -15,10 +14,12 @@ import { cn } from '@/lib/utils';
 import type { Lead } from '@/lib/leads/core';
 import { api, memberName } from '@/components/leads/shared';
 import { customerChanged, useCustomer, useMembers } from './use-customer';
+import { AddLeadPanel } from './add-lead-panel';
 
 /**
  * The lead behind a chat: stage (changeable), where it came from, owner,
- * next follow-up and form answers. Offers "Add as lead" when there is none.
+ * next follow-up and form answers. When there is none: create one for
+ * this chat, or link an existing lead.
  */
 export function LeadCard({ contact }: { contact: { id: string; name?: string | null; phone?: string | null; email?: string | null; company?: string | null } }) {
   const t = useTranslations('Customer.lead');
@@ -46,34 +47,9 @@ export function LeadCard({ contact }: { contact: { id: string; name?: string | n
     }
   };
 
-  const addLead = async () => {
-    setBusy(true);
-    try {
-      await api('/api/leads', {
-        method: 'POST',
-        body: JSON.stringify({ name: contact.name ?? null, phone: contact.phone ?? null, email: contact.email ?? null, company: contact.company ?? null, owner: 'me' }),
-      });
-      toast.success(t('added'));
-      customerChanged(contact.id);
-    } catch (e) {
-      toast.error((e as Error).message);
-    } finally {
-      setBusy(false);
-    }
-  };
-
   if (!lead) {
-    if (!canWrite || (!contact.phone && !contact.email)) return null;
-    return (
-      <div className="flex items-center justify-between gap-2 rounded-lg border border-dashed border-border px-3 py-2">
-        <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
-          <Target className="size-3.5" /> {t('notLead')}
-        </span>
-        <Button variant="ghost" size="sm" className="h-7 px-2 text-xs" disabled={busy} onClick={() => void addLead()}>
-          {busy ? <Loader2 className="size-3 animate-spin" /> : <Plus className="size-3" />} {t('add')}
-        </Button>
-      </div>
-    );
+    if (!canWrite) return null;
+    return <AddLeadPanel contact={contact} stages={data.stages} />;
   }
 
   const stage = data.stages.find((s) => s.id === lead.stage_id);

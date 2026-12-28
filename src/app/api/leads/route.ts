@@ -7,6 +7,7 @@ import { LEAD_COLUMNS, LEAD_SOURCES, cleanLeadInput, type LeadSource } from '@/l
 import { createLead, loadStages } from '@/lib/leads/server'
 import { defaultStageNames } from '@/lib/leads/stage-names'
 import { isMember } from '@/lib/leads/access'
+import { fillContactFromLead, loadAccountContact } from '@/lib/leads/link'
 import { addDays, isValidTimeZone, localDate, zonedToUtc } from '@/lib/calendar/tz'
 
 const UUID = /^[0-9a-f-]{36}$/i
@@ -76,6 +77,13 @@ export async function POST(request: Request) {
       if (!(await isMember(db, accountId, body.owner))) return NextResponse.json({ error: 'Unknown team member.' }, { status: 400 })
       ownerId = body.owner
     }
+    // From a chat: tie the lead to that chat's contact, whatever number was typed.
+    let contact: Awaited<ReturnType<typeof loadAccountContact>> = null
+    if (body?.contact_id !== undefined && body?.contact_id !== null) {
+      if (typeof body.contact_id !== 'string' || !UUID.test(body.contact_id)) return NextResponse.json({ error: 'Invalid contact' }, { status: 400 })
+      contact = await loadAccountContact(db, accountId, body.contact_id)
+      if (!contact) return NextResponse.json({ error: 'Unknown contact.' }, { status: 400 })
+    }
     const stages = await loadStages(db, accountId, await defaultStageNames())
     const stageId = typeof body?.stage_id === 'string' && stages.some((s) => s.id === body.stage_id) ? body.stage_id : null
     const result = await createLead(db, {
@@ -83,6 +91,7 @@ export async function POST(request: Request) {
       userId,
       actingUserId: userId,
       input: clean.lead,
+      contactId: contact?.id,
       source: 'manual',
       stageId,
       ownerId,
@@ -90,6 +99,7 @@ export async function POST(request: Request) {
       onDuplicate: body?.force === true ? 'new' : 'skip',
     })
     if (result.status === 'skipped') return NextResponse.json({ error: 'This person is already a lead.', duplicate: result.lead }, { status: 409 })
+    if (contact && result.lead) await fillContactFromLead(db, contact, clean.lead)
     return NextResponse.json({ lead: result.lead }, { status: 201 })
   } catch (err) {
     return toErrorResponse(err)
