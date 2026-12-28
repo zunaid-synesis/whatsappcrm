@@ -13,6 +13,7 @@ import { Label } from '@/components/ui/label';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { Textarea } from '@/components/ui/textarea';
 import { CallButton } from '@/components/calling/call-button';
+import { EmailButton } from '@/components/email/email-button';
 import { CALL_LOGGED_EVENT } from '@/lib/calls/pending';
 import { useAuth } from '@/hooks/use-auth';
 import { useCan } from '@/hooks/use-can';
@@ -202,6 +203,7 @@ function Body({ id, stages, members, onChanged, onClose }: { id: string; stages:
 
       <div className="flex flex-wrap gap-2">
         {d.contact && lead.phone && <CallButton contactId={d.contact.id} phone={d.contact.phone} conversationId={conv?.id ?? null} leadId={lead.id} variant="label" />}
+        {d.contact && <EmailButton contactId={d.contact.id} email={d.contact.email || lead.email} name={d.contact.name ?? lead.name} leadId={lead.id} />}
         {conv && (
           <Link href={`/inbox?c=${conv.id}`} className="inline-flex h-8 items-center gap-1.5 rounded-md border border-border px-3 text-sm hover:bg-muted">
             <MessageCircle className="size-4" /> {t('openChat')}

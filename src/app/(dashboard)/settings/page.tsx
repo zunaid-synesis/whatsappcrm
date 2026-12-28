@@ -13,6 +13,7 @@ import { SecurityPanel } from '@/components/settings/security-panel';
 import { AppearancePanel } from '@/components/settings/appearance-panel';
 import { WhatsAppConfig } from '@/components/settings/whatsapp-config';
 import { MessengerConfig } from '@/components/settings/messenger-config';
+import { EmailSettings } from '@/components/settings/email-settings';
 import { CallingSettingsPanel } from '@/components/settings/calling-settings';
 import { BrandingSettings } from '@/components/settings/branding-settings';
 import { PushNotificationsPanel } from '@/components/settings/push-notifications-panel';
@@ -85,6 +86,7 @@ function SettingsPageInner() {
     appearance: <AppearancePanel />,
     whatsapp: <WhatsAppConfig />,
     messenger: <MessengerConfig />,
+    email: <EmailSettings />,
     calling: <CallingSettingsPanel />,
     notifications: <PushNotificationsPanel />,
     booking: <BookingPageSettings />,

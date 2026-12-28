@@ -47,7 +47,9 @@
     "menuInstallApp": "Install app",
     "menuSignOut": "Sign out",
     "leads": "Leads",
-    "leadsWaiting": "{count, plural, one {# lead waiting} other {# leads waiting}}"
+    "leadsWaiting": "{count, plural, one {# lead waiting} other {# leads waiting}}",
+    "email": "Email",
+    "emailsUnread": "{count, plural, one {# unread email} other {# unread emails}}"
   },
   "Header": {
     "dashboard": "Dashboard",
@@ -1229,7 +1231,8 @@
         "condition": "Condition (If/Else)",
         "send_webhook": "Send Webhook",
         "close_conversation": "Close Conversation",
-        "move_lead_stage": "Move Lead Stage"
+        "move_lead_stage": "Move Lead Stage",
+        "send_email": "Send email"
       },
       "triggers": {
         "new_message_received": {
@@ -1414,6 +1417,12 @@
         "outcomeLabel": "Call outcome",
         "anyOutcome": "Any outcome",
         "moveHint": "Moves the lead that fired the automation, or the contact's open lead."
+      },
+      "email": {
+        "subjectLabel": "Subject",
+        "bodyLabel": "Message",
+        "hint": "Sent through SendGrid to the contact's email address. Use {{contact.first_name}}, {{contact.name}}, {{contact.company}} or {{message.text}}. Skipped with an error when the contact has no email.",
+        "noSubject": "No subject yet"
       }
     }
   },
@@ -2072,7 +2081,8 @@
       "members": "Team members",
       "api": "API keys",
       "lead-stages": "Lead stages",
-      "lead-sources": "Lead sources"
+      "lead-sources": "Lead sources",
+      "email": "Email"
     },
     "groups": {
       "account": "Account",
@@ -2830,7 +2840,9 @@
       "scheduleRequired": "schedule is required",
       "replyIdRequired": "at least one reply id is required",
       "replyIdsEmpty": "reply ids cannot be empty strings",
-      "leadStageRequired": "Pick a lead stage."
+      "leadStageRequired": "Pick a lead stage.",
+      "emailSubjectRequired": "Add a subject to the email.",
+      "emailBodyRequired": "Write the email message."
     },
     "templates": {
       "nameRequired": "Template name is required.",
@@ -3668,7 +3680,8 @@
       "facebook": "Facebook ad",
       "google_sheet": "Google Sheet",
       "api": "API",
-      "chat": "Chat"
+      "chat": "Chat",
+      "email": "Email"
     },
     "followUp": "Follow-up",
     "anyFollowUp": "Any follow-up",
@@ -3957,7 +3970,12 @@
       "openChat": "Open chat",
       "openLead": "Open lead",
       "showAll": "Show all ({count})",
-      "showLess": "Show less"
+      "showLess": "Show less",
+      "emailIn": "Email received: {subject}",
+      "emailOut": "Email sent: {subject}",
+      "emailFailed": "Email not sent: {subject}",
+      "noSubject": "(no subject)",
+      "openEmail": "Open email"
     },
     "briefing": {
       "button": "What we know (AI briefing)",
@@ -3986,5 +4004,73 @@
     "reasonPlaceholder": "Reason (only for your team)",
     "declineHint": "The customer gets a link to pick another time.",
     "waitingTitle": "{count, plural, one {# demo request waiting} other {# demo requests waiting}}"
+  },
+  "Email": {
+    "send": "Email",
+    "sendTo": "Email {to}",
+    "noAddress": "This contact has no email address.",
+    "title": "Email",
+    "subtitle": "Emails to and from your contacts, sent from {from}.",
+    "subtitleOff": "Email is not set up yet.",
+    "settings": "Email settings",
+    "emptyTitle": "No emails yet",
+    "emptyBody": "Use the Email button on a contact, a lead or a chat to send one. Replies show up here.",
+    "notSetUp": "An admin needs to add your SendGrid key in Settings → Email.",
+    "unknown": "Unknown",
+    "you": "You",
+    "loadMore": "Load more",
+    "back": "Back",
+    "pickThread": "Pick an email thread on the left.",
+    "openContact": "Open contact",
+    "noEmails": "No emails with this contact yet.",
+    "failed": "Not sent",
+    "attachmentsHint": "Attachments are not stored in the CRM. Open the email in your mailbox to see them.",
+    "replyPlaceholder": "Write a reply…",
+    "fromHint": "Sent from {from}",
+    "viewOnly": "You can read these emails but not send them.",
+    "compose": {
+      "title": "New email",
+      "to": "To {to}",
+      "subject": "Subject",
+      "message": "Message",
+      "placeholdersHint": "You can use {{contact.first_name}}, {{contact.name}} and {{contact.company}}. Your signature is added at the end.",
+      "cancel": "Cancel",
+      "send": "Send",
+      "sent": "Email sent to {to}"
+    }
+  },
+  "EmailSettings": {
+    "title": "Email",
+    "description": "Send emails to contacts and leads through your SendGrid account, and see their replies in the CRM.",
+    "sendgridTitle": "SendGrid",
+    "connected": "Connected",
+    "sendgridDesc": "Paste a SendGrid API key with the \"Mail Send\" permission. The sender address must be verified in SendGrid.",
+    "apiKey": "API key",
+    "apiKeySaved": "Saved ({hint}). Paste a new key to replace it.",
+    "apiKeyHint": "Create one in SendGrid under Settings → API Keys.",
+    "openSendgrid": "Open SendGrid",
+    "fromEmail": "Send from",
+    "fromEmailHint": "A verified sender or an address on your authenticated domain.",
+    "fromName": "Sender name",
+    "signature": "Signature",
+    "save": "Save",
+    "sendTest": "Send a test email",
+    "remove": "Disconnect",
+    "adminOnly": "Only admins can change email settings.",
+    "receiveTitle": "Receive replies",
+    "receiveDesc": "Without this, replies go to your \"Send from\" mailbox as usual. With it, they also land on the Email page, on the contact and on the lead.",
+    "receiveStep1": "In your domain's DNS, add an MX record for a subdomain (for example parse.yourcompany.com) pointing to mx.sendgrid.net.",
+    "receiveStep2": "In SendGrid, open Settings → Inbound Parse, add that subdomain, and paste this URL:",
+    "receiveStep3": "Enter an address on that subdomain below as the reply-to address, then save and send a test email to check.",
+    "copy": "Copy",
+    "copied": "Copied",
+    "replyTo": "Reply-to address",
+    "replyToHint": "Replies to your emails go here, and SendGrid passes them to the CRM.",
+    "lastInbound": "Last reply received {when}.",
+    "noInboundYet": "No replies received yet.",
+    "saved": "Email settings saved",
+    "testSent": "Test email sent to {to}",
+    "removeConfirm": "Disconnect SendGrid? Sent emails stay in the CRM, but nobody can send new ones until it is set up again.",
+    "removed": "SendGrid disconnected"
   }
 }

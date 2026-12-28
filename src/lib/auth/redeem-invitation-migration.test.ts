@@ -33,6 +33,10 @@ const tablesWithoutDomainData = new Set([
   "lead_sources",
   // Call log (Sprint 12): none in a brand-new personal account.
   "calls",
+  // Email (Sprint 14): settings and sent/received emails; a brand-new
+  // personal account has none.
+  "email_config",
+  "emails",
 ]);
 
 function accountScopedTables(): Set<string> {

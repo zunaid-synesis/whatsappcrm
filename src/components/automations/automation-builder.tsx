@@ -27,6 +27,7 @@ import {
   GitBranch,
   Webhook,
   CircleSlash,
+  Mail,
   Target,
   Zap,
   Loader2,
@@ -137,6 +138,7 @@ const STEP_META: Record<AutomationStepType, StepMeta> = {
   send_webhook: { label: "send_webhook", icon: Webhook, border: "border-l-primary" },
   close_conversation: { label: "close_conversation", icon: CircleSlash, border: "border-l-primary" },
   move_lead_stage: { label: "move_lead_stage", icon: Target, border: "border-l-primary" },
+  send_email: { label: "send_email", icon: Mail, border: "border-l-primary" },
 }
 
 const ADDABLE_STEPS: AutomationStepType[] = [
@@ -144,6 +146,7 @@ const ADDABLE_STEPS: AutomationStepType[] = [
   "send_buttons",
   "send_list",
   "send_template",
+  "send_email",
   "add_tag",
   "remove_tag",
   "assign_conversation",
@@ -226,6 +229,8 @@ function blankConfig(type: AutomationStepType): Record<string, unknown> {
       return {}
     case "move_lead_stage":
       return { stage_id: "" }
+    case "send_email":
+      return { subject: "", body: "" }
     default:
       return {}
   }
@@ -1606,6 +1611,27 @@ function StepEditor({
           </FieldBlock>
         </>
       )
+    case "send_email":
+      return (
+        <>
+          <FieldBlock label={t("email.subjectLabel")}>
+            <Input
+              value={(cfg.subject as string) ?? ""}
+              maxLength={500}
+              onChange={(e) => set({ subject: e.target.value })}
+              className="bg-muted text-foreground"
+            />
+          </FieldBlock>
+          <FieldBlock label={t("email.bodyLabel")}>
+            <Textarea
+              value={(cfg.body as string) ?? ""}
+              onChange={(e) => set({ body: e.target.value })}
+              className="min-h-28 bg-muted text-foreground"
+            />
+          </FieldBlock>
+          <p className="text-xs text-muted-foreground">{t.raw("email.hint") as string}</p>
+        </>
+      )
     case "move_lead_stage":
       return (
         <>
@@ -1676,6 +1702,8 @@ function previewFor(
     }
     case "send_webhook":
       return (step.step_config.url as string) || t("preview.noUrl")
+    case "send_email":
+      return (step.step_config.subject as string) || t("email.noSubject")
     default:
       return ""
   }

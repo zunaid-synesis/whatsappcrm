@@ -524,7 +524,9 @@ export type AutomationStepType =
   | 'condition'
   | 'send_webhook'
   | 'close_conversation'
-  | 'move_lead_stage';
+  | 'move_lead_stage'
+  /** Sprint 14: email through SendGrid. */
+  | 'send_email';
 
 export type AutomationLogStatus = 'success' | 'partial' | 'failed';
 

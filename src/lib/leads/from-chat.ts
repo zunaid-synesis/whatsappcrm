@@ -1,7 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { createLead } from './server'
 
-const CHANNEL_LABEL: Record<string, string> = { whatsapp: 'WhatsApp', messenger: 'Messenger', instagram: 'Instagram' }
+const CHANNEL_LABEL: Record<string, string> = { whatsapp: 'WhatsApp', messenger: 'Messenger', instagram: 'Instagram', email: 'Email' }
 
 /**
  * A new chat becomes a lead (first stage, source "chat") when the
@@ -12,11 +12,11 @@ const CHANNEL_LABEL: Record<string, string> = { whatsapp: 'WhatsApp', messenger:
  */
 export async function leadFromNewChat(
   db: SupabaseClient,
-  args: { accountId: string; contactId: string; conversationId: string; channel: string; actingUserId: string },
-): Promise<void> {
+  args: { accountId: string; contactId: string; conversationId: string | null; channel: string; actingUserId: string },
+): Promise<string | null> {
   try {
     const { data: account } = await db.from('accounts').select('leads_from_chats').eq('id', args.accountId).maybeSingle()
-    if (!account?.leads_from_chats) return
+    if (!account?.leads_from_chats) return null
 
     const { data: existing } = await db
       .from('leads')
@@ -24,7 +24,7 @@ export async function leadFromNewChat(
       .eq('account_id', args.accountId)
       .eq('contact_id', args.contactId)
       .limit(1)
-    if (existing?.length) return
+    if (existing?.length) return null
 
     const { data: contact } = await db
       .from('contacts')
@@ -32,7 +32,7 @@ export async function leadFromNewChat(
       .eq('id', args.contactId)
       .eq('account_id', args.accountId)
       .maybeSingle()
-    if (!contact) return
+    if (!contact) return null
 
     const result = await createLead(db, {
       accountId: args.accountId,
@@ -49,14 +49,14 @@ export async function leadFromNewChat(
         follow_up_at: null,
         answers: {},
       },
-      source: 'chat',
+      source: args.channel === 'email' ? 'email' : 'chat',
       sourceDetail: CHANNEL_LABEL[args.channel] ?? args.channel,
       onDuplicate: 'skip',
     })
-    if (result.status !== 'created') return
+    if (result.status !== 'created') return null
 
     const ownerId = result.lead.owner_id
-    if (ownerId) {
+    if (ownerId && args.conversationId) {
       await db
         .from('conversations')
         .update({ assigned_agent_id: ownerId })
@@ -64,7 +64,9 @@ export async function leadFromNewChat(
         .eq('account_id', args.accountId)
         .is('assigned_agent_id', null)
     }
+    return result.lead.id
   } catch (err) {
     console.warn('[leads] lead from chat failed:', (err as Error).message)
+    return null
   }
 }

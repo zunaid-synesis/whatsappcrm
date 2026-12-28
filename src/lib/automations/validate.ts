@@ -162,6 +162,10 @@ function validateOne(step: StepLike, path: string, issues: ValidationIssue[]): v
     case 'move_lead_stage':
       if (!nonEmpty(c.stage_id)) issues.push({ path: `${path}.stage_id`, message: t('leadStageRequired') })
       break
+    case 'send_email':
+      if (!nonEmpty(c.subject)) issues.push({ path: `${path}.subject`, message: t('emailSubjectRequired') })
+      if (!nonEmpty(c.body)) issues.push({ path: `${path}.body`, message: t('emailBodyRequired') })
+      break
     default:
       issues.push({ path, message: t('unknownStepType', { type: step.step_type }) })
   }

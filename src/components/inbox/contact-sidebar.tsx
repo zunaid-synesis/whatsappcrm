@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback } from "react";
 import { CallButton } from "@/components/calling/call-button";
+import { EmailButton } from "@/components/email/email-button";
 import { ContactMeetings } from "@/components/calendar/contact-meetings";
 import { LeadCard } from "@/components/customer/lead-card";
 import { CustomerNotes } from "@/components/customer/customer-notes";
@@ -189,7 +190,8 @@ export function ContactSidebar({ contact }: ContactSidebarProps) {
             {contact.email && (
               <div className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm text-muted-foreground">
                 <Mail className="h-4 w-4 text-muted-foreground" />
-                <span className="truncate">{contact.email}</span>
+                <span className="min-w-0 flex-1 truncate">{contact.email}</span>
+                <EmailButton contactId={contact.id} email={contact.email} name={contact.name} label={false} size="icon-sm" variant="ghost" />
               </div>
             )}
           </div>

@@ -4,9 +4,9 @@
  */
 
 export type StageKind = 'open' | 'won' | 'lost'
-export type LeadSource = 'manual' | 'import' | 'facebook' | 'google_sheet' | 'api' | 'chat'
+export type LeadSource = 'manual' | 'import' | 'facebook' | 'google_sheet' | 'api' | 'chat' | 'email'
 
-export const LEAD_SOURCES: LeadSource[] = ['manual', 'import', 'facebook', 'google_sheet', 'api', 'chat']
+export const LEAD_SOURCES: LeadSource[] = ['manual', 'import', 'facebook', 'google_sheet', 'api', 'chat', 'email']
 
 export interface LeadStage {
   id: string

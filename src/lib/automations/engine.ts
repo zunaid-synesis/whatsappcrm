@@ -1032,6 +1032,29 @@ async function runStep(step: AutomationStep, args: ExecuteArgs): Promise<string>
       return moveLeadStage(db, { accountId: args.automation.account_id, leadId: args.context?.lead_id ?? null, contactId: args.contactId ?? null, stageId })
     }
 
+    case 'send_email': {
+      const cfg = step.step_config as { subject?: string; body?: string }
+      if (!args.contactId) throw new Error(tErr('needsContact', { step: 'send_email' }))
+      // Only {{message.text}} here: sendEmail fills {{contact.*}} and {{vars.*}}
+      // (the engine's interpolate would blank the contact ones).
+      const messageText = (v: string) => v.replace(/\{\{\s*message\.text\s*\}\}/g, String(args.context.message_text ?? ''))
+      const subject = messageText(cfg.subject ?? '')
+      const body = messageText(cfg.body ?? '')
+      if (!subject.trim() || !body.trim()) throw new Error('Add a subject and a message to the email step')
+      const { sendEmail } = await import('@/lib/email/server')
+      const sent = await sendEmail(db, {
+        accountId: args.automation.account_id,
+        userId: null,
+        contactId: args.contactId,
+        leadId: args.context?.lead_id ?? null,
+        subject,
+        text: body,
+        automated: true,
+        vars: args.context?.vars as Record<string, string | undefined> | undefined,
+      })
+      return `email sent (${sent.id})`
+    }
+
     case 'close_conversation': {
       if (!args.contactId) throw new Error(tErr('needsContact', { step: 'close_conversation' }))
       await db

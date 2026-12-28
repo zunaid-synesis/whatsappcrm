@@ -47,7 +47,9 @@
     "menuInstallApp": "Instalar app",
     "menuSignOut": "Sair",
     "leads": "Leads",
-    "leadsWaiting": "{count, plural, one {# lead esperando} other {# leads esperando}}"
+    "leadsWaiting": "{count, plural, one {# lead esperando} other {# leads esperando}}",
+    "email": "E-mail",
+    "emailsUnread": "{count, plural, one {# e-mail não lido} other {# e-mails não lidos}}"
   },
   "Header": {
     "dashboard": "Painel",
@@ -1229,7 +1231,8 @@
         "condition": "Condição (Se/Senão)",
         "send_webhook": "Enviar webhook",
         "close_conversation": "Fechar conversa",
-        "move_lead_stage": "Mover etapa do lead"
+        "move_lead_stage": "Mover etapa do lead",
+        "send_email": "Enviar e-mail"
       },
       "triggers": {
         "new_message_received": {
@@ -1414,6 +1417,12 @@
         "outcomeLabel": "Resultado da ligação",
         "anyOutcome": "Qualquer resultado",
         "moveHint": "Move o lead que disparou a automação, ou o lead aberto do contato."
+      },
+      "email": {
+        "subjectLabel": "Assunto",
+        "bodyLabel": "Mensagem",
+        "hint": "Enviado pelo SendGrid para o e-mail do contato. Use {{contact.first_name}}, {{contact.name}}, {{contact.company}} ou {{message.text}}. Falha com um erro se o contato não tiver e-mail.",
+        "noSubject": "Ainda sem assunto"
       }
     }
   },
@@ -2072,7 +2081,8 @@
       "members": "Membros da equipe",
       "api": "Chaves de API",
       "lead-stages": "Etapas de leads",
-      "lead-sources": "Origens de leads"
+      "lead-sources": "Origens de leads",
+      "email": "E-mail"
     },
     "groups": {
       "account": "Conta",
@@ -2830,7 +2840,9 @@
       "scheduleRequired": "o agendamento é obrigatório",
       "replyIdRequired": "é necessário pelo menos um ID de resposta",
       "replyIdsEmpty": "os IDs de resposta não podem ser vazios",
-      "leadStageRequired": "Escolha uma etapa do lead."
+      "leadStageRequired": "Escolha uma etapa do lead.",
+      "emailSubjectRequired": "Adicione um assunto ao e-mail.",
+      "emailBodyRequired": "Escreva a mensagem do e-mail."
     },
     "templates": {
       "nameRequired": "O nome do modelo é obrigatório.",
@@ -3668,7 +3680,8 @@
       "facebook": "Anúncio do Facebook",
       "google_sheet": "Planilha Google",
       "api": "API",
-      "chat": "Chat"
+      "chat": "Chat",
+      "email": "E-mail"
     },
     "followUp": "Retorno",
     "anyFollowUp": "Qualquer retorno",
@@ -3957,7 +3970,12 @@
       "openChat": "Abrir chat",
       "openLead": "Abrir lead",
       "showAll": "Ver tudo ({count})",
-      "showLess": "Ver menos"
+      "showLess": "Ver menos",
+      "emailIn": "E-mail recebido: {subject}",
+      "emailOut": "E-mail enviado: {subject}",
+      "emailFailed": "E-mail não enviado: {subject}",
+      "noSubject": "(sem assunto)",
+      "openEmail": "Abrir e-mail"
     },
     "briefing": {
       "button": "O que sabemos (resumo de IA)",
@@ -3986,5 +4004,73 @@
     "reasonPlaceholder": "Motivo (só para a sua equipe)",
     "declineHint": "O cliente recebe um link para escolher outro horário.",
     "waitingTitle": "{count, plural, one {# pedido de demo aguardando} other {# pedidos de demo aguardando}}"
+  },
+  "Email": {
+    "send": "E-mail",
+    "sendTo": "Enviar e-mail para {to}",
+    "noAddress": "Este contato não tem endereço de e-mail.",
+    "title": "E-mail",
+    "subtitle": "E-mails com seus contatos, enviados de {from}.",
+    "subtitleOff": "O e-mail ainda não está configurado.",
+    "settings": "Configurações de e-mail",
+    "emptyTitle": "Nenhum e-mail ainda",
+    "emptyBody": "Use o botão E-mail em um contato, lead ou conversa para enviar um. As respostas aparecem aqui.",
+    "notSetUp": "Um administrador precisa adicionar a chave do SendGrid em Configurações → E-mail.",
+    "unknown": "Desconhecido",
+    "you": "Você",
+    "loadMore": "Carregar mais",
+    "back": "Voltar",
+    "pickThread": "Escolha uma conversa de e-mail à esquerda.",
+    "openContact": "Abrir contato",
+    "noEmails": "Nenhum e-mail com este contato ainda.",
+    "failed": "Não enviado",
+    "attachmentsHint": "Os anexos não são salvos no CRM. Abra o e-mail na sua caixa de entrada para vê-los.",
+    "replyPlaceholder": "Escreva uma resposta…",
+    "fromHint": "Enviado de {from}",
+    "viewOnly": "Você pode ler estes e-mails, mas não enviá-los.",
+    "compose": {
+      "title": "Novo e-mail",
+      "to": "Para {to}",
+      "subject": "Assunto",
+      "message": "Mensagem",
+      "placeholdersHint": "Você pode usar {{contact.first_name}}, {{contact.name}} e {{contact.company}}. Sua assinatura é adicionada no final.",
+      "cancel": "Cancelar",
+      "send": "Enviar",
+      "sent": "E-mail enviado para {to}"
+    }
+  },
+  "EmailSettings": {
+    "title": "E-mail",
+    "description": "Envie e-mails para contatos e leads pela sua conta do SendGrid e veja as respostas no CRM.",
+    "sendgridTitle": "SendGrid",
+    "connected": "Conectado",
+    "sendgridDesc": "Cole uma chave de API do SendGrid com a permissão \"Mail Send\". O endereço de envio precisa estar verificado no SendGrid.",
+    "apiKey": "Chave de API",
+    "apiKeySaved": "Salva ({hint}). Cole uma nova chave para substituí-la.",
+    "apiKeyHint": "Crie uma no SendGrid em Settings → API Keys.",
+    "openSendgrid": "Abrir SendGrid",
+    "fromEmail": "Enviar de",
+    "fromEmailHint": "Um remetente verificado ou um endereço do seu domínio autenticado.",
+    "fromName": "Nome do remetente",
+    "signature": "Assinatura",
+    "save": "Salvar",
+    "sendTest": "Enviar e-mail de teste",
+    "remove": "Desconectar",
+    "adminOnly": "Apenas administradores podem alterar as configurações de e-mail.",
+    "receiveTitle": "Receber respostas",
+    "receiveDesc": "Sem isto, as respostas chegam à sua caixa de \"Enviar de\" como sempre. Com isto, também aparecem na página E-mail, no contato e no lead.",
+    "receiveStep1": "No DNS do seu domínio, adicione um registro MX para um subdomínio (por exemplo parse.suaempresa.com) apontando para mx.sendgrid.net.",
+    "receiveStep2": "No SendGrid, abra Settings → Inbound Parse, adicione esse subdomínio e cole esta URL:",
+    "receiveStep3": "Informe abaixo um endereço desse subdomínio como endereço de resposta, salve e envie um e-mail de teste para conferir.",
+    "copy": "Copiar",
+    "copied": "Copiado",
+    "replyTo": "Endereço de resposta",
+    "replyToHint": "As respostas aos seus e-mails chegam aqui e o SendGrid as repassa ao CRM.",
+    "lastInbound": "Última resposta recebida {when}.",
+    "noInboundYet": "Nenhuma resposta recebida ainda.",
+    "saved": "Configurações de e-mail salvas",
+    "testSent": "E-mail de teste enviado para {to}",
+    "removeConfirm": "Desconectar o SendGrid? Os e-mails enviados ficam no CRM, mas ninguém poderá enviar novos até configurá-lo de novo.",
+    "removed": "SendGrid desconectado"
   }
 }

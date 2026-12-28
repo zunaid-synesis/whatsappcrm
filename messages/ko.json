@@ -47,7 +47,9 @@
     "menuInstallApp": "앱 설치",
     "menuSignOut": "로그아웃",
     "leads": "리드",
-    "leadsWaiting": "{count, plural, other {대기 중인 리드 #건}}"
+    "leadsWaiting": "{count, plural, other {대기 중인 리드 #건}}",
+    "email": "이메일",
+    "emailsUnread": "{count, plural, other {읽지 않은 이메일 #개}}"
   },
   "Header": {
     "dashboard": "대시보드",
@@ -1229,7 +1231,8 @@
         "condition": "조건 (If/Else)",
         "send_webhook": "웹훅 보내기",
         "close_conversation": "대화 닫기",
-        "move_lead_stage": "리드 단계 이동"
+        "move_lead_stage": "리드 단계 이동",
+        "send_email": "이메일 보내기"
       },
       "triggers": {
         "new_message_received": {
@@ -1414,6 +1417,12 @@
         "outcomeLabel": "통화 결과",
         "anyOutcome": "모든 결과",
         "moveHint": "자동화를 실행한 리드 또는 연락처의 진행 중인 리드를 이동합니다."
+      },
+      "email": {
+        "subjectLabel": "제목",
+        "bodyLabel": "메시지",
+        "hint": "SendGrid로 연락처의 이메일 주소에 보냅니다. {{contact.first_name}}, {{contact.name}}, {{contact.company}}, {{message.text}}를 사용할 수 있습니다. 연락처에 이메일이 없으면 오류로 건너뜁니다.",
+        "noSubject": "아직 제목 없음"
       }
     }
   },
@@ -2072,7 +2081,8 @@
       "members": "팀원",
       "api": "API 키",
       "lead-stages": "리드 단계",
-      "lead-sources": "리드 출처"
+      "lead-sources": "리드 출처",
+      "email": "이메일"
     },
     "groups": {
       "account": "계정",
@@ -2830,7 +2840,9 @@
       "scheduleRequired": "일정은 필수입니다",
       "replyIdRequired": "응답 ID가 하나 이상 필요합니다",
       "replyIdsEmpty": "응답 ID는 빈 문자열일 수 없습니다",
-      "leadStageRequired": "리드 단계를 선택하세요."
+      "leadStageRequired": "리드 단계를 선택하세요.",
+      "emailSubjectRequired": "이메일 제목을 추가하세요.",
+      "emailBodyRequired": "이메일 메시지를 작성하세요."
     },
     "templates": {
       "nameRequired": "템플릿 이름은 필수입니다.",
@@ -3668,7 +3680,8 @@
       "facebook": "Facebook 광고",
       "google_sheet": "Google 시트",
       "api": "API",
-      "chat": "채팅"
+      "chat": "채팅",
+      "email": "이메일"
     },
     "followUp": "후속 연락",
     "anyFollowUp": "모든 후속 연락",
@@ -3957,7 +3970,12 @@
       "openChat": "채팅 열기",
       "openLead": "리드 열기",
       "showAll": "모두 보기 ({count})",
-      "showLess": "접기"
+      "showLess": "접기",
+      "emailIn": "이메일 받음: {subject}",
+      "emailOut": "이메일 보냄: {subject}",
+      "emailFailed": "이메일 전송 실패: {subject}",
+      "noSubject": "(제목 없음)",
+      "openEmail": "이메일 열기"
     },
     "briefing": {
       "button": "알고 있는 정보 (AI 요약)",
@@ -3986,5 +4004,73 @@
     "reasonPlaceholder": "사유 (팀에게만 표시)",
     "declineHint": "고객에게 다른 시간을 고를 수 있는 링크가 전송됩니다.",
     "waitingTitle": "{count, plural, other {대기 중인 데모 요청 #건}}"
+  },
+  "Email": {
+    "send": "이메일",
+    "sendTo": "{to}에게 이메일 보내기",
+    "noAddress": "이 연락처에는 이메일 주소가 없습니다.",
+    "title": "이메일",
+    "subtitle": "연락처와 주고받은 이메일입니다. 보내는 주소: {from}",
+    "subtitleOff": "이메일이 아직 설정되지 않았습니다.",
+    "settings": "이메일 설정",
+    "emptyTitle": "아직 이메일이 없습니다",
+    "emptyBody": "연락처, 리드 또는 채팅의 이메일 버튼으로 보내세요. 답장은 여기에 표시됩니다.",
+    "notSetUp": "관리자가 설정 → 이메일에서 SendGrid 키를 추가해야 합니다.",
+    "unknown": "알 수 없음",
+    "you": "나",
+    "loadMore": "더 보기",
+    "back": "뒤로",
+    "pickThread": "왼쪽에서 이메일 대화를 선택하세요.",
+    "openContact": "연락처 열기",
+    "noEmails": "이 연락처와 주고받은 이메일이 아직 없습니다.",
+    "failed": "전송 실패",
+    "attachmentsHint": "첨부 파일은 CRM에 저장되지 않습니다. 메일함에서 이메일을 열어 확인하세요.",
+    "replyPlaceholder": "답장 작성…",
+    "fromHint": "보내는 주소: {from}",
+    "viewOnly": "이 이메일을 읽을 수는 있지만 보낼 수는 없습니다.",
+    "compose": {
+      "title": "새 이메일",
+      "to": "받는 사람: {to}",
+      "subject": "제목",
+      "message": "메시지",
+      "placeholdersHint": "{{contact.first_name}}, {{contact.name}}, {{contact.company}}를 사용할 수 있습니다. 서명은 끝에 추가됩니다.",
+      "cancel": "취소",
+      "send": "보내기",
+      "sent": "{to}에게 이메일을 보냈습니다"
+    }
+  },
+  "EmailSettings": {
+    "title": "이메일",
+    "description": "SendGrid 계정으로 연락처와 리드에게 이메일을 보내고 CRM에서 답장을 확인합니다.",
+    "sendgridTitle": "SendGrid",
+    "connected": "연결됨",
+    "sendgridDesc": "\"Mail Send\" 권한이 있는 SendGrid API 키를 붙여 넣으세요. 보내는 주소는 SendGrid에서 인증되어 있어야 합니다.",
+    "apiKey": "API 키",
+    "apiKeySaved": "저장됨 ({hint}). 바꾸려면 새 키를 붙여 넣으세요.",
+    "apiKeyHint": "SendGrid의 Settings → API Keys에서 만드세요.",
+    "openSendgrid": "SendGrid 열기",
+    "fromEmail": "보내는 주소",
+    "fromEmailHint": "인증된 발신자 또는 인증된 도메인의 주소.",
+    "fromName": "보내는 사람 이름",
+    "signature": "서명",
+    "save": "저장",
+    "sendTest": "테스트 이메일 보내기",
+    "remove": "연결 해제",
+    "adminOnly": "관리자만 이메일 설정을 변경할 수 있습니다.",
+    "receiveTitle": "답장 받기",
+    "receiveDesc": "이 설정이 없으면 답장은 평소처럼 \"보내는 주소\" 메일함으로 갑니다. 설정하면 이메일 페이지, 연락처, 리드에도 표시됩니다.",
+    "receiveStep1": "도메인 DNS에서 하위 도메인(예: parse.yourcompany.com)의 MX 레코드를 mx.sendgrid.net으로 추가하세요.",
+    "receiveStep2": "SendGrid에서 Settings → Inbound Parse를 열고 그 하위 도메인을 추가한 뒤 이 URL을 붙여 넣으세요:",
+    "receiveStep3": "아래에 그 하위 도메인의 주소를 회신 주소로 입력하고 저장한 뒤 테스트 이메일로 확인하세요.",
+    "copy": "복사",
+    "copied": "복사됨",
+    "replyTo": "회신 주소",
+    "replyToHint": "이메일에 대한 답장이 이 주소로 가고, SendGrid가 CRM으로 전달합니다.",
+    "lastInbound": "마지막 답장 수신: {when}",
+    "noInboundYet": "아직 받은 답장이 없습니다.",
+    "saved": "이메일 설정을 저장했습니다",
+    "testSent": "{to}에게 테스트 이메일을 보냈습니다",
+    "removeConfirm": "SendGrid 연결을 해제할까요? 보낸 이메일은 CRM에 남지만 다시 설정할 때까지 새 이메일을 보낼 수 없습니다.",
+    "removed": "SendGrid 연결을 해제했습니다"
   }
 }

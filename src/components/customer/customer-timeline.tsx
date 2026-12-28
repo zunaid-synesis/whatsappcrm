@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Briefcase, CalendarDays, Flag, Loader2, MessageCircle, Phone, PhoneMissed, Pin, StickyNote, Target } from 'lucide-react';
+import { Briefcase, CalendarDays, Flag, Loader2, Mail, MessageCircle, Phone, PhoneMissed, Pin, StickyNote, Target } from 'lucide-react';
 import { format, formatDistanceToNow } from 'date-fns';
 import { useLocale, useTranslations } from 'next-intl';
 
@@ -22,6 +22,7 @@ const ICON = {
   lead: Target,
   meeting: CalendarDays,
   deal: Briefcase,
+  email: Mail,
 } as const;
 
 /** Messages, calls, notes, lead changes, meetings and deals in one list. */
@@ -81,6 +82,8 @@ export function CustomerTimeline({ contactId, onOpenConversation, limit, classNa
         return t(m.upcoming ? 'meetingUpcoming' : 'meeting', { title: it.title, status: t(`meetingStatus_${String(m.status)}`) });
       case 'deal':
         return t('deal', { title: it.title, value: `${Number(m.value ?? 0).toLocaleString()} ${m.currency ?? ''}`.trim() });
+      case 'email':
+        return t(m.incoming ? 'emailIn' : m.failed ? 'emailFailed' : 'emailOut', { subject: it.title || t('noSubject') });
     }
   };
 
@@ -99,10 +102,10 @@ export function CustomerTimeline({ contactId, onOpenConversation, limit, classNa
               <p className="font-medium text-foreground">
                 {head}
                 {it.kind === 'note' && it.meta?.pinned ? <Pin className="ml-1 inline size-3 text-amber-600" /> : null}
-                {it.kind === 'stage' && it.meta?.automation ? <span className="ml-1 font-normal text-muted-foreground">({t('byAutomation')})</span> : null}
+                {(it.kind === 'stage' || it.kind === 'email') && it.meta?.automation ? <span className="ml-1 font-normal text-muted-foreground">({t('byAutomation')})</span> : null}
               </p>
               {it.body && (
-                <p className={cn('mt-0.5 whitespace-pre-wrap text-muted-foreground', it.kind === 'messages' && 'line-clamp-2')}>
+                <p className={cn('mt-0.5 whitespace-pre-wrap text-muted-foreground', (it.kind === 'messages' || it.kind === 'email') && 'line-clamp-2')}>
                   {it.kind === 'messages' ? `${it.meta?.from_customer ? t('them') : t('us')}: ${it.body}` : it.body}
                 </p>
               )}
@@ -121,6 +124,14 @@ export function CustomerTimeline({ contactId, onOpenConversation, limit, classNa
                         {t('openChat')}
                       </Link>
                     )}
+                  </>
+                )}
+                {it.kind === 'email' && (
+                  <>
+                    {' · '}
+                    <Link href={`/email?c=${contactId}`} className="text-primary hover:underline">
+                      {t('openEmail')}
+                    </Link>
                   </>
                 )}
                 {(it.kind === 'stage' || it.kind === 'lead') && it.link?.lead_id && (

@@ -44,7 +44,7 @@ export async function loadTimeline(db: SupabaseClient, accountId: string, contac
   const { data: leads } = await db.from('leads').select('id, name, source, source_detail, created_at').eq('account_id', accountId).eq('contact_id', contactId)
   const leadIds = (leads ?? []).map((l) => l.id as string)
 
-  const [msgs, calls, notes, events, meetings, deals, stages] = await Promise.all([
+  const [msgs, calls, notes, events, meetings, deals, stages, emails] = await Promise.all([
     convIds.length
       ? db.from('messages').select('id, conversation_id, sender_type, content_type, content_text, created_at').in('conversation_id', convIds).order('created_at', { ascending: false }).limit(600)
       : Promise.resolve({ data: [] }),
@@ -56,6 +56,7 @@ export async function loadTimeline(db: SupabaseClient, accountId: string, contac
     db.from('meetings').select('id, title, starts_at, status, host_user_id').eq('account_id', accountId).eq('contact_id', contactId).order('starts_at', { ascending: false }).limit(50),
     db.from('deals').select('id, title, value, currency, status, created_at, stage:pipeline_stages(name)').eq('contact_id', contactId).order('created_at', { ascending: false }).limit(30),
     db.from('lead_stages').select('id, name').eq('account_id', accountId),
+    db.from('emails').select('id, direction, subject, body_text, status, user_id, automated, created_at').eq('account_id', accountId).eq('contact_id', contactId).order('created_at', { ascending: false }).limit(100),
   ])
   const stageName = new Map(((stages.data ?? []) as { id: string; name: string }[]).map((s) => [s.id, s.name]))
 
@@ -78,6 +79,19 @@ export async function loadTimeline(db: SupabaseClient, accountId: string, contac
   }
   for (const d of (deals.data ?? []) as unknown as { id: string; title: string; value: number; currency: string | null; status: string | null; created_at: string; stage: { name: string } | null }[]) {
     items.push({ id: `d:${d.id}`, kind: 'deal', at: d.created_at, title: d.title, body: null, user_id: null, link: null, meta: { value: d.value, currency: d.currency ?? '', status: d.status, stage: d.stage?.name ?? null } })
+  }
+  for (const e of (emails.data ?? []) as { id: string; direction: string; subject: string; body_text: string; status: string; user_id: string | null; automated: boolean; created_at: string }[]) {
+    const body = (e.body_text ?? '').replace(/\s+/g, ' ').trim()
+    items.push({
+      id: `em:${e.id}`,
+      kind: 'email',
+      at: e.created_at,
+      title: e.subject,
+      body: body.length > 140 ? `${body.slice(0, 139)}…` : body || null,
+      user_id: e.user_id,
+      link: null,
+      meta: { incoming: e.direction === 'in', failed: e.status === 'failed', automation: e.automated },
+    })
   }
   return sortTimeline(items)
 }

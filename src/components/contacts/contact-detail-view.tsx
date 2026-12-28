@@ -43,6 +43,7 @@ import { planCustomValueWrites } from '@/lib/contacts/custom-value-writes';
 import { contactHandle } from '@/lib/whatsapp/wa-identity';
 import { parseInternationalPhone } from '@/lib/whatsapp/phone-utils';
 import { CallButton } from '@/components/calling/call-button';
+import { EmailButton } from '@/components/email/email-button';
 import { ContactMeetings } from '@/components/calendar/contact-meetings';
 import { CustomerNotes } from '@/components/customer/customer-notes';
 import { CustomerTimeline } from '@/components/customer/customer-timeline';
@@ -353,6 +354,7 @@ export function ContactDetailView({
                       )}
                     </button>
                     <CallButton contactId={contact.id} phone={contact.phone} variant="label" className="h-7" />
+                    <EmailButton contactId={contact.id} email={contact.email} name={contact.name} />
                     {contact.email && (
                       <span className="flex items-center gap-1">
                         <Mail className="size-3" />

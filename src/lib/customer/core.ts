@@ -33,7 +33,7 @@ export function sortNotes<T extends Pick<CustomerNote, 'pinned' | 'created_at'>>
 
 // ---------------------------------------------------------------- timeline
 
-export type TimelineKind = 'messages' | 'call' | 'note' | 'stage' | 'lead' | 'meeting' | 'deal'
+export type TimelineKind = 'messages' | 'call' | 'note' | 'stage' | 'lead' | 'meeting' | 'deal' | 'email'
 
 export interface TimelineItem {
   id: string
