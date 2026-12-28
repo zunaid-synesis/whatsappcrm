@@ -5,6 +5,13 @@ import {
   phonesMatch,
   phoneVariants,
 } from "@/lib/whatsapp/phone-utils";
+import {
+  phoneLookupKeys,
+  readPhone,
+  samePhone,
+  type CountryCode,
+} from "@/lib/phone/normalize";
+import { accountCountry } from "@/lib/phone/account-country";
 
 /**
  * Contact de-duplication helpers, shared by the WhatsApp webhook, the
@@ -38,28 +45,37 @@ export async function findExistingContact(
   db: SupabaseClient,
   accountId: string,
   phone: string,
+  country?: CountryCode | null,
 ): Promise<ExistingContact | null> {
   const normalized = normalizePhone(phone);
   if (!normalized) return null;
+
+  // Every saved spelling of this number: the trunk-zero variants plus,
+  // with the workspace's country, local and international forms
+  // ("01712345678" and "8801712345678" are one number).
+  const c = country === undefined ? await accountCountry(db, accountId) : country;
+  const keys = Array.from(new Set([...phoneVariants(normalized), ...phoneLookupKeys(phone, c)]));
 
   const { data, error } = await db
     .from("contacts")
     .select("*")
     .eq("account_id", accountId)
-    .in("phone_normalized", phoneVariants(normalized));
+    .in("phone_normalized", keys);
 
   if (error || !data) return null;
 
-  return pickBestPhoneMatch(data as ExistingContact[], phone);
+  return pickBestPhoneMatch(data as ExistingContact[], phone, c);
 }
 
 export function pickBestPhoneMatch<T extends { phone: string }>(
   candidates: T[],
   phone: string,
+  country: CountryCode | null = null,
 ): T | null {
   const key = normalizeKey(phone);
   return (
     candidates.find((c) => normalizeKey(c.phone) === key) ??
+    candidates.find((c) => samePhone(c.phone, phone, country)) ??
     candidates.find((c) => phonesMatch(c.phone, phone)) ??
     null
   );
@@ -100,14 +116,19 @@ export function isUniqueViolation(error: unknown): boolean {
  */
 export function dedupeByPhone<T extends { phone: string }>(
   rows: T[],
+  country?: CountryCode | null,
 ): { unique: T[]; duplicates: number; invalid: number } {
   const seen = new Set<string>();
   const unique: T[] = [];
   let duplicates = 0;
   let invalid = 0;
 
-  for (const row of rows) {
-    const key = parseInternationalPhone(row.phone);
+  for (let row of rows) {
+    // With a default country, local numbers ("01712345678") are read in
+    // that country and stored in full international form.
+    const reading = country !== undefined ? readPhone(row.phone, country) : null;
+    const key = reading ? (reading.e164 ? reading.e164.slice(1) : null) : parseInternationalPhone(row.phone);
+    if (reading?.e164 && reading.e164 !== row.phone) row = { ...row, phone: reading.e164 };
     if (!key) {
       invalid++;
       continue;

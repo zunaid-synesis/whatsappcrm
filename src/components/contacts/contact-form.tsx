@@ -13,6 +13,8 @@ import {
   type ExistingContact,
 } from '@/lib/contacts/dedupe';
 import { parseInternationalPhone } from '@/lib/whatsapp/phone-utils';
+import { readPhone } from '@/lib/phone/normalize';
+import { useDefaultCountry } from '@/hooks/use-default-country';
 import {
   Dialog,
   DialogContent,
@@ -49,6 +51,7 @@ export function ContactForm({
 }: ContactFormProps) {
   const t = useTranslations('Contacts.form');
   const supabase = createClient();
+  const country = useDefaultCountry();
   const { accountId } = useAuth();
   const isEdit = !!contact;
 
@@ -94,7 +97,7 @@ export function ContactForm({
     }
     setCheckingDup(true);
     try {
-      const existing = await findExistingContact(supabase, accountId, value);
+      const existing = await findExistingContact(supabase, accountId, value, country);
       setDupMatch(
         existing
           ? { contact: existing, exact: isExactMatch(existing, value) }
@@ -138,7 +141,11 @@ export function ContactForm({
     // webhook store Meta's digits-only form, and editing their name must
     // not be blocked by a phone the user never touched.
     const phoneChanged = !isEdit || phone.trim() !== (contact?.phone ?? '');
-    if (phoneChanged && !parseInternationalPhone(phone)) {
+    // A local number in the workspace's country ("01712345678") is read
+    // as that country's and saved in full international form.
+    const reading = readPhone(phone, country);
+    const phoneToSave = phoneChanged && reading.e164 ? reading.e164 : phone.trim();
+    if (phoneChanged && !reading.e164 && !parseInternationalPhone(phone)) {
       toast.error(t('phoneNeedsCountryCode'));
       return;
     }
@@ -167,8 +174,8 @@ export function ContactForm({
           .from('contacts')
           .update({
             name: name.trim() || null,
-            phone: phone.trim(),
-            email: email.trim() || null,
+            phone: phoneToSave,
+            email: email.trim().toLowerCase() || null,
             company: company.trim() || null,
             updated_at: new Date().toISOString(),
           })
@@ -181,8 +188,8 @@ export function ContactForm({
             user_id: user.id,
             account_id: accountId,
             name: name.trim() || null,
-            phone: phone.trim(),
-            email: email.trim() || null,
+            phone: phoneToSave,
+            email: email.trim().toLowerCase() || null,
             company: company.trim() || null,
           })
           .select('id')

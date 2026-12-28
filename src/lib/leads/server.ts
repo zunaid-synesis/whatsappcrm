@@ -1,5 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { findOrCreateBookingContact } from '@/lib/calendar/server'
+import { accountCountry } from '@/lib/phone/account-country'
+import { emailKey, samePhone, storablePhone } from '@/lib/phone/normalize'
 import { fireLeadTrigger } from './automations'
 import {
   DEFAULT_STAGES,
@@ -166,11 +168,20 @@ export async function createLead(db: SupabaseClient, a: CreateLeadArgs): Promise
       .maybeSingle()
     if (same) return { status: 'exists', lead: null }
   }
+  // One way to read numbers everywhere: "01712…" is saved as "+8801712…"
+  // in a Bangladesh workspace; numbers that don't fit stay as typed.
+  const country = await accountCountry(db, a.accountId)
+  a = { ...a, input: { ...a.input, phone: storablePhone(a.input.phone, country), email: emailKey(a.input.email) } }
   const contactId = a.contactId ?? (await linkContact(db, a.accountId, a.actingUserId, a.input))
 
   const mode = a.onDuplicate ?? 'merge'
   if (mode !== 'new') {
-    const dup = await findDuplicateLead(db, a.accountId, contactId, a.input.email)
+    let dup = await findDuplicateLead(db, a.accountId, contactId, a.input.email)
+    // Matched only by email while the phone numbers differ: not proof of
+    // one person. Save a new lead; the duplicate check suggests the pair.
+    if (dup && !(contactId && dup.contact_id === contactId) && dup.phone && a.input.phone && !samePhone(dup.phone, a.input.phone, country)) {
+      dup = null
+    }
     if (dup) {
       if (mode === 'skip') return { status: 'skipped', lead: dup }
       const patch: Record<string, unknown> = { ...fillBlanks(dup, a.input), last_activity_at: new Date().toISOString(), updated_at: new Date().toISOString() }

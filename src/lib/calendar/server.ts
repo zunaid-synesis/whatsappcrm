@@ -4,6 +4,8 @@ import { verifyBookingLink } from './link-token'
 import { ensureFreshBusy, loadExternalBusy } from './sync'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { findExistingContact, isUniqueViolation } from '@/lib/contacts/dedupe'
+import { accountCountry } from '@/lib/phone/account-country'
+import { emailKey, samePhone, storablePhone } from '@/lib/phone/normalize'
 import { normalizePhone } from '@/lib/whatsapp/phone-utils'
 import { EMPTY_BRANDING, resolveBranding, type BrandingSettings, type ResolvedBranding } from '@/lib/branding/branding'
 import type { DateOverride, WeeklyHours } from './availability'
@@ -150,8 +152,12 @@ export async function findOrCreateBookingContact(
   guest: { name: string; phone: string; email: string | null; company: string | null },
 ): Promise<string | null> {
   try {
+    const country = await accountCountry(db, accountId)
+    // Saved in full international form when the number clearly fits the
+    // workspace's country ("01712…" → "+8801712…"); otherwise as typed.
+    guest = { ...guest, phone: storablePhone(guest.phone, country) ?? '', email: emailKey(guest.email) }
     if (normalizePhone(guest.phone)) {
-      const byPhone = await findExistingContact(db, accountId, guest.phone)
+      const byPhone = await findExistingContact(db, accountId, guest.phone, country)
       if (byPhone) {
         await fillBlanks(db, byPhone as Record<string, unknown> & { id: string }, guest)
         return byPhone.id
@@ -160,12 +166,16 @@ export async function findOrCreateBookingContact(
     if (guest.email) {
       const { data: byEmail } = await db
         .from('contacts')
-        .select('id, name, email, company')
+        .select('id, name, email, company, phone')
         .eq('account_id', accountId)
         .ilike('email', guest.email)
         .limit(1)
         .maybeSingle()
-      if (byEmail) return byEmail.id as string
+      // Same email but a different phone is not proof of one person: make a
+      // new contact; the duplicate check will suggest the pair instead.
+      const otherPhone = byEmail && normalizePhone((byEmail.phone as string | null) ?? '') && normalizePhone(guest.phone)
+        && !samePhone(byEmail.phone as string, guest.phone, country)
+      if (byEmail && !otherPhone) return byEmail.id as string
     }
     const { data, error } = await db
       .from('contacts')
@@ -181,7 +191,7 @@ export async function findOrCreateBookingContact(
       .single()
     if (error) {
       if (isUniqueViolation(error)) {
-        const again = await findExistingContact(db, accountId, guest.phone)
+        const again = await findExistingContact(db, accountId, guest.phone, country)
         return again?.id ?? null
       }
       console.error('[booking] contact insert failed:', error.message)

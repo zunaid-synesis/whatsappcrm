@@ -1,5 +1,7 @@
 'use client';
 
+import { loadDefaultCountry } from '@/hooks/use-default-country';
+import { phoneLookupKeys } from '@/lib/phone/normalize';
 import { useMemo, useRef, useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import { useAuth } from '@/hooks/use-auth';
@@ -234,7 +236,7 @@ export function ImportModal({
         unique,
         duplicates: inFileDupes,
         invalid: invalidPhone,
-      } = dedupeByPhone(parsedRows);
+      } = dedupeByPhone(parsedRows, await loadDefaultCountry());
       skipped += inFileDupes;
 
       // 2) Skip numbers already in this account. One read of the
@@ -251,8 +253,9 @@ export function ImportModal({
           .filter((p): p is string => !!p)
       );
 
+      const country = await loadDefaultCountry();
       const toInsert = unique.filter((row) => {
-        if (existing.has(normalizeKey(row.phone))) {
+        if (existing.has(normalizeKey(row.phone)) || phoneLookupKeys(row.phone, country).some((k) => existing.has(k))) {
           skipped++;
           return false;
         }

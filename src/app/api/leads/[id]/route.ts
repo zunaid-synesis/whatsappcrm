@@ -1,3 +1,5 @@
+import { accountCountry } from '@/lib/phone/account-country'
+import { storablePhone } from '@/lib/phone/normalize'
 import { NextResponse, after } from 'next/server'
 import { getCurrentAccount, requireRole, toErrorResponse } from '@/lib/auth/account'
 import { supabaseAdmin } from '@/lib/ai/admin-client'
@@ -91,7 +93,7 @@ export async function PATCH(request: Request, { params }: Params) {
       if (k in body) details[k] = typeof body[k] === 'string' && (body[k] as string).trim() ? (body[k] as string).trim().slice(0, 200) : null
     }
     if ('phone' in body) {
-      const ph = body.phone === '' || body.phone === null ? null : cleanPhone(body.phone)
+      const ph = body.phone === '' || body.phone === null ? null : storablePhone(cleanPhone(body.phone), await accountCountry(db, accountId))
       if (body.phone && !ph) return NextResponse.json({ error: 'That phone number looks wrong.' }, { status: 400 })
       details.phone = ph
     }
