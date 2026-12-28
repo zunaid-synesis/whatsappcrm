@@ -49,7 +49,9 @@
     "leads": "Leads",
     "leadsWaiting": "{count, plural, one {# lead esperando} other {# leads esperando}}",
     "email": "Correo",
-    "emailsUnread": "{count, plural, one {# correo sin leer} other {# correos sin leer}}"
+    "emailsUnread": "{count, plural, one {# correo sin leer} other {# correos sin leer}}",
+    "duplicates": "Duplicados",
+    "duplicatesOpen": "{count, plural, one {# posible duplicado} other {# posibles duplicados}}"
   },
   "Header": {
     "dashboard": "Panel",
@@ -68,7 +70,8 @@
     "menuProfile": "Perfil",
     "menuSettings": "Configuración",
     "menuSignOut": "Cerrar sesión",
-    "leads": "Leads"
+    "leads": "Leads",
+    "duplicates": "Duplicados"
   },
   "ModeToggle": {
     "switchMode": "Cambiar al modo {mode}"
@@ -3746,7 +3749,8 @@
       "qualified": "Calificado",
       "notInterested": "No interesado"
     },
-    "importButton": "Importar"
+    "importButton": "Importar",
+    "evMerged": "Fusionado con {name}"
   },
   "LeadStages": {
     "title": "Etapas de leads",
@@ -4089,5 +4093,110 @@
     "testSent": "Correo de prueba enviado a {to}",
     "removeConfirm": "¿Desconectar SendGrid? Los correos enviados se quedan en el CRM, pero nadie podrá enviar nuevos hasta volver a configurarlo.",
     "removed": "SendGrid desconectado"
+  },
+  "Duplicates": {
+    "title": "Duplicados",
+    "subtitle": "Registros que pueden ser la misma persona. No se fusiona nada hasta que elijas.",
+    "scan": "Buscar duplicados",
+    "scanning": "Revisando {kind}: {checked} de {total}",
+    "scanDone": "{count, plural, =0 {Búsqueda terminada. Sin duplicados nuevos.} one {Búsqueda terminada. # sugerencia nueva.} other {Búsqueda terminada. # sugerencias nuevas.}}",
+    "tab": {
+      "all": "Todos",
+      "contact": "Contactos",
+      "lead": "Leads"
+    },
+    "kind": {
+      "contact": "Contactos",
+      "lead": "Leads"
+    },
+    "strength": {
+      "strong": "Coincidencia fuerte",
+      "possible": "Posible coincidencia"
+    },
+    "showLater": "Mostrar los pospuestos",
+    "empty": "No hay duplicados por revisar.",
+    "laterBadge": "Después",
+    "notFound": "Esa sugerencia ya no existe (quizá ya se fusionó).",
+    "reason": {
+      "phone": "Mismo número de teléfono",
+      "shared_phone": "Mismo número, pero lo usan varios registros (¿una línea de oficina?)",
+      "email": "Mismo correo, teléfonos distintos",
+      "role_email": "Mismo buzón compartido ({value})",
+      "chat_phone": "Un número escrito en un chat ({value}) pertenece al otro registro",
+      "chat_email": "Un correo escrito en un chat ({value}) pertenece al otro registro",
+      "lead_link_contact": "El teléfono de un lead está en uno y su correo en el otro",
+      "lead_link_lead": "Ambos leads pertenecen ahora a la misma persona"
+    },
+    "titleContact": "Posibles contactos duplicados",
+    "titleLead": "Posibles leads duplicados",
+    "aiThinking": "La IA está comparando los dos registros…",
+    "block": {
+      "twoWhatsapp": "Estos registros tienen dos números de WhatsApp distintos, así que no se pueden fusionar. Si es una persona con dos números, conserva ambos.",
+      "twoMessenger": "Estos registros tienen dos cuentas de Messenger distintas, así que no se pueden fusionar.",
+      "leadContactsDiffer": "Estos leads pertenecen a dos contactos distintos. Fusiona primero los contactos; luego podrás fusionar sus leads."
+    },
+    "keepThis": "Conservar este registro",
+    "aiSuggests": "Sugerido por IA",
+    "field": {
+      "name": "Nombre",
+      "phone": "Teléfono",
+      "email": "Correo",
+      "company": "Empresa",
+      "source": "Origen",
+      "stage": "Etapa",
+      "owner": "Responsable",
+      "deal": "Negocio",
+      "channels": "Chats",
+      "leads": "Leads",
+      "lastActivity": "Última actividad",
+      "created": "Creado"
+    },
+    "unowned": "Sin asignar",
+    "channel": {
+      "whatsapp": "WhatsApp",
+      "messenger": "Messenger"
+    },
+    "chooseHint": "Las filas resaltadas difieren: elige qué valor conservar.",
+    "phoneLocked": "El teléfono sigue siendo el número del chat de WhatsApp.",
+    "cannotDecide": "Solo puedes decidir sobre registros que puedes editar.",
+    "confirmKeep": "Conservar \"{keep}\" y eliminar \"{remove}\".",
+    "confirmMovesContact": "Chats, mensajes, notas, leads, negocios, llamadas, correos, reuniones y etiquetas pasan al contacto conservado. No se envían mensajes ni se ejecutan automatizaciones.",
+    "confirmMovesLead": "Notas, llamadas, correos e historial pasan al lead conservado. No se envían mensajes ni se ejecutan automatizaciones.",
+    "confirmDeals": "Ambos negocios siguen en sus embudos; solo el elegido queda vinculado al lead.",
+    "noUndo": "Una fusión no se puede deshacer. Se guarda una copia completa del registro eliminado en el registro de fusiones.",
+    "later": "Después",
+    "notDuplicate": "No es duplicado",
+    "merge": "Fusionar…",
+    "back": "Atrás",
+    "confirmMerge": "Fusionar ahora",
+    "toastLater": "Oculto durante una semana.",
+    "toastNotDuplicate": "Marcado como no duplicado. Solo vuelve si cambia un teléfono o correo.",
+    "toastMerged": "Fusionado.",
+    "toastLeadPairs": "{count, plural, one {Esta persona tiene ahora dos leads: revísalos en Duplicados.} other {Esta persona tiene ahora varios leads: revísalos en Duplicados.}}",
+    "errors": {
+      "merge_same": "Es el mismo registro.",
+      "merge_not_found": "Uno de los registros ya no existe: probablemente otra persona acaba de fusionarlo.",
+      "merge_two_whatsapp": "No se pueden fusionar dos números de WhatsApp distintos.",
+      "merge_two_messenger": "No se pueden fusionar dos cuentas de Messenger distintas.",
+      "merge_whatsapp_phone": "El teléfono debe seguir siendo el número del chat de WhatsApp.",
+      "merge_lead_contacts_differ": "Estos leads pertenecen a dos contactos distintos. Fusiona primero los contactos.",
+      "merge_choose_stage": "Elige qué etapa conservar.",
+      "merge_choose_owner": "Elige qué responsable conservar.",
+      "merge_choose_deal": "Elige qué negocio queda vinculado.",
+      "merge_bad_choice": "Elige valores de uno de los dos registros.",
+      "merge_failed": "La fusión falló y no se cambió nada. Inténtalo de nuevo.",
+      "forbidden": "Solo puedes fusionar registros que puedes editar."
+    },
+    "notice": "{count, plural, one {Posible duplicado} other {# posibles duplicados}}",
+    "review": "Revisar",
+    "settings": {
+      "title": "País predeterminado para teléfonos",
+      "desc": "Los números escritos sin código de país (como 01712345678) se leen como de este país y se guardan en formato internacional completo. Los que no encajan se guardan tal cual.",
+      "none": "Sin país predeterminado (solo números con + o 00)",
+      "saved": "Guardado.",
+      "country": {
+        "BD": "Bangladés"
+      }
+    }
   }
 }

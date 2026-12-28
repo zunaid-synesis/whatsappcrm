@@ -1,5 +1,6 @@
 "use client";
 
+import { DuplicateNotice } from "@/components/duplicates/duplicate-notice";
 import { useState, useEffect, useCallback } from "react";
 import { CallButton } from "@/components/calling/call-button";
 import { EmailButton } from "@/components/email/email-button";
@@ -200,6 +201,7 @@ export function ContactSidebar({ contact }: ContactSidebarProps) {
           <ContactMeetings contactId={contact.id} className="mt-4" />
 
           <div className="mt-4 space-y-2">
+            <DuplicateNotice contactId={contact.id} />
             <LeadCard contact={contact} />
             <CustomerBriefing contactId={contact.id} />
           </div>

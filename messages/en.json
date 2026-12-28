@@ -49,7 +49,9 @@
     "leads": "Leads",
     "leadsWaiting": "{count, plural, one {# lead waiting} other {# leads waiting}}",
     "email": "Email",
-    "emailsUnread": "{count, plural, one {# unread email} other {# unread emails}}"
+    "emailsUnread": "{count, plural, one {# unread email} other {# unread emails}}",
+    "duplicates": "Duplicates",
+    "duplicatesOpen": "{count, plural, one {# possible duplicate} other {# possible duplicates}}"
   },
   "Header": {
     "dashboard": "Dashboard",
@@ -68,7 +70,8 @@
     "menuProfile": "Profile",
     "menuSettings": "Settings",
     "menuSignOut": "Sign out",
-    "leads": "Leads"
+    "leads": "Leads",
+    "duplicates": "Duplicates"
   },
   "ModeToggle": {
     "switchMode": "Switch to {mode} mode"
@@ -3746,7 +3749,8 @@
       "qualified": "Qualified",
       "notInterested": "Not interested"
     },
-    "importButton": "Import"
+    "importButton": "Import",
+    "evMerged": "Merged with {name}"
   },
   "LeadStages": {
     "title": "Lead stages",
@@ -4089,5 +4093,110 @@
     "testSent": "Test email sent to {to}",
     "removeConfirm": "Disconnect SendGrid? Sent emails stay in the CRM, but nobody can send new ones until it is set up again.",
     "removed": "SendGrid disconnected"
+  },
+  "Duplicates": {
+    "title": "Duplicates",
+    "subtitle": "Records that may be the same person. Nothing is merged until you choose.",
+    "scan": "Scan for duplicates",
+    "scanning": "Checking {kind}: {checked} of {total}",
+    "scanDone": "{count, plural, =0 {Scan finished. No new duplicates.} one {Scan finished. # new suggestion.} other {Scan finished. # new suggestions.}}",
+    "tab": {
+      "all": "All",
+      "contact": "Contacts",
+      "lead": "Leads"
+    },
+    "kind": {
+      "contact": "Contacts",
+      "lead": "Leads"
+    },
+    "strength": {
+      "strong": "Strong match",
+      "possible": "Possible match"
+    },
+    "showLater": "Show ones set for later",
+    "empty": "No duplicates to review.",
+    "laterBadge": "Later",
+    "notFound": "That suggestion is gone (it may already be merged).",
+    "reason": {
+      "phone": "Same phone number",
+      "shared_phone": "Same phone number, but it is used by several records (an office line?)",
+      "email": "Same email, different phone numbers",
+      "role_email": "Same shared mailbox ({value})",
+      "chat_phone": "A number typed in a chat ({value}) belongs to the other record",
+      "chat_email": "An email typed in a chat ({value}) belongs to the other record",
+      "lead_link_contact": "A lead's phone is on one and its email on the other",
+      "lead_link_lead": "Both leads now belong to the same person"
+    },
+    "titleContact": "Possible duplicate contacts",
+    "titleLead": "Possible duplicate leads",
+    "aiThinking": "AI is comparing the two records…",
+    "block": {
+      "twoWhatsapp": "These records have two different WhatsApp numbers, so they can't be merged. If they are one person with two numbers, keep both records.",
+      "twoMessenger": "These records have two different Messenger accounts, so they can't be merged.",
+      "leadContactsDiffer": "These leads belong to two different contacts. Merge the contacts first; their leads can be merged after."
+    },
+    "keepThis": "Keep this record",
+    "aiSuggests": "AI suggests",
+    "field": {
+      "name": "Name",
+      "phone": "Phone",
+      "email": "Email",
+      "company": "Company",
+      "source": "Source",
+      "stage": "Stage",
+      "owner": "Owner",
+      "deal": "Deal",
+      "channels": "Chats",
+      "leads": "Leads",
+      "lastActivity": "Last activity",
+      "created": "Created"
+    },
+    "unowned": "Unassigned",
+    "channel": {
+      "whatsapp": "WhatsApp",
+      "messenger": "Messenger"
+    },
+    "chooseHint": "Highlighted rows differ: choose which value to keep.",
+    "phoneLocked": "The phone stays the WhatsApp chat's number.",
+    "cannotDecide": "You can only decide on records you are allowed to edit.",
+    "confirmKeep": "Keep \"{keep}\" and remove \"{remove}\".",
+    "confirmMovesContact": "Chats, messages, notes, leads, deals, calls, emails, meetings and tags move to the kept contact. No messages are sent and no automations run.",
+    "confirmMovesLead": "Notes, calls, emails and history move to the kept lead. No messages are sent and no automations run.",
+    "confirmDeals": "Both deals stay in their pipelines; only the chosen one stays linked to the lead.",
+    "noUndo": "A merge can't be undone. A full copy of the removed record is kept in the merge log.",
+    "later": "Later",
+    "notDuplicate": "Not a duplicate",
+    "merge": "Merge…",
+    "back": "Back",
+    "confirmMerge": "Merge now",
+    "toastLater": "Hidden for a week.",
+    "toastNotDuplicate": "Marked as not a duplicate. It comes back only if a phone or email changes.",
+    "toastMerged": "Merged.",
+    "toastLeadPairs": "{count, plural, one {This person now has two leads: review them on the Duplicates page.} other {This person now has several leads: review them on the Duplicates page.}}",
+    "errors": {
+      "merge_same": "That's the same record.",
+      "merge_not_found": "One of the records is gone: it was probably just merged by someone else.",
+      "merge_two_whatsapp": "Two different WhatsApp numbers can't be merged.",
+      "merge_two_messenger": "Two different Messenger accounts can't be merged.",
+      "merge_whatsapp_phone": "The phone must stay the WhatsApp chat's number.",
+      "merge_lead_contacts_differ": "These leads belong to two different contacts. Merge the contacts first.",
+      "merge_choose_stage": "Choose which stage to keep.",
+      "merge_choose_owner": "Choose which owner to keep.",
+      "merge_choose_deal": "Choose which deal stays linked.",
+      "merge_bad_choice": "Pick values from one of the two records.",
+      "merge_failed": "The merge failed and nothing was changed. Please try again.",
+      "forbidden": "You can only merge records you are allowed to edit."
+    },
+    "notice": "{count, plural, one {Possible duplicate} other {# possible duplicates}}",
+    "review": "Review",
+    "settings": {
+      "title": "Default country for phone numbers",
+      "desc": "Numbers typed without a country code (like 01712345678) are read as this country's and saved in full international form. Numbers that don't fit are kept as typed.",
+      "none": "No default country (only numbers with + or 00)",
+      "saved": "Saved.",
+      "country": {
+        "BD": "Bangladesh"
+      }
+    }
   }
 }

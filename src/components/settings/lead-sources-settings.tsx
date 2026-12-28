@@ -1,5 +1,6 @@
 'use client';
 
+import { PhoneCountrySettings } from './phone-country-settings';
 import { useCallback, useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { AlertTriangle, CheckCircle2, Download, ExternalLink, FileSpreadsheet, Loader2, Plus, RefreshCw, Trash2 } from 'lucide-react';
@@ -181,6 +182,8 @@ export function LeadSourcesSettings() {
       />
 
       <LeadAssignmentSettings />
+
+      <PhoneCountrySettings />
 
       {/* Facebook Lead Ads */}
       <Card>

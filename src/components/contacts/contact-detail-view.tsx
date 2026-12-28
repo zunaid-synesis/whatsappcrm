@@ -1,5 +1,6 @@
 'use client';
 
+import { DuplicateNotice } from '@/components/duplicates/duplicate-notice';
 import { requestDuplicateCheck } from '@/lib/duplicates/client';
 import { useState, useEffect, useCallback } from 'react';
 import { createClient } from '@/lib/supabase/client';
@@ -397,6 +398,8 @@ export function ContactDetailView({
                 </Button>
               </div>
             </SheetHeader>
+
+            <DuplicateNotice contactId={contact.id} className="mx-4 mt-3" />
 
             {/* Tabs */}
             <Tabs defaultValue="details" className="flex-1 flex flex-col min-h-0">

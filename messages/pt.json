@@ -49,7 +49,9 @@
     "leads": "Leads",
     "leadsWaiting": "{count, plural, one {# lead esperando} other {# leads esperando}}",
     "email": "E-mail",
-    "emailsUnread": "{count, plural, one {# e-mail não lido} other {# e-mails não lidos}}"
+    "emailsUnread": "{count, plural, one {# e-mail não lido} other {# e-mails não lidos}}",
+    "duplicates": "Duplicados",
+    "duplicatesOpen": "{count, plural, one {# possível duplicado} other {# possíveis duplicados}}"
   },
   "Header": {
     "dashboard": "Painel",
@@ -68,7 +70,8 @@
     "menuProfile": "Perfil",
     "menuSettings": "Configurações",
     "menuSignOut": "Sair",
-    "leads": "Leads"
+    "leads": "Leads",
+    "duplicates": "Duplicados"
   },
   "ModeToggle": {
     "switchMode": "Mudar para o modo {mode}"
@@ -3746,7 +3749,8 @@
       "qualified": "Qualificado",
       "notInterested": "Sem interesse"
     },
-    "importButton": "Importar"
+    "importButton": "Importar",
+    "evMerged": "Mesclado com {name}"
   },
   "LeadStages": {
     "title": "Etapas de leads",
@@ -4089,5 +4093,110 @@
     "testSent": "E-mail de teste enviado para {to}",
     "removeConfirm": "Desconectar o SendGrid? Os e-mails enviados ficam no CRM, mas ninguém poderá enviar novos até configurá-lo de novo.",
     "removed": "SendGrid desconectado"
+  },
+  "Duplicates": {
+    "title": "Duplicados",
+    "subtitle": "Registros que podem ser a mesma pessoa. Nada é mesclado até você escolher.",
+    "scan": "Procurar duplicados",
+    "scanning": "Verificando {kind}: {checked} de {total}",
+    "scanDone": "{count, plural, =0 {Busca concluída. Nenhum duplicado novo.} one {Busca concluída. # sugestão nova.} other {Busca concluída. # sugestões novas.}}",
+    "tab": {
+      "all": "Todos",
+      "contact": "Contatos",
+      "lead": "Leads"
+    },
+    "kind": {
+      "contact": "Contatos",
+      "lead": "Leads"
+    },
+    "strength": {
+      "strong": "Correspondência forte",
+      "possible": "Possível correspondência"
+    },
+    "showLater": "Mostrar os adiados",
+    "empty": "Nenhum duplicado para revisar.",
+    "laterBadge": "Depois",
+    "notFound": "Essa sugestão não existe mais (talvez já tenha sido mesclada).",
+    "reason": {
+      "phone": "Mesmo número de telefone",
+      "shared_phone": "Mesmo número, mas usado por vários registros (uma linha de escritório?)",
+      "email": "Mesmo e-mail, telefones diferentes",
+      "role_email": "Mesma caixa compartilhada ({value})",
+      "chat_phone": "Um número digitado em um chat ({value}) pertence ao outro registro",
+      "chat_email": "Um e-mail digitado em um chat ({value}) pertence ao outro registro",
+      "lead_link_contact": "O telefone de um lead está em um e o e-mail no outro",
+      "lead_link_lead": "Os dois leads agora pertencem à mesma pessoa"
+    },
+    "titleContact": "Possíveis contatos duplicados",
+    "titleLead": "Possíveis leads duplicados",
+    "aiThinking": "A IA está comparando os dois registros…",
+    "block": {
+      "twoWhatsapp": "Estes registros têm dois números de WhatsApp diferentes, então não podem ser mesclados. Se for uma pessoa com dois números, mantenha os dois.",
+      "twoMessenger": "Estes registros têm duas contas do Messenger diferentes, então não podem ser mesclados.",
+      "leadContactsDiffer": "Estes leads pertencem a dois contatos diferentes. Mescle primeiro os contatos; depois os leads podem ser mesclados."
+    },
+    "keepThis": "Manter este registro",
+    "aiSuggests": "Sugerido pela IA",
+    "field": {
+      "name": "Nome",
+      "phone": "Telefone",
+      "email": "E-mail",
+      "company": "Empresa",
+      "source": "Origem",
+      "stage": "Etapa",
+      "owner": "Responsável",
+      "deal": "Negócio",
+      "channels": "Chats",
+      "leads": "Leads",
+      "lastActivity": "Última atividade",
+      "created": "Criado"
+    },
+    "unowned": "Sem responsável",
+    "channel": {
+      "whatsapp": "WhatsApp",
+      "messenger": "Messenger"
+    },
+    "chooseHint": "As linhas destacadas são diferentes: escolha qual valor manter.",
+    "phoneLocked": "O telefone continua sendo o número do chat do WhatsApp.",
+    "cannotDecide": "Você só pode decidir sobre registros que pode editar.",
+    "confirmKeep": "Manter \"{keep}\" e remover \"{remove}\".",
+    "confirmMovesContact": "Chats, mensagens, notas, leads, negócios, chamadas, e-mails, reuniões e tags passam para o contato mantido. Nenhuma mensagem é enviada e nenhuma automação é executada.",
+    "confirmMovesLead": "Notas, chamadas, e-mails e histórico passam para o lead mantido. Nenhuma mensagem é enviada e nenhuma automação é executada.",
+    "confirmDeals": "Os dois negócios continuam em seus funis; só o escolhido fica vinculado ao lead.",
+    "noUndo": "Uma mesclagem não pode ser desfeita. Uma cópia completa do registro removido fica no histórico de mesclagens.",
+    "later": "Depois",
+    "notDuplicate": "Não é duplicado",
+    "merge": "Mesclar…",
+    "back": "Voltar",
+    "confirmMerge": "Mesclar agora",
+    "toastLater": "Oculto por uma semana.",
+    "toastNotDuplicate": "Marcado como não duplicado. Só volta se um telefone ou e-mail mudar.",
+    "toastMerged": "Mesclado.",
+    "toastLeadPairs": "{count, plural, one {Esta pessoa agora tem dois leads: revise-os em Duplicados.} other {Esta pessoa agora tem vários leads: revise-os em Duplicados.}}",
+    "errors": {
+      "merge_same": "É o mesmo registro.",
+      "merge_not_found": "Um dos registros não existe mais: provavelmente outra pessoa acabou de mesclá-lo.",
+      "merge_two_whatsapp": "Dois números de WhatsApp diferentes não podem ser mesclados.",
+      "merge_two_messenger": "Duas contas do Messenger diferentes não podem ser mescladas.",
+      "merge_whatsapp_phone": "O telefone deve continuar sendo o número do chat do WhatsApp.",
+      "merge_lead_contacts_differ": "Estes leads pertencem a dois contatos diferentes. Mescle primeiro os contatos.",
+      "merge_choose_stage": "Escolha qual etapa manter.",
+      "merge_choose_owner": "Escolha qual responsável manter.",
+      "merge_choose_deal": "Escolha qual negócio fica vinculado.",
+      "merge_bad_choice": "Escolha valores de um dos dois registros.",
+      "merge_failed": "A mesclagem falhou e nada foi alterado. Tente novamente.",
+      "forbidden": "Você só pode mesclar registros que pode editar."
+    },
+    "notice": "{count, plural, one {Possível duplicado} other {# possíveis duplicados}}",
+    "review": "Revisar",
+    "settings": {
+      "title": "País padrão para telefones",
+      "desc": "Números digitados sem código do país (como 01712345678) são lidos como deste país e salvos no formato internacional completo. Os que não se encaixam ficam como foram digitados.",
+      "none": "Sem país padrão (só números com + ou 00)",
+      "saved": "Salvo.",
+      "country": {
+        "BD": "Bangladesh"
+      }
+    }
   }
 }

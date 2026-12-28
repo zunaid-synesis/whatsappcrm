@@ -1,5 +1,6 @@
 'use client';
 
+import { DuplicateNotice } from '@/components/duplicates/duplicate-notice';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { formatDistanceToNow } from 'date-fns';
@@ -177,7 +178,7 @@ function Body({ id, stages, members, onChanged, onClose }: { id: string; stages:
       case 'repeat':
         return t('evRepeat', { source: t(`sources.${(e.to_value ?? 'manual') as 'manual'}`) });
       case 'edited':
-        return t('evEdited');
+        return e.body?.startsWith('merged:') ? t('evMerged', { name: e.body.slice(7) }) : t('evEdited');
       default:
         return '';
     }
@@ -200,6 +201,8 @@ function Body({ id, stages, members, onChanged, onClose }: { id: string; stages:
           {lead.source_detail ? ` · ${lead.source_detail}` : ''} · {formatDistanceToNow(new Date(lead.created_at), { addSuffix: true, locale: dateLocale })}
         </p>
       </SheetHeader>
+
+      <DuplicateNotice leadId={lead.id} />
 
       <div className="flex flex-wrap gap-2">
         {d.contact && lead.phone && <CallButton contactId={d.contact.id} phone={d.contact.phone} conversationId={conv?.id ?? null} leadId={lead.id} variant="label" />}
