@@ -30,6 +30,7 @@ import { MeetingDetailSheet } from './meeting-detail-sheet';
 import { NewMeetingDialog } from './new-meeting-dialog';
 import { hostColor, layoutLanes, type CalendarHost, type CalendarMeeting } from './types';
 import { TodayCard } from './today-card';
+import { WaitingRequests } from './waiting-requests';
 
 type View = 'month' | 'week' | 'day' | 'list';
 const HOUR_PX = 48;
@@ -86,6 +87,8 @@ export function CalendarView() {
       busy?: { start: string; end: string; title: string | null }[];
     };
     setMeetings(body.meetings);
+    // Keep an open meeting in step (e.g. a request answered elsewhere).
+    setSelected((s) => (s ? (body.meetings.find((x) => x.id === s.id) ?? s) : s));
     setBusy(body.busy ?? []);
     setHosts(body.hosts);
     setLoading(false);
@@ -112,7 +115,7 @@ export function CalendarView() {
   }, [view]);
 
   const visible = useMemo(
-    () => meetings.filter((m) => showCancelled || m.status !== 'cancelled'),
+    () => meetings.filter((m) => showCancelled || (m.status !== 'cancelled' && m.status !== 'declined')),
     [meetings, showCancelled],
   );
   const hostName = useCallback((id: string) => hosts.find((h) => h.id === id)?.name ?? '', [hosts]);
@@ -146,6 +149,7 @@ export function CalendarView() {
       className={cn(
         'w-full truncate rounded px-1.5 py-0.5 text-left text-xs font-medium',
         m.status === 'cancelled' && 'line-through opacity-60',
+        m.status === 'requested' && 'border border-dashed border-current',
       )}
       style={{ backgroundColor: `${hostColor(m.host_user_id)}1f`, color: hostColor(m.host_user_id) }}
       title={m.title}
@@ -218,6 +222,8 @@ export function CalendarView() {
           </>
         )}
       </div>
+
+      <WaitingRequests onOpen={setSelected} hostName={hostName} canAnswer={canEdit} />
 
       <TodayCard
         onOpen={(id) => {

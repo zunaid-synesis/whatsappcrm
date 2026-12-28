@@ -3440,7 +3440,10 @@
       "aiOff": "Turn on the AI assistant (Settings → AI) to get a short note on each meeting.",
       "aiFailed": "The AI summary couldn't be made right now. Try Refresh in a moment.",
       "openChat": "Open chat"
-    }
+    },
+    "status_requested": "Request",
+    "status_declined": "Declined",
+    "requestHint": "Waiting for your answer. The time is held until you accept or decline it, or it passes."
   },
   "BookingSettings": {
     "title": "Booking page",
@@ -3504,7 +3507,9 @@
     "waTemplate": "WhatsApp template (outside 24 hours)",
     "waTemplateDesc": "WhatsApp only allows free text within 24 hours of the customer's last message. After that, this approved template is sent instead.",
     "waTemplateNone": "None: skip and show a note in the chat",
-    "waTemplateHint": "Its placeholders are filled in order: 1 name, 2 meeting, 3 date and time, 4 join link, 5 change/cancel link."
+    "waTemplateHint": "Its placeholders are filled in order: 1 name, 2 meeting, 3 date and time, 4 join link, 5 change/cancel link.",
+    "requireApproval": "Approve bookings first",
+    "requireApprovalDesc": "New bookings arrive as requests. They hold the time, and the customer gets the join link only after you accept."
   },
   "BookingLink": {
     "button": "Send booking link",
@@ -3523,7 +3528,14 @@
     "notSent_confirmation": "Confirmation not sent: {reason}",
     "notSent_reminder": "Reminder not sent: {reason}",
     "notSent_rescheduled": "New time not sent: {reason}",
-    "notSent_cancelled": "Cancellation not sent: {reason}"
+    "notSent_cancelled": "Cancellation not sent: {reason}",
+    "request": "Request ·",
+    "sent_requested": "Request received message sent on {channel}",
+    "sent_accepted": "Confirmation sent on {channel}",
+    "sent_declined": "Decline sent on {channel}",
+    "notSent_requested": "Customer not notified of the request: {reason}",
+    "notSent_accepted": "Customer not notified of the confirmation: {reason}",
+    "notSent_declined": "Customer not notified of the decline: {reason}"
   },
   "CalendarSync": {
     "title": "Calendar sync",
@@ -3941,5 +3953,20 @@
       "disclaimer": "Written by AI from your notes, calls and messages. Check before relying on it."
     },
     "notesTitle": "Notes"
+  },
+  "Requests": {
+    "accept": "Accept",
+    "decline": "Decline",
+    "back": "Back",
+    "accepted": "Request accepted",
+    "declined": "Request declined",
+    "failed": "Could not save. Please try again.",
+    "notNotified": "The customer was not notified: {reason}",
+    "noReason": "no message could be sent",
+    "linkPlaceholder": "Meeting link (https://…)",
+    "linkHint": "Leave empty to use your booking page's fixed link or the Meet / Teams link your connected calendar creates.",
+    "reasonPlaceholder": "Reason (only for your team)",
+    "declineHint": "The customer gets a link to pick another time.",
+    "waitingTitle": "{count, plural, one {# demo request waiting} other {# demo requests waiting}}"
   }
 }

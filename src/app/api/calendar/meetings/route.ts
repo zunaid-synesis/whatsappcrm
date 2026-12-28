@@ -1,6 +1,7 @@
 import { after, NextResponse } from 'next/server'
 import { afterMeetingChange } from '@/lib/calendar/notify'
 import { getCurrentAccount, requireRole, toErrorResponse } from '@/lib/auth/account'
+import { hasMinRole } from '@/lib/auth/roles'
 import { supabaseAdmin } from '@/lib/ai/admin-client'
 import { checkRateLimit, rateLimitResponse } from '@/lib/rate-limit'
 import { cleanMeetingUrl } from '@/lib/calendar/availability'
@@ -11,16 +12,21 @@ const MAX_RANGE_MS = 100 * 24 * 60 * 60 * 1000
 const UUID = /^[0-9a-f-]{36}$/i
 
 // Meetings in the caller's workspace: ?from&to (ISO) and ?scope=mine|team,
-// or ?contact_id= for one contact's meetings.
+// or ?contact_id= for one contact's meetings, or ?requested=1 for demo
+// requests still waiting for an answer (admins see everyone's).
 export async function GET(request: Request) {
   try {
-    const { userId, accountId } = await getCurrentAccount()
+    const { userId, accountId, role } = await getCurrentAccount()
     const url = new URL(request.url)
     const db = supabaseAdmin()
     let q = db.from('meetings').select(MEETING_COLUMNS).eq('account_id', accountId).order('starts_at')
 
     const contactId = url.searchParams.get('contact_id')
-    if (contactId) {
+    const requested = url.searchParams.get('requested') === '1'
+    if (requested) {
+      q = q.eq('status', 'requested').gt('ends_at', new Date().toISOString()).limit(100)
+      if (!hasMinRole(role, 'admin')) q = q.eq('host_user_id', userId)
+    } else if (contactId) {
       if (!UUID.test(contactId)) return NextResponse.json({ error: 'Invalid contact' }, { status: 400 })
       q = q.eq('contact_id', contactId).limit(50)
     } else {
@@ -42,7 +48,7 @@ export async function GET(request: Request) {
     if (error) throw error
     // For one contact (chat panels): what was sent about each meeting.
     let notices: Record<string, { kind: string; status: string; channel: string | null; detail: string | null; created_at: string }[]> | undefined
-    if (contactId && meetings?.length) {
+    if ((contactId || requested) && meetings?.length) {
       const { data: rows } = await db
         .from('meeting_notices')
         .select('meeting_id, kind, status, channel, detail, created_at')
@@ -58,7 +64,7 @@ export async function GET(request: Request) {
     // My own linked-calendar busy times (Google, Outlook, iCal), shown as
     // grey blocks; never other people's.
     let busy: { start: string; end: string; title: string | null }[] | undefined
-    if (!contactId && url.searchParams.get('scope') !== 'team') {
+    if (!contactId && !requested && url.searchParams.get('scope') !== 'team') {
       const from = Date.parse(url.searchParams.get('from') ?? '')
       const to = Date.parse(url.searchParams.get('to') ?? '')
       busy = (await loadExternalBusy(db, userId, from, to).catch(() => [])).map((b) => ({

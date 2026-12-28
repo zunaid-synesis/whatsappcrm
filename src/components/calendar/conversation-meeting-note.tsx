@@ -8,6 +8,7 @@ import { useLocale, useTranslations } from 'next-intl';
 
 import { createClient } from '@/lib/supabase/client';
 import { getDateLocale } from '@/i18n/date-locale';
+import { RequestActions } from './request-actions';
 import type { CalendarMeeting } from './types';
 
 interface Notice {
@@ -19,7 +20,8 @@ interface Notice {
 }
 
 /** "confirmation" | "reminder" | "rescheduled" | "cancelled" from a kind. */
-const noticeKind = (kind: string) => kind.split(':')[0] as 'confirmation' | 'reminder' | 'rescheduled' | 'cancelled';
+const noticeKind = (kind: string) =>
+  kind.split(':')[0] as 'confirmation' | 'reminder' | 'rescheduled' | 'cancelled' | 'requested' | 'accepted' | 'declined';
 
 async function fetchNote(contactId: string): Promise<{ meeting: CalendarMeeting | null; notice: Notice | null } | null> {
   try {
@@ -27,7 +29,7 @@ async function fetchNote(contactId: string): Promise<{ meeting: CalendarMeeting 
     if (!res.ok) return null;
     const data = (await res.json()) as { meetings: CalendarMeeting[]; notices?: Record<string, Notice[]> };
     const now = Date.now();
-    const next = (data.meetings ?? []).find((m) => m.status === 'scheduled' && Date.parse(m.ends_at) > now) ?? null;
+    const next = (data.meetings ?? []).find((m) => (m.status === 'scheduled' || m.status === 'requested') && Date.parse(m.ends_at) > now) ?? null;
     const list = next ? (data.notices?.[next.id] ?? []) : [];
     return { meeting: next, notice: list.length ? list[list.length - 1] : null };
   } catch {
@@ -88,6 +90,7 @@ export function ConversationMeetingNote({ contactId }: { contactId: string }) {
       <CalendarCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" />
       <div className="min-w-0 flex-1">
         <Link href="/calendar" className="block truncate font-medium text-foreground hover:underline">
+          {meeting.status === 'requested' && <span className="mr-1 text-amber-600 dark:text-amber-400">{t('request')}</span>}
           {meeting.title} · {format(new Date(meeting.starts_at), 'EEE d LLL, HH:mm', { locale: dateLocale })}
         </Link>
         {notice && k && (
@@ -102,6 +105,11 @@ export function ConversationMeetingNote({ contactId }: { contactId: string }) {
                   : t(`notSent_${k}`, { reason: notice.detail ?? '' })}
             </span>
           </p>
+        )}
+        {meeting.status === 'requested' && (
+          <div className="mt-1.5">
+            <RequestActions meeting={meeting} compact onDone={() => load()} />
+          </div>
         )}
       </div>
     </div>

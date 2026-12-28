@@ -36,6 +36,7 @@ export async function GET() {
       notify_customer: true,
       reminder_offsets_min: [1440, 60],
       wa_template: null,
+      require_approval: true,
     }
     return NextResponse.json({ exists: false, page: suggestion })
   } catch (err) {
@@ -73,6 +74,7 @@ export async function PUT(request: Request) {
       notify_customer: input.notify_customer,
       reminder_offsets_min: input.reminder_offsets_min,
       wa_template: input.wa_template,
+      require_approval: input.require_approval,
       updated_at: new Date().toISOString(),
     }
     const { data: page, error: pageErr } = await db

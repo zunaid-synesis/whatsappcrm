@@ -3440,7 +3440,10 @@
       "aiOff": "AI 어시스턴트를 켜면(설정 → AI) 미팅마다 짧은 메모를 볼 수 있습니다.",
       "aiFailed": "지금은 AI 요약을 만들 수 없습니다. 잠시 후 새로고침하세요.",
       "openChat": "채팅 열기"
-    }
+    },
+    "status_requested": "요청",
+    "status_declined": "거절됨",
+    "requestHint": "답변을 기다리고 있습니다. 수락하거나 거절하거나 시간이 지날 때까지 이 시간은 예약된 상태로 유지됩니다."
   },
   "BookingSettings": {
     "title": "예약 페이지",
@@ -3504,7 +3507,9 @@
     "waTemplate": "WhatsApp 템플릿 (24시간 이후)",
     "waTemplateDesc": "WhatsApp은 고객의 마지막 메시지 후 24시간 동안만 자유 텍스트를 허용합니다. 그 이후에는 이 승인된 템플릿이 전송됩니다.",
     "waTemplateNone": "없음: 건너뛰고 채팅에 메모 표시",
-    "waTemplateHint": "변수는 순서대로 채워집니다: 1 이름, 2 미팅, 3 날짜와 시간, 4 참여 링크, 5 변경/취소 링크."
+    "waTemplateHint": "변수는 순서대로 채워집니다: 1 이름, 2 미팅, 3 날짜와 시간, 4 참여 링크, 5 변경/취소 링크.",
+    "requireApproval": "예약 먼저 승인",
+    "requireApprovalDesc": "새 예약은 요청으로 들어옵니다. 시간은 확보되며, 수락한 뒤에만 고객에게 참여 링크가 전송됩니다."
   },
   "BookingLink": {
     "button": "예약 링크 보내기",
@@ -3523,7 +3528,14 @@
     "notSent_confirmation": "확인 메시지 미발송: {reason}",
     "notSent_reminder": "알림 미발송: {reason}",
     "notSent_rescheduled": "변경 안내 미발송: {reason}",
-    "notSent_cancelled": "취소 안내 미발송: {reason}"
+    "notSent_cancelled": "취소 안내 미발송: {reason}",
+    "request": "요청 ·",
+    "sent_requested": "요청 접수 메시지를 {channel}(으)로 보냈습니다",
+    "sent_accepted": "확정 메시지를 {channel}(으)로 보냈습니다",
+    "sent_declined": "거절 메시지를 {channel}(으)로 보냈습니다",
+    "notSent_requested": "고객에게 요청 접수를 알리지 못했습니다: {reason}",
+    "notSent_accepted": "고객에게 확정을 알리지 못했습니다: {reason}",
+    "notSent_declined": "고객에게 거절을 알리지 못했습니다: {reason}"
   },
   "CalendarSync": {
     "title": "캘린더 동기화",
@@ -3941,5 +3953,20 @@
       "disclaimer": "메모, 통화, 메시지를 바탕으로 AI가 작성했습니다. 사용하기 전에 확인하세요."
     },
     "notesTitle": "메모"
+  },
+  "Requests": {
+    "accept": "수락",
+    "decline": "거절",
+    "back": "뒤로",
+    "accepted": "요청을 수락했습니다",
+    "declined": "요청을 거절했습니다",
+    "failed": "저장하지 못했습니다. 다시 시도해 주세요.",
+    "notNotified": "고객에게 알리지 못했습니다: {reason}",
+    "noReason": "메시지를 보낼 수 없었습니다",
+    "linkPlaceholder": "회의 링크 (https://…)",
+    "linkHint": "비워 두면 예약 페이지의 고정 링크나 연결된 캘린더가 만드는 Meet / Teams 링크를 사용합니다.",
+    "reasonPlaceholder": "사유 (팀에게만 표시)",
+    "declineHint": "고객에게 다른 시간을 고를 수 있는 링크가 전송됩니다.",
+    "waitingTitle": "{count, plural, other {대기 중인 데모 요청 #건}}"
   }
 }

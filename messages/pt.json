@@ -3440,7 +3440,10 @@
       "aiOff": "Ative o assistente de IA (Configurações → IA) para ver uma nota curta de cada reunião.",
       "aiFailed": "Não foi possível criar o resumo de IA agora. Tente Atualizar daqui a pouco.",
       "openChat": "Abrir conversa"
-    }
+    },
+    "status_requested": "Pedido",
+    "status_declined": "Recusado",
+    "requestHint": "Aguardando a sua resposta. O horário fica reservado até você aceitar, recusar ou o horário passar."
   },
   "BookingSettings": {
     "title": "Página de reservas",
@@ -3504,7 +3507,9 @@
     "waTemplate": "Modelo do WhatsApp (fora de 24 horas)",
     "waTemplateDesc": "O WhatsApp só permite texto livre até 24 horas após a última mensagem do cliente. Depois disso, este modelo aprovado é enviado.",
     "waTemplateNone": "Nenhum: pular e mostrar uma nota na conversa",
-    "waTemplateHint": "As variáveis são preenchidas em ordem: 1 nome, 2 reunião, 3 data e hora, 4 link para entrar, 5 link para alterar ou cancelar."
+    "waTemplateHint": "As variáveis são preenchidas em ordem: 1 nome, 2 reunião, 3 data e hora, 4 link para entrar, 5 link para alterar ou cancelar.",
+    "requireApproval": "Aprovar agendamentos primeiro",
+    "requireApprovalDesc": "Novos agendamentos chegam como pedidos. Eles reservam o horário e o cliente recebe o link só depois que você aceitar."
   },
   "BookingLink": {
     "button": "Enviar link de agendamento",
@@ -3523,7 +3528,14 @@
     "notSent_confirmation": "Confirmação não enviada: {reason}",
     "notSent_reminder": "Lembrete não enviado: {reason}",
     "notSent_rescheduled": "Novo horário não enviado: {reason}",
-    "notSent_cancelled": "Cancelamento não enviado: {reason}"
+    "notSent_cancelled": "Cancelamento não enviado: {reason}",
+    "request": "Pedido ·",
+    "sent_requested": "Aviso de pedido recebido enviado pelo {channel}",
+    "sent_accepted": "Confirmação enviada pelo {channel}",
+    "sent_declined": "Recusa enviada pelo {channel}",
+    "notSent_requested": "Cliente não avisado do pedido: {reason}",
+    "notSent_accepted": "Cliente não avisado da confirmação: {reason}",
+    "notSent_declined": "Cliente não avisado da recusa: {reason}"
   },
   "CalendarSync": {
     "title": "Sincronizar calendários",
@@ -3941,5 +3953,20 @@
       "disclaimer": "Escrito por IA a partir das suas notas, ligações e mensagens. Confira antes de confiar."
     },
     "notesTitle": "Notas"
+  },
+  "Requests": {
+    "accept": "Aceitar",
+    "decline": "Recusar",
+    "back": "Voltar",
+    "accepted": "Pedido aceito",
+    "declined": "Pedido recusado",
+    "failed": "Não foi possível salvar. Tente novamente.",
+    "notNotified": "O cliente não foi avisado: {reason}",
+    "noReason": "nenhuma mensagem pôde ser enviada",
+    "linkPlaceholder": "Link da reunião (https://…)",
+    "linkHint": "Deixe vazio para usar o link fixo da sua página de agendamento ou o link do Meet / Teams criado pelo seu calendário conectado.",
+    "reasonPlaceholder": "Motivo (só para a sua equipe)",
+    "declineHint": "O cliente recebe um link para escolher outro horário.",
+    "waitingTitle": "{count, plural, one {# pedido de demo aguardando} other {# pedidos de demo aguardando}}"
   }
 }

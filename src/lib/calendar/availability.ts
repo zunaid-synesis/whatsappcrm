@@ -52,6 +52,8 @@ export interface BookingPageInput {
   reminder_offsets_min: number[]
   /** Approved WhatsApp template for outside the 24-hour window. */
   wa_template: { name: string; language: string | null } | null
+  /** Bookings wait for the host to accept them (demo requests). */
+  require_approval: boolean
 }
 
 export const DEFAULT_WEEKLY_HOURS: WeeklyHours = {
@@ -226,6 +228,7 @@ export function validateBookingPage(raw: unknown): Validation<BookingPageInput> 
       notify_customer: r.notify_customer !== false,
       reminder_offsets_min: cleanReminderOffsets(r.reminder_offsets_min),
       wa_template: cleanWaTemplate(r.wa_template),
+      require_approval: r.require_approval !== false,
     },
   }
 }

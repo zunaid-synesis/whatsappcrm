@@ -3440,7 +3440,10 @@
       "aiOff": "Activa el asistente de IA (Configuración → IA) para ver una nota breve de cada reunión.",
       "aiFailed": "No se pudo crear el resumen de IA ahora. Prueba Actualizar en un momento.",
       "openChat": "Abrir chat"
-    }
+    },
+    "status_requested": "Solicitud",
+    "status_declined": "Rechazada",
+    "requestHint": "Esperando tu respuesta. El horario queda reservado hasta que aceptes, rechaces o pase la hora."
   },
   "BookingSettings": {
     "title": "Página de reservas",
@@ -3504,7 +3507,9 @@
     "waTemplate": "Plantilla de WhatsApp (fuera de 24 horas)",
     "waTemplateDesc": "WhatsApp solo permite texto libre dentro de las 24 horas posteriores al último mensaje del cliente. Después se envía esta plantilla aprobada.",
     "waTemplateNone": "Ninguna: omitir y mostrar una nota en el chat",
-    "waTemplateHint": "Sus variables se rellenan en orden: 1 nombre, 2 reunión, 3 fecha y hora, 4 enlace para unirse, 5 enlace para cambiar o cancelar."
+    "waTemplateHint": "Sus variables se rellenan en orden: 1 nombre, 2 reunión, 3 fecha y hora, 4 enlace para unirse, 5 enlace para cambiar o cancelar.",
+    "requireApproval": "Aprobar reservas primero",
+    "requireApprovalDesc": "Las nuevas reservas llegan como solicitudes. Reservan el horario y el cliente recibe el enlace solo cuando aceptas."
   },
   "BookingLink": {
     "button": "Enviar enlace de reserva",
@@ -3523,7 +3528,14 @@
     "notSent_confirmation": "Confirmación no enviada: {reason}",
     "notSent_reminder": "Recordatorio no enviado: {reason}",
     "notSent_rescheduled": "Nueva hora no enviada: {reason}",
-    "notSent_cancelled": "Cancelación no enviada: {reason}"
+    "notSent_cancelled": "Cancelación no enviada: {reason}",
+    "request": "Solicitud ·",
+    "sent_requested": "Aviso de solicitud recibida enviado por {channel}",
+    "sent_accepted": "Confirmación enviada por {channel}",
+    "sent_declined": "Rechazo enviado por {channel}",
+    "notSent_requested": "No se avisó al cliente de la solicitud: {reason}",
+    "notSent_accepted": "No se avisó al cliente de la confirmación: {reason}",
+    "notSent_declined": "No se avisó al cliente del rechazo: {reason}"
   },
   "CalendarSync": {
     "title": "Sincronizar calendarios",
@@ -3941,5 +3953,20 @@
       "disclaimer": "Escrito por IA a partir de tus notas, llamadas y mensajes. Revísalo antes de confiar en él."
     },
     "notesTitle": "Notas"
+  },
+  "Requests": {
+    "accept": "Aceptar",
+    "decline": "Rechazar",
+    "back": "Volver",
+    "accepted": "Solicitud aceptada",
+    "declined": "Solicitud rechazada",
+    "failed": "No se pudo guardar. Inténtalo de nuevo.",
+    "notNotified": "No se avisó al cliente: {reason}",
+    "noReason": "no se pudo enviar ningún mensaje",
+    "linkPlaceholder": "Enlace de la reunión (https://…)",
+    "linkHint": "Déjalo vacío para usar el enlace fijo de tu página de reservas o el enlace de Meet / Teams que crea tu calendario conectado.",
+    "reasonPlaceholder": "Motivo (solo para tu equipo)",
+    "declineHint": "El cliente recibe un enlace para elegir otro horario.",
+    "waitingTitle": "{count, plural, one {# solicitud de demo pendiente} other {# solicitudes de demo pendientes}}"
   }
 }

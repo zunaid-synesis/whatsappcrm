@@ -11,6 +11,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { getDateLocale } from '@/i18n/date-locale';
+import { RequestActions } from './request-actions';
 import type { CalendarMeeting } from './types';
 
 interface Props {
@@ -59,7 +60,8 @@ function Detail({ meeting: m, hostName, onSaved }: { meeting: CalendarMeeting; h
   const phone = m.guest_phone || m.contact?.phone;
   const email = m.guest_email || m.contact?.email;
   const company = m.answers?.company || m.contact?.company;
-  const statusVariant = m.status === 'scheduled' ? 'default' : m.status === 'completed' ? 'secondary' : 'outline';
+  const statusVariant = m.status === 'scheduled' ? 'default' : m.status === 'completed' ? 'secondary' : m.status === 'declined' ? 'destructive' : 'outline';
+  const pending = m.status === 'requested';
 
   return (
     <div className="flex flex-col gap-5 px-4 pb-6">
@@ -78,6 +80,7 @@ function Detail({ meeting: m, hostName, onSaved }: { meeting: CalendarMeeting; h
         </p>
         {hostName && <p className="text-muted-foreground">{t('hostLabel', { name: hostName })}</p>}
         {m.guest_timezone && <p className="text-xs text-muted-foreground">{t('guestTimezone', { tz: m.guest_timezone })}</p>}
+        {pending && <p className="rounded-md bg-amber-500/10 p-2 text-xs text-amber-700 dark:text-amber-400">{t('requestHint')}</p>}
         {m.meeting_url && (
           <div className="flex items-center gap-2">
             <a href={m.meeting_url} target="_blank" rel="noreferrer" className="flex min-w-0 items-center gap-2 text-primary underline">
@@ -141,6 +144,11 @@ function Detail({ meeting: m, hostName, onSaved }: { meeting: CalendarMeeting; h
         </Button>
       </label>
 
+      {pending ? (
+        <div className="border-t border-border pt-4">
+          <RequestActions meeting={m} onDone={(updated) => updated && onSaved(updated)} />
+        </div>
+      ) : (
       <div className="flex flex-wrap gap-2 border-t border-border pt-4">
         {m.status === 'scheduled' ? (
           <>
@@ -167,6 +175,7 @@ function Detail({ meeting: m, hostName, onSaved }: { meeting: CalendarMeeting; h
           </Button>
         )}
       </div>
+      )}
     </div>
   );
 }

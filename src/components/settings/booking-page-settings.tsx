@@ -444,6 +444,18 @@ function CustomerMessages({
       <CardContent className="space-y-5">
         <div className="flex items-center justify-between gap-4 rounded-md border border-border p-3">
           <div className="min-w-0">
+            <p className="text-sm font-medium text-foreground">{t('requireApproval')}</p>
+            <p className="text-xs text-muted-foreground">{t('requireApprovalDesc')}</p>
+          </div>
+          <Switch
+            checked={page.require_approval}
+            onCheckedChange={(v) => onChange({ require_approval: v })}
+            aria-label={t('requireApproval')}
+          />
+        </div>
+
+        <div className="flex items-center justify-between gap-4 rounded-md border border-border p-3">
+          <div className="min-w-0">
             <p className="text-sm font-medium text-foreground">{t('notifyCustomer')}</p>
             <p className="text-xs text-muted-foreground">{t('notifyCustomerDesc')}</p>
           </div>
