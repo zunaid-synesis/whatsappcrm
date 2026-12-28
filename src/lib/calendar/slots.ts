@@ -26,10 +26,15 @@ export interface BusyInterval {
 const MIN = 60_000
 const DAY = 24 * 60 * MIN
 
+export interface GridSlot {
+  start: number // epoch ms
+  busy: boolean
+}
+
 /**
- * Slot start instants (epoch ms, ascending) between `fromMs` and `toMs`.
- * `now` is when the guest is looking; `busy` are the host's existing
- * meetings / external busy times.
+ * Free slot start instants (epoch ms, ascending) between `fromMs` and
+ * `toMs`. `now` is when the guest is looking; `busy` are the host's
+ * existing meetings, waiting requests and external busy times.
  */
 export function computeSlots(
   rules: SlotRules,
@@ -38,6 +43,23 @@ export function computeSlots(
   toMs: number,
   now: number,
 ): number[] {
+  return computeSlotGrid(rules, busy, fromMs, toMs, now)
+    .filter((s) => !s.busy)
+    .map((s) => s.start)
+}
+
+/**
+ * Every slot in working hours (after notice, before the horizon), each
+ * marked free or busy. Busy says nothing about why: the booking page
+ * shows it as "Busy" and nothing more.
+ */
+export function computeSlotGrid(
+  rules: SlotRules,
+  busy: BusyInterval[],
+  fromMs: number,
+  toMs: number,
+  now: number,
+): GridSlot[] {
   const earliest = Math.max(fromMs, now + rules.min_notice_min * MIN)
   const horizon = Math.min(toMs, now + rules.max_days_ahead * DAY)
   if (horizon <= earliest) return []
@@ -49,7 +71,7 @@ export function computeSlots(
   const dur = rules.duration_min * MIN
   const step = Math.max(5, rules.slot_step_min) * MIN
 
-  const out: number[] = []
+  const out = new Map<number, boolean>()
   // Walk host-local days covering the window (one day of slack on each
   // side for zone differences).
   let day = localDate(earliest - DAY, rules.timezone)
@@ -67,12 +89,12 @@ export function computeSlots(
         if (s + dur > rangeEnd) break
         if (s < rangeStart || s < earliest) continue
         if (s >= horizon) break
-        if (!overlapsBusy(s - bb, s + dur + ba, sortedBusy)) out.push(s)
+        if (!out.has(s)) out.set(s, overlapsBusy(s - bb, s + dur + ba, sortedBusy))
       }
     }
     day = addDays(day, 1)
   }
-  return Array.from(new Set(out)).sort((a, b) => a - b)
+  return Array.from(out, ([start, isBusy]) => ({ start, busy: isBusy })).sort((a, b) => a.start - b.start)
 }
 
 function overlapsBusy(start: number, end: number, busy: BusyInterval[]): boolean {

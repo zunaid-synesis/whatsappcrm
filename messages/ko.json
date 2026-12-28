@@ -3364,7 +3364,9 @@
     "confirmCancel": "네, 취소합니다",
     "keepMeeting": "유지",
     "pickNewTime": "새 시간을 선택하세요",
-    "rescheduledMsg": "완료되었습니다. 미팅이 새 시간으로 변경되었습니다."
+    "rescheduledMsg": "완료되었습니다. 미팅이 새 시간으로 변경되었습니다.",
+    "busy": "예약됨",
+    "busySlot": "{time}, 예약됨"
   },
   "Calendar": {
     "title": "캘린더",

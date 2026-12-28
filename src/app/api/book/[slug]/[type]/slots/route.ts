@@ -1,12 +1,13 @@
 import { NextResponse } from 'next/server'
 import { supabaseAdmin } from '@/lib/ai/admin-client'
 import { checkRateLimit, getClientIp, rateLimitResponse } from '@/lib/rate-limit'
-import { computeSlots } from '@/lib/calendar/slots'
+import { computeSlotGrid } from '@/lib/calendar/slots'
 import { loadBusy, loadPublicBookingPage, slotRules } from '@/lib/calendar/server'
 
 const MAX_RANGE_MS = 45 * 24 * 60 * 60 * 1000
 
-// Public: free times for one meeting type between ?from= and ?to= (ISO).
+// Public: times for one meeting type between ?from= and ?to= (ISO): the free
+// ones in `slots`, the taken ones in `busy` (no detail on who or why).
 export async function GET(request: Request, { params }: { params: Promise<{ slug: string; type: string }> }) {
   const limit = checkRateLimit(`book-slots:${getClientIp(request)}`, { limit: 60, windowMs: 60_000 })
   if (!limit.success) return rateLimitResponse(limit)
@@ -25,9 +26,15 @@ export async function GET(request: Request, { params }: { params: Promise<{ slug
   if (!booking || !type) return NextResponse.json({ error: 'Not found' }, { status: 404 })
 
   const busy = await loadBusy(db, booking.page.user_id, from, to)
-  const slots = computeSlots(slotRules(booking.page, type), busy, from, to, Date.now())
+  const grid = computeSlotGrid(slotRules(booking.page, type), busy, from, to, Date.now())
+  const iso = (ms: number) => new Date(ms).toISOString()
   return NextResponse.json(
-    { slots: slots.map((s) => new Date(s).toISOString()), duration_min: type.duration_min },
+    {
+      slots: grid.filter((s) => !s.busy).map((s) => iso(s.start)),
+      busy: grid.filter((s) => s.busy).map((s) => iso(s.start)),
+      duration_min: type.duration_min,
+      requires_approval: booking.page.require_approval,
+    },
     { headers: { 'Cache-Control': 'no-store' } },
   )
 }

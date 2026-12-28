@@ -3364,7 +3364,9 @@
     "confirmCancel": "Yes, cancel",
     "keepMeeting": "Keep it",
     "pickNewTime": "Pick a new time",
-    "rescheduledMsg": "Done. Your meeting has moved to the new time."
+    "rescheduledMsg": "Done. Your meeting has moved to the new time.",
+    "busy": "Busy",
+    "busySlot": "{time}, busy"
   },
   "Calendar": {
     "title": "Calendar",

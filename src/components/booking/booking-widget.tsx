@@ -51,6 +51,8 @@ export function BookingWidget({ pageSlug, hostName, type, reschedule, prefill, l
   const [tz, setTz] = useState('UTC');
   const [month, setMonth] = useState<string | null>(null); // 'YYYY-MM-01' in guest tz
   const [slots, setSlots] = useState<string[]>([]);
+  // Taken times, shown as Busy (never who or why).
+  const [busySlots, setBusySlots] = useState<string[]>([]);
   const [loadingSlots, setLoadingSlots] = useState(false);
   const [day, setDay] = useState<string | null>(null);
   const [slot, setSlot] = useState<string | null>(null);
@@ -82,6 +84,7 @@ export function BookingWidget({ pageSlug, hostName, type, reschedule, prefill, l
     const to = zonedToUtc(nextMonth, '00:00', tz);
     if (to <= from) {
       setSlots([]);
+      setBusySlots([]);
       return;
     }
     let cancelled = false;
@@ -90,10 +93,16 @@ export function BookingWidget({ pageSlug, hostName, type, reschedule, prefill, l
       `/api/book/${encodeURIComponent(pageSlug)}/${encodeURIComponent(type.slug)}/slots?from=${new Date(from).toISOString()}&to=${new Date(to).toISOString()}`,
     )
       .then((r) => (r.ok ? r.json() : { slots: [] }))
-      .then((d: { slots: string[] }) => {
-        if (!cancelled) setSlots(d.slots ?? []);
+      .then((d: { slots: string[]; busy?: string[] }) => {
+        if (cancelled) return;
+        setSlots(d.slots ?? []);
+        setBusySlots(d.busy ?? []);
       })
-      .catch(() => !cancelled && setSlots([]))
+      .catch(() => {
+        if (cancelled) return;
+        setSlots([]);
+        setBusySlots([]);
+      })
       .finally(() => !cancelled && setLoadingSlots(false));
     return () => {
       cancelled = true;
@@ -108,6 +117,17 @@ export function BookingWidget({ pageSlug, hostName, type, reschedule, prefill, l
     }
     return map;
   }, [slots, tz]);
+
+  // Every time on each day, free and busy, in order.
+  const allByDay = useMemo(() => {
+    const busySet = new Set(busySlots);
+    const map = new Map<string, { at: string; busy: boolean }[]>();
+    for (const s of [...slots, ...busySlots].sort((a, b) => Date.parse(a) - Date.parse(b))) {
+      const d = localDate(Date.parse(s), tz);
+      map.set(d, [...(map.get(d) ?? []), { at: s, busy: busySet.has(s) }]);
+    }
+    return map;
+  }, [slots, busySlots, tz]);
 
   const timeFmt = useMemo(
     () => new Intl.DateTimeFormat(undefined, { timeZone: tz, hour: 'numeric', minute: '2-digit' }),
@@ -322,7 +342,7 @@ export function BookingWidget({ pageSlug, hostName, type, reschedule, prefill, l
     );
   }
 
-  const daySlots = day ? byDay.get(day) ?? [] : [];
+  const daySlots = day ? allByDay.get(day) ?? [] : [];
 
   return (
     <div className="grid gap-6 md:grid-cols-[minmax(0,1fr)_200px]">
@@ -352,12 +372,14 @@ export function BookingWidget({ pageSlug, hostName, type, reschedule, prefill, l
           {Array.from({ length: daysInMonth }, (_, i) => {
             const d = `${monthStart.slice(0, 8)}${String(i + 1).padStart(2, '0')}`;
             const has = byDay.has(d);
+            // A day with only taken times can still be opened to see them.
+            const fullyBusy = !has && allByDay.has(d);
             const selected = d === day;
             return (
               <button
                 key={d}
                 type="button"
-                disabled={!has}
+                disabled={!has && !fullyBusy}
                 onClick={() => {
                   setDay(d);
                   setSlot(null);
@@ -367,7 +389,9 @@ export function BookingWidget({ pageSlug, hostName, type, reschedule, prefill, l
                     ? 'bg-primary font-semibold text-primary-foreground'
                     : has
                       ? 'bg-primary/10 font-medium text-primary hover:bg-primary/20'
-                      : 'text-muted-foreground/50'
+                      : fullyBusy
+                        ? 'text-muted-foreground line-through decoration-muted-foreground/50 hover:bg-muted'
+                        : 'text-muted-foreground/50'
                 } ${d === today && !selected ? 'ring-1 ring-primary/40' : ''}`}
                 aria-label={d}
                 aria-pressed={selected}
@@ -386,19 +410,21 @@ export function BookingWidget({ pageSlug, hostName, type, reschedule, prefill, l
       <div>
         {day ? (
           <>
-            <p className="mb-2 text-sm font-medium text-foreground">{longDateFmt.format(new Date(daySlots[0] ?? Date.now()))}</p>
+            <p className="mb-2 text-sm font-medium text-foreground">{longDateFmt.format(new Date(daySlots[0]?.at ?? Date.now()))}</p>
             <div className="flex max-h-80 flex-col gap-2 overflow-y-auto pr-1">
-              {daySlots.map((s) => (
-                <Button
-                  key={s}
-                  variant={slot === s ? 'default' : 'outline'}
-                  disabled={submitting}
-                  onClick={() => void pickSlot(s)}
-                >
-                  {submitting && slot === s && <Loader2 className="size-4 animate-spin" />}
-                  {timeFmt.format(new Date(s))}
-                </Button>
-              ))}
+              {daySlots.map(({ at: s, busy }) =>
+                busy ? (
+                  <Button key={s} variant="outline" disabled aria-label={t('busySlot', { time: timeFmt.format(new Date(s)) })} className="justify-between text-muted-foreground">
+                    <span className="line-through">{timeFmt.format(new Date(s))}</span>
+                    <span className="text-xs font-normal">{t('busy')}</span>
+                  </Button>
+                ) : (
+                  <Button key={s} variant={slot === s ? 'default' : 'outline'} disabled={submitting} onClick={() => void pickSlot(s)}>
+                    {submitting && slot === s && <Loader2 className="size-4 animate-spin" />}
+                    {timeFmt.format(new Date(s))}
+                  </Button>
+                ),
+              )}
             </div>
           </>
         ) : (

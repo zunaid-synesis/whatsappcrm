@@ -113,7 +113,8 @@ export async function loadBusy(db: SupabaseClient, hostUserId: string, fromMs: n
       .from('meetings')
       .select('starts_at, ends_at')
       .eq('host_user_id', hostUserId)
-      .eq('status', 'scheduled')
+      // A waiting request holds its slot too.
+      .in('status', ['scheduled', 'requested'])
       .lt('starts_at', new Date(toMs + pad).toISOString())
       .gt('ends_at', new Date(fromMs - pad).toISOString()),
     loadExternalBusy(db, hostUserId, fromMs - pad, toMs + pad).catch(() => []),

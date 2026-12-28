@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { addDays, localDate, weekdayOf, zonedToUtc } from './tz'
-import { computeSlots, isSlotAvailable, type SlotRules } from './slots'
+import { computeSlotGrid, computeSlots, isSlotAvailable, type SlotRules } from './slots'
 import { DEFAULT_MEETING_TYPE, isValidPageSlug, slugify, validateBookingPage } from './availability'
 import { buildIcs, escapeIcsText, googleCalendarLink } from './ics'
 import { validateGuest } from './booking'
@@ -62,6 +62,20 @@ describe('computeSlots', () => {
     const times = s.map((x) => (x - MON_9) / H)
     // 09:30 would end 10:00 + 15 min buffer → overlaps 10:00; 10:00 itself busy.
     expect(times).toEqual([0, 1.5, 2, 2.5])
+  })
+  it('marks taken slots busy in the full grid', () => {
+    const busy = [{ start: MON_9 + H, end: MON_9 + 1.5 * H }] // 10:00–10:30
+    const grid = computeSlotGrid(rules({ buffer_after_min: 15 }), busy, ...week, NOW)
+    expect(grid.map((g) => [(g.start - MON_9) / H, g.busy])).toEqual([
+      [0, false],
+      [0.5, true],
+      [1, true],
+      [1.5, false],
+      [2, false],
+      [2.5, false],
+    ])
+    // The free list is the grid's free slots.
+    expect(computeSlots(rules({ buffer_after_min: 15 }), busy, ...week, NOW)).toEqual(grid.filter((g) => !g.busy).map((g) => g.start))
   })
   it('respects minimum notice and horizon', () => {
     const now = MON_9 + 1.2 * H // 10:12

@@ -3364,7 +3364,9 @@
     "confirmCancel": "Sí, cancelar",
     "keepMeeting": "Mantenerla",
     "pickNewTime": "Elige una nueva hora",
-    "rescheduledMsg": "Listo. Tu reunión se movió a la nueva hora."
+    "rescheduledMsg": "Listo. Tu reunión se movió a la nueva hora.",
+    "busy": "Ocupado",
+    "busySlot": "{time}, ocupado"
   },
   "Calendar": {
     "title": "Calendario",
