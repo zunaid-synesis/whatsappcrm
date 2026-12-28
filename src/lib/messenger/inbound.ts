@@ -137,6 +137,7 @@ async function findOrCreateMessengerConversation(
       .select('*')
       .eq('account_id', config.account_id)
       .eq('contact_id', contactId)
+      .eq('channel', 'messenger')
       .order('created_at', { ascending: true })
       .limit(1)
     return data && data.length > 0 ? data[0] : null

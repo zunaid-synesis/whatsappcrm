@@ -39,6 +39,8 @@ export async function findContactConversationId(
     .select("id")
     .eq("account_id", accountId)
     .eq("contact_id", contactId)
+    .order("last_message_at", { ascending: false, nullsFirst: false })
+    .limit(1)
     .maybeSingle();
   if (error) throw new Error(error.message);
   return (data?.id as string | undefined) ?? null;
