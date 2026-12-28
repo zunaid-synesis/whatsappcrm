@@ -27,6 +27,7 @@ import {
   rateLimitResponse,
   RATE_LIMITS,
 } from "@/lib/rate-limit";
+import { supabaseAdmin } from "@/lib/ai/admin-client";
 import { createClient } from "@/lib/supabase/server";
 import { getT } from "@/lib/i18n/translate";
 
@@ -83,5 +84,41 @@ export async function POST(
 
   if (error) return rpcErrorToResponse(error);
 
+  await applyInvitedRole(user.id, hashInviteToken(token));
+
   return NextResponse.json({ ok: true, accountId });
+}
+
+/**
+ * CC1: give the new member the role the invitation named. The RPC already
+ * set their access level from the invitation; this only picks the role row,
+ * and only when it is in the same account with the same access level.
+ * Never fails the redeem: on any problem the member keeps the ready role.
+ */
+async function applyInvitedRole(userId: string, tokenHash: string): Promise<void> {
+  try {
+    const db = supabaseAdmin();
+    const { data: invite } = await db
+      .from("account_invitations")
+      .select("account_id, role, custom_role_id")
+      .eq("token_hash", tokenHash)
+      .maybeSingle();
+    if (!invite?.custom_role_id) return;
+    const { data: role } = await db
+      .from("account_roles")
+      .select("id")
+      .eq("id", invite.custom_role_id)
+      .eq("account_id", invite.account_id)
+      .eq("base_role", invite.role)
+      .maybeSingle();
+    if (!role) return;
+    await db
+      .from("profiles")
+      .update({ custom_role_id: role.id })
+      .eq("user_id", userId)
+      .eq("account_id", invite.account_id)
+      .eq("account_role", invite.role);
+  } catch (err) {
+    console.error("[redeem] invited role not applied:", err);
+  }
 }

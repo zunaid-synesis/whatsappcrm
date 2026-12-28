@@ -24,6 +24,7 @@ import { CustomerNotes } from '@/components/customer/customer-notes';
 import { CustomerBriefing } from '@/components/customer/customer-briefing';
 import { customerChanged } from '@/components/customer/use-customer';
 import { ConvertLeadDialog } from './convert-lead-dialog';
+import { usePermissions } from '@/hooks/use-permissions';
 import { SELECT, api, memberName, toLocalInput, type Lead, type Member, type StageWithCount } from './shared';
 
 interface LeadEvent {
@@ -74,6 +75,8 @@ function Body({ id, stages, members, onChanged, onClose }: { id: string; stages:
   const me = user?.id ?? null;
   const canWrite = useCan('send-messages');
   const isAdmin = useCan('edit-settings');
+  const { can } = usePermissions();
+  const canAssign = isAdmin || (canWrite && can('leads.assign'));
   const [d, setD] = useState<Detail | null>(null);
   const [form, setForm] = useState({ name: '', phone: '', email: '', company: '', value: '' });
   const [note, setNote] = useState('');
@@ -107,7 +110,7 @@ function Body({ id, stages, members, onChanged, onClose }: { id: string; stages:
     );
   }
   const { lead } = d;
-  const canEdit = canWrite && (isAdmin || !lead.owner_id || lead.owner_id === me);
+  const canEdit = canWrite && (canAssign || !lead.owner_id || lead.owner_id === me);
 
   const patch = async (body: Record<string, unknown>, key = 'save') => {
     setBusy(key);
@@ -232,7 +235,7 @@ function Body({ id, stages, members, onChanged, onClose }: { id: string; stages:
         </div>
         <div className="space-y-1">
           <Label className="text-xs">{t('owner')}</Label>
-          {isAdmin ? (
+          {canAssign ? (
             <select className={`${SELECT} w-full`} value={lead.owner_id ?? ''} disabled={busy !== null} onChange={(e) => void patch({ owner_id: e.target.value || null }, 'owner')}>
               <option value="">{t('unassigned')}</option>
               {members.map((m) => (

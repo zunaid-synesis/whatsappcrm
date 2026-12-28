@@ -2085,7 +2085,8 @@
       "api": "API keys",
       "lead-stages": "Lead stages",
       "lead-sources": "Lead sources",
-      "email": "Email"
+      "email": "Email",
+      "roles": "Roles & permissions"
     },
     "groups": {
       "account": "Account",
@@ -4198,5 +4199,68 @@
         "BD": "Bangladesh"
       }
     }
+  },
+  "Roles": {
+    "title": "Roles & permissions",
+    "desc": "Create roles for your team and choose what each one can do. Give members a role on the Team members page.",
+    "newRole": "New role",
+    "adminOnly": "Only owners and admins can change roles.",
+    "ready": "Ready-made role",
+    "counts": "{members, plural, one {# member} other {# members}}, {invitations, plural, one {# invite} other {# invites}}",
+    "allPermissions": "all permissions",
+    "permissionCount": "{count, plural, one {# permission} other {# permissions}}",
+    "edit": "Edit",
+    "delete": "Delete",
+    "editTitle": "Edit {name}",
+    "newTitle": "New role",
+    "name": "Name",
+    "description": "Description (optional)",
+    "levelLabel": "Access level",
+    "level": {
+      "admin": "Admin",
+      "agent": "Member",
+      "viewer": "Read-only"
+    },
+    "levelHint": {
+      "admin": "Settings, members and everything else.",
+      "agent": "Works with chats, leads and calls. Settings stay with admins.",
+      "viewer": "Can look but not change anything."
+    },
+    "permissions": "Permissions",
+    "adminHasAll": "Admin-level roles always have every permission.",
+    "group": {
+      "leads": "Leads",
+      "calls": "Calls",
+      "team": "Team"
+    },
+    "perm": {
+      "leads_view_all": "See all leads",
+      "leads_assign": "Assign and pull back leads",
+      "leads_filter": "Use the Filters menu",
+      "leads_export": "Export leads",
+      "calls_view_all": "See the whole team's calls",
+      "calls_qa": "Listen to recordings and do QA",
+      "tasks_view_team": "See the team's tasks",
+      "email_bulk": "Send bulk emails",
+      "leaderboard_view": "See the leaderboard"
+    },
+    "permHint": {
+      "leads_view_all": "Without it, a member sees only leads assigned to them.",
+      "leads_assign": "Give leads to agents, take them back and share them out in bulk.",
+      "leads_filter": "Build and save filters on any lead data.",
+      "leads_export": "Download lead lists.",
+      "calls_view_all": "Call activity and numbers for every agent.",
+      "calls_qa": "Play call recordings and score them.",
+      "tasks_view_team": "Every agent's tasks, not only their own.",
+      "email_bulk": "Email many contacts at once from a filtered list.",
+      "leaderboard_view": "Rankings by sales and calls."
+    },
+    "cancel": "Cancel",
+    "save": "Save",
+    "saved": "Role saved",
+    "saveFailed": "Couldn't save the role",
+    "deleteConfirm": "Delete the role “{name}”?",
+    "deleted": "Role deleted",
+    "deleteFailed": "Couldn't delete the role"
   }
 }

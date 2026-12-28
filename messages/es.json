@@ -2085,7 +2085,8 @@
       "api": "Claves de API",
       "lead-stages": "Etapas de leads",
       "lead-sources": "Orígenes de leads",
-      "email": "Correo"
+      "email": "Correo",
+      "roles": "Roles y permisos"
     },
     "groups": {
       "account": "Cuenta",
@@ -4198,5 +4199,68 @@
         "BD": "Bangladés"
       }
     }
+  },
+  "Roles": {
+    "title": "Roles y permisos",
+    "desc": "Crea roles para tu equipo y elige qué puede hacer cada uno. Asigna un rol a cada miembro en la página Miembros del equipo.",
+    "newRole": "Nuevo rol",
+    "adminOnly": "Solo propietarios y administradores pueden cambiar roles.",
+    "ready": "Rol predefinido",
+    "counts": "{members, plural, one {# miembro} other {# miembros}}, {invitations, plural, one {# invitación} other {# invitaciones}}",
+    "allPermissions": "todos los permisos",
+    "permissionCount": "{count, plural, one {# permiso} other {# permisos}}",
+    "edit": "Editar",
+    "delete": "Eliminar",
+    "editTitle": "Editar {name}",
+    "newTitle": "Nuevo rol",
+    "name": "Nombre",
+    "description": "Descripción (opcional)",
+    "levelLabel": "Nivel de acceso",
+    "level": {
+      "admin": "Administrador",
+      "agent": "Miembro",
+      "viewer": "Solo lectura"
+    },
+    "levelHint": {
+      "admin": "Ajustes, miembros y todo lo demás.",
+      "agent": "Trabaja con chats, leads y llamadas. Los ajustes quedan para los administradores.",
+      "viewer": "Puede ver pero no cambiar nada."
+    },
+    "permissions": "Permisos",
+    "adminHasAll": "Los roles de nivel administrador siempre tienen todos los permisos.",
+    "group": {
+      "leads": "Leads",
+      "calls": "Llamadas",
+      "team": "Equipo"
+    },
+    "perm": {
+      "leads_view_all": "Ver todos los leads",
+      "leads_assign": "Asignar y retirar leads",
+      "leads_filter": "Usar el menú Filtros",
+      "leads_export": "Exportar leads",
+      "calls_view_all": "Ver las llamadas de todo el equipo",
+      "calls_qa": "Escuchar grabaciones y hacer QA",
+      "tasks_view_team": "Ver las tareas del equipo",
+      "email_bulk": "Enviar correos masivos",
+      "leaderboard_view": "Ver la clasificación"
+    },
+    "permHint": {
+      "leads_view_all": "Sin él, un miembro solo ve los leads asignados a él.",
+      "leads_assign": "Dar leads a agentes, retirarlos y repartirlos en bloque.",
+      "leads_filter": "Crear y guardar filtros con cualquier dato de leads.",
+      "leads_export": "Descargar listas de leads.",
+      "calls_view_all": "Actividad y cifras de llamadas de cada agente.",
+      "calls_qa": "Reproducir grabaciones y puntuarlas.",
+      "tasks_view_team": "Las tareas de todos los agentes, no solo las suyas.",
+      "email_bulk": "Enviar un correo a muchos contactos desde una lista filtrada.",
+      "leaderboard_view": "Clasificación por ventas y llamadas."
+    },
+    "cancel": "Cancelar",
+    "save": "Guardar",
+    "saved": "Rol guardado",
+    "saveFailed": "No se pudo guardar el rol",
+    "deleteConfirm": "¿Eliminar el rol «{name}»?",
+    "deleted": "Rol eliminado",
+    "deleteFailed": "No se pudo eliminar el rol"
   }
 }

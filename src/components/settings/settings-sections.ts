@@ -16,6 +16,7 @@ import {
   Magnet,
   Mail,
   Shield,
+  ShieldCheck,
   Tags,
   User,
   UsersRound,
@@ -52,6 +53,7 @@ export const SETTINGS_SECTIONS = [
   'lead-stages',
   'lead-sources',
   'members',
+  'roles',
   'api',
 ] as const;
 
@@ -88,6 +90,7 @@ export const SECTION_META: Record<SettingsSection, SectionMeta> = {
   'lead-stages': { id: 'lead-stages', label: 'Lead stages', icon: Kanban, group: 'workspace' },
   'lead-sources': { id: 'lead-sources', label: 'Lead sources', icon: Magnet, group: 'workspace' },
   members: { id: 'members', label: 'Team members', icon: UsersRound, group: 'workspace' },
+  roles: { id: 'roles', label: 'Roles & permissions', icon: ShieldCheck, group: 'workspace' },
   api: { id: 'api', label: 'API keys', icon: KeyRound, group: 'workspace' },
 };
 

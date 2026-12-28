@@ -2085,7 +2085,8 @@
       "api": "Chaves de API",
       "lead-stages": "Etapas de leads",
       "lead-sources": "Origens de leads",
-      "email": "E-mail"
+      "email": "E-mail",
+      "roles": "Funções e permissões"
     },
     "groups": {
       "account": "Conta",
@@ -4198,5 +4199,68 @@
         "BD": "Bangladesh"
       }
     }
+  },
+  "Roles": {
+    "title": "Funções e permissões",
+    "desc": "Crie funções para sua equipe e escolha o que cada uma pode fazer. Atribua uma função a cada membro na página Membros da equipe.",
+    "newRole": "Nova função",
+    "adminOnly": "Somente proprietários e administradores podem alterar funções.",
+    "ready": "Função pronta",
+    "counts": "{members, plural, one {# membro} other {# membros}}, {invitations, plural, one {# convite} other {# convites}}",
+    "allPermissions": "todas as permissões",
+    "permissionCount": "{count, plural, one {# permissão} other {# permissões}}",
+    "edit": "Editar",
+    "delete": "Excluir",
+    "editTitle": "Editar {name}",
+    "newTitle": "Nova função",
+    "name": "Nome",
+    "description": "Descrição (opcional)",
+    "levelLabel": "Nível de acesso",
+    "level": {
+      "admin": "Administrador",
+      "agent": "Membro",
+      "viewer": "Somente leitura"
+    },
+    "levelHint": {
+      "admin": "Configurações, membros e todo o resto.",
+      "agent": "Trabalha com conversas, leads e chamadas. As configurações ficam com os administradores.",
+      "viewer": "Pode ver, mas não alterar nada."
+    },
+    "permissions": "Permissões",
+    "adminHasAll": "Funções de nível administrador sempre têm todas as permissões.",
+    "group": {
+      "leads": "Leads",
+      "calls": "Chamadas",
+      "team": "Equipe"
+    },
+    "perm": {
+      "leads_view_all": "Ver todos os leads",
+      "leads_assign": "Atribuir e retirar leads",
+      "leads_filter": "Usar o menu Filtros",
+      "leads_export": "Exportar leads",
+      "calls_view_all": "Ver as chamadas de toda a equipe",
+      "calls_qa": "Ouvir gravações e fazer QA",
+      "tasks_view_team": "Ver as tarefas da equipe",
+      "email_bulk": "Enviar e-mails em massa",
+      "leaderboard_view": "Ver o ranking"
+    },
+    "permHint": {
+      "leads_view_all": "Sem ela, o membro vê só os leads atribuídos a ele.",
+      "leads_assign": "Dar leads a agentes, retirá-los e distribuí-los em massa.",
+      "leads_filter": "Criar e salvar filtros com qualquer dado de leads.",
+      "leads_export": "Baixar listas de leads.",
+      "calls_view_all": "Atividade e números de chamadas de cada agente.",
+      "calls_qa": "Reproduzir gravações e avaliá-las.",
+      "tasks_view_team": "As tarefas de todos os agentes, não só as próprias.",
+      "email_bulk": "Enviar e-mail para muitos contatos de uma lista filtrada.",
+      "leaderboard_view": "Ranking por vendas e chamadas."
+    },
+    "cancel": "Cancelar",
+    "save": "Salvar",
+    "saved": "Função salva",
+    "saveFailed": "Não foi possível salvar a função",
+    "deleteConfirm": "Excluir a função “{name}”?",
+    "deleted": "Função excluída",
+    "deleteFailed": "Não foi possível excluir a função"
   }
 }

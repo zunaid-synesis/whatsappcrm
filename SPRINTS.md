@@ -732,3 +732,23 @@ commit per part.
 Not tested: two merges at exactly the same moment on a real database
 (PGlite has one connection; the row locks are standard Postgres), and the
 screens signed in.
+
+## Sprint 16 (CC1): Roles and permissions
+
+First of the call-center sprints (plan: `docs/call-center-plan.md`).
+Migration 094.
+
+- Settings → Roles & permissions: owners and admins create, rename and
+  delete roles. Each role has an access level (Admin, Member, Read-only —
+  the older account role every existing check uses) and call-center
+  permissions: see all leads, assign and pull back leads, Filters menu,
+  export, team calls, recordings and QA, team tasks, bulk email,
+  leaderboard.
+- Four ready roles per workspace: Admin, Team lead, Agent, Viewer.
+  Members were moved to the ready role for their level; the owner keeps
+  everything.
+- Members page and invites pick a role; an invite's role is given when
+  the person joins.
+- Team leads (leads.assign) can now assign, reassign and edit any lead.
+- `has_permission(account, permission)` in SQL for the row rules in CC2.
+- Visibility does not change yet: agents still see all leads until CC2.

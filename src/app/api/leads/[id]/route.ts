@@ -7,6 +7,7 @@ import { supabaseAdmin } from '@/lib/ai/admin-client'
 import { LEAD_COLUMNS, cleanAnswers, cleanEmail, cleanPhone, type Lead } from '@/lib/leads/core'
 import { linkContact, loadStages, logLeadEvent } from '@/lib/leads/server'
 import { canEditLead, canSetOwner, isMember } from '@/lib/leads/access'
+import { withPermissions, can } from '@/lib/auth/permissions-server'
 import { fireLeadTrigger } from '@/lib/leads/automations'
 
 const UUID = /^[0-9a-f-]{36}$/i
@@ -43,7 +44,9 @@ export async function GET(_request: Request, { params }: Params) {
 // Change stage, owner, follow-up, value or contact details.
 export async function PATCH(request: Request, { params }: Params) {
   try {
-    const { accountId, userId, role } = await requireRole('agent')
+    const ctx = await withPermissions(await requireRole('agent'))
+    const { accountId, userId, role } = ctx
+    const canAssign = can(ctx, 'leads.assign')
     const { id } = await params
     const lead = await loadLead(accountId, id)
     if (!lead) return NextResponse.json({ error: 'Not found' }, { status: 404 })
@@ -58,7 +61,7 @@ export async function PATCH(request: Request, { params }: Params) {
       const ownerId = body.owner_id === null ? null : typeof body.owner_id === 'string' && UUID.test(body.owner_id) ? body.owner_id : undefined
       if (ownerId === undefined) return NextResponse.json({ error: 'Invalid owner' }, { status: 400 })
       if (ownerId !== lead.owner_id) {
-        if (!canSetOwner(role, userId, lead.owner_id, ownerId)) return NextResponse.json({ error: 'Only admins can reassign leads.' }, { status: 403 })
+        if (!canSetOwner(role, userId, lead.owner_id, ownerId, canAssign)) return NextResponse.json({ error: 'Only admins and team leads can reassign leads.' }, { status: 403 })
         if (ownerId && !(await isMember(db, accountId, ownerId))) return NextResponse.json({ error: 'Unknown team member.' }, { status: 400 })
         patch.owner_id = ownerId
         patch.claimed_at = ownerId ? now : null
@@ -66,7 +69,7 @@ export async function PATCH(request: Request, { params }: Params) {
       }
     }
     const editingOther = Object.keys(body).some((k) => k !== 'owner_id')
-    if (editingOther && !canEditLead(role, userId, lead.owner_id)) {
+    if (editingOther && !canEditLead(role, userId, lead.owner_id, canAssign)) {
       return NextResponse.json({ error: 'This lead belongs to someone else.' }, { status: 403 })
     }
     if (typeof body.stage_id === 'string' && body.stage_id !== lead.stage_id) {

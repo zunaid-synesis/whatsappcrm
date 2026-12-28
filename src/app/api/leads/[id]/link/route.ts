@@ -3,6 +3,7 @@ import { requireRole, toErrorResponse } from '@/lib/auth/account'
 import { supabaseAdmin } from '@/lib/ai/admin-client'
 import { LEAD_COLUMNS } from '@/lib/leads/core'
 import { canEditLead } from '@/lib/leads/access'
+import { withPermissions, can } from '@/lib/auth/permissions-server'
 import { fillContactFromLead, loadAccountContact } from '@/lib/leads/link'
 
 const UUID = /^[0-9a-f-]{36}$/i
@@ -11,7 +12,8 @@ const UUID = /^[0-9a-f-]{36}$/i
 // missed it, e.g. the customer gave a different number on the form).
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
-    const { accountId, userId, role } = await requireRole('agent')
+    const ctx = await withPermissions(await requireRole('agent'))
+    const { accountId, userId, role } = ctx
     const { id } = await params
     if (!UUID.test(id)) return NextResponse.json({ error: 'Not found' }, { status: 404 })
     const body = (await request.json().catch(() => null)) as { contact_id?: unknown } | null
@@ -20,8 +22,8 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     const db = supabaseAdmin()
     const { data: lead } = await db.from('leads').select('id, owner_id, contact_id, phone, email, company').eq('id', id).eq('account_id', accountId).maybeSingle()
     if (!lead) return NextResponse.json({ error: 'Not found' }, { status: 404 })
-    if (!canEditLead(role, userId, (lead.owner_id as string | null) ?? null)) {
-      return NextResponse.json({ error: 'Only the lead owner or an admin can link this lead.' }, { status: 403 })
+    if (!canEditLead(role, userId, (lead.owner_id as string | null) ?? null, can(ctx, 'leads.assign'))) {
+      return NextResponse.json({ error: 'Only the lead owner or an admin or team lead can link this lead.' }, { status: 403 })
     }
     const contact = await loadAccountContact(db, accountId, contactId)
     if (!contact) return NextResponse.json({ error: 'Not found' }, { status: 404 })

@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { getCurrentAccount, requireRole, toErrorResponse } from '@/lib/auth/account'
 import { supabaseAdmin } from '@/lib/ai/admin-client'
 import { hasMinRole } from '@/lib/auth/roles'
+import { withPermissions, can } from '@/lib/auth/permissions-server'
 import { checkRateLimit, rateLimitResponse } from '@/lib/rate-limit'
 import { LEAD_COLUMNS, LEAD_SOURCES, cleanLeadInput, type LeadSource } from '@/lib/leads/core'
 import { createLead, loadStages } from '@/lib/leads/server'
@@ -62,7 +63,8 @@ export async function GET(request: Request) {
 // Add a lead by hand. 409 with the existing lead when the person is already a lead (unless force).
 export async function POST(request: Request) {
   try {
-    const { accountId, userId, role } = await requireRole('agent')
+    const ctx = await withPermissions(await requireRole('agent'))
+    const { accountId, userId, role } = ctx
     const limit = checkRateLimit(`lead-add:${userId}`, { limit: 60, windowMs: 10 * 60_000 })
     if (!limit.success) return rateLimitResponse(limit)
     const body = (await request.json().catch(() => null)) as Record<string, unknown> | null
@@ -73,7 +75,7 @@ export async function POST(request: Request) {
     let ownerId: string | null = null
     if (body?.owner === 'me') ownerId = userId
     else if (typeof body?.owner === 'string' && UUID.test(body.owner)) {
-      if (!hasMinRole(role, 'admin') && body.owner !== userId) return NextResponse.json({ error: 'Only admins can assign leads to others.' }, { status: 403 })
+      if (!hasMinRole(role, 'admin') && !can(ctx, 'leads.assign') && body.owner !== userId) return NextResponse.json({ error: 'Only admins and team leads can assign leads to others.' }, { status: 403 })
       if (!(await isMember(db, accountId, body.owner))) return NextResponse.json({ error: 'Unknown team member.' }, { status: 400 })
       ownerId = body.owner
     }

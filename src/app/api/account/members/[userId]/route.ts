@@ -61,8 +61,22 @@ export async function PATCH(
     const { userId } = await params;
 
     const body = (await request.json().catch(() => null)) as
-      | { role?: unknown }
+      | { role?: unknown; roleId?: unknown }
       | null;
+
+    // CC1: a role from Settings → Roles.
+    if (typeof body?.roleId === "string") {
+      if (!/^[0-9a-f-]{36}$/i.test(body.roleId)) {
+        return NextResponse.json({ error: t('account.members.roleInvalid') }, { status: 400 });
+      }
+      const { error } = await ctx.supabase.rpc("set_member_custom_role", {
+        p_user_id: userId,
+        p_role_id: body.roleId,
+      });
+      if (error) return rpcErrorToResponse(error);
+      return NextResponse.json({ ok: true });
+    }
+
     const role = body?.role;
 
     if (!isAccountRole(role)) {

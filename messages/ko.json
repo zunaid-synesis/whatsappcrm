@@ -2085,7 +2085,8 @@
       "api": "API 키",
       "lead-stages": "리드 단계",
       "lead-sources": "리드 출처",
-      "email": "이메일"
+      "email": "이메일",
+      "roles": "역할 및 권한"
     },
     "groups": {
       "account": "계정",
@@ -4198,5 +4199,68 @@
         "BD": "방글라데시"
       }
     }
+  },
+  "Roles": {
+    "title": "역할 및 권한",
+    "desc": "팀의 역할을 만들고 각 역할이 할 수 있는 일을 선택하세요. 팀원 페이지에서 멤버에게 역할을 지정합니다.",
+    "newRole": "새 역할",
+    "adminOnly": "소유자와 관리자만 역할을 변경할 수 있습니다.",
+    "ready": "기본 역할",
+    "counts": "멤버 {members}명, 초대 {invitations}건",
+    "allPermissions": "모든 권한",
+    "permissionCount": "권한 {count}개",
+    "edit": "편집",
+    "delete": "삭제",
+    "editTitle": "{name} 편집",
+    "newTitle": "새 역할",
+    "name": "이름",
+    "description": "설명 (선택)",
+    "levelLabel": "접근 수준",
+    "level": {
+      "admin": "관리자",
+      "agent": "멤버",
+      "viewer": "읽기 전용"
+    },
+    "levelHint": {
+      "admin": "설정, 멤버 및 모든 기능.",
+      "agent": "채팅, 리드, 통화를 다룹니다. 설정은 관리자만 변경합니다.",
+      "viewer": "볼 수만 있고 변경할 수 없습니다."
+    },
+    "permissions": "권한",
+    "adminHasAll": "관리자 수준 역할은 항상 모든 권한을 가집니다.",
+    "group": {
+      "leads": "리드",
+      "calls": "통화",
+      "team": "팀"
+    },
+    "perm": {
+      "leads_view_all": "모든 리드 보기",
+      "leads_assign": "리드 배정 및 회수",
+      "leads_filter": "필터 메뉴 사용",
+      "leads_export": "리드 내보내기",
+      "calls_view_all": "팀 전체 통화 보기",
+      "calls_qa": "녹음 듣기 및 QA",
+      "tasks_view_team": "팀 작업 보기",
+      "email_bulk": "대량 이메일 보내기",
+      "leaderboard_view": "리더보드 보기"
+    },
+    "permHint": {
+      "leads_view_all": "이 권한이 없으면 자신에게 배정된 리드만 봅니다.",
+      "leads_assign": "상담원에게 리드를 배정하고, 회수하고, 일괄 분배합니다.",
+      "leads_filter": "모든 리드 데이터로 필터를 만들고 저장합니다.",
+      "leads_export": "리드 목록을 다운로드합니다.",
+      "calls_view_all": "모든 상담원의 통화 활동과 수치.",
+      "calls_qa": "통화 녹음을 재생하고 평가합니다.",
+      "tasks_view_team": "자신뿐 아니라 모든 상담원의 작업.",
+      "email_bulk": "필터된 목록의 여러 연락처에 한 번에 이메일을 보냅니다.",
+      "leaderboard_view": "판매와 통화 순위."
+    },
+    "cancel": "취소",
+    "save": "저장",
+    "saved": "역할을 저장했습니다",
+    "saveFailed": "역할을 저장하지 못했습니다",
+    "deleteConfirm": "“{name}” 역할을 삭제할까요?",
+    "deleted": "역할을 삭제했습니다",
+    "deleteFailed": "역할을 삭제하지 못했습니다"
   }
 }

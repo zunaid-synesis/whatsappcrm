@@ -146,7 +146,7 @@ export async function GET() {
     const { data, error } = await ctx.supabase
       .from("account_invitations")
       .select(
-        "id, role, label, created_by_user_id, created_at, expires_at, accepted_at, accepted_by_user_id",
+        "id, role, custom_role_id, label, created_by_user_id, created_at, expires_at, accepted_at, accepted_by_user_id",
       )
       .eq("account_id", ctx.accountId)
       .is("accepted_at", null)
@@ -182,10 +182,26 @@ export async function POST(request: Request) {
     if (!limit.success) return rateLimitResponse(limit);
 
     const body = (await request.json().catch(() => null)) as
-      | { role?: unknown; expiresInDays?: unknown; label?: unknown }
+      | { role?: unknown; roleId?: unknown; expiresInDays?: unknown; label?: unknown }
       | null;
 
-    const role = body?.role;
+    // CC1: invite with a role from Settings → Roles; its access level
+    // becomes the invitation's role.
+    let role: unknown = body?.role;
+    let customRoleId: string | null = null;
+    if (typeof body?.roleId === "string") {
+      const { data: picked } = await ctx.supabase
+        .from("account_roles")
+        .select("id, base_role")
+        .eq("id", body.roleId)
+        .eq("account_id", ctx.accountId)
+        .maybeSingle();
+      if (!picked) {
+        return NextResponse.json({ error: t('account.invitations.roleInvalid') }, { status: 400 });
+      }
+      role = picked.base_role;
+      customRoleId = picked.id as string;
+    }
     if (!isAccountRole(role) || role === "owner") {
       // The DB CHECK already rejects 'owner', but failing fast
       // here gives a clearer 400 than the eventual constraint
@@ -225,11 +241,12 @@ export async function POST(request: Request) {
         account_id: ctx.accountId,
         token_hash: hash,
         role,
+        custom_role_id: customRoleId,
         created_by_user_id: ctx.userId,
         label,
         expires_at: expiresAt.toISOString(),
       })
-      .select("id, role, label, expires_at, created_at")
+      .select("id, role, custom_role_id, label, expires_at, created_at")
       .single();
 
     if (error || !data) {

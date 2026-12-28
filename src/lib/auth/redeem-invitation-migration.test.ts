@@ -12,6 +12,7 @@ const migrations = readdirSync(migrationsDir)
 const tablesWithoutDomainData = new Set([
   "profiles",
   "account_invitations",
+  "account_roles",
   "member_presence",
   "pending_message_statuses",
   // Cosmetic only (name, logo, colors): fine to drop with an empty

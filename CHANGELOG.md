@@ -9,6 +9,17 @@ Versions follow [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Pre-1.0, `MINOR` bumps cover new modules; `PATCH` bumps cover bug fixes
 and polish.
 
+## [Unreleased] — Roles and permissions
+
+> **Migration required:** apply `supabase/migrations/094_roles.sql`
+> before deploying the code. It adds workspace roles, gives every
+> workspace four ready roles (Admin, Team lead, Agent, Viewer) and moves
+> each member to the one matching their current role.
+
+- Settings → Roles & permissions: create roles and tick what each can do.
+- Members page and invite links use these roles.
+- Team leads can assign and reassign leads.
+
 ## [Unreleased] — Duplicate detection and merging
 
 > **Migration required:** apply `supabase/migrations/093_duplicates.sql`

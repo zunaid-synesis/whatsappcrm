@@ -75,6 +75,8 @@ export interface AccountMember {
   email: string | null;
   avatar_url: string | null;
   role: AccountRole;
+  /** The member's role row (CC1); null for the owner. */
+  role_id: string | null;
   joined_at: string;
 }
 

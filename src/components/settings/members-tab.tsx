@@ -83,23 +83,25 @@ interface Member {
   email: string | null;
   avatar_url: string | null;
   role: AccountRole;
+  role_id: string | null;
   joined_at: string;
+}
+
+interface RoleOption {
+  id: string;
+  name: string;
+  base_role: AccountRole;
 }
 
 interface Invitation {
   id: string;
   role: 'admin' | 'agent' | 'viewer';
+  custom_role_id: string | null;
   label: string | null;
   created_at: string;
   expires_at: string;
 }
 
-// These roles are translated via `useTranslations("Settings.roles")` where they are used.
-const EDITABLE_ROLES: { value: AccountRole }[] = [
-  { value: 'admin' },
-  { value: 'agent' },
-  { value: 'viewer' },
-];
 
 // Per-role chip metadata (icon / label / colour) lives in the shared
 // ROLE_META module so this roster and the Overview identity chip can't
@@ -132,6 +134,9 @@ export function MembersTab() {
   const { getPresence, getRow, now } = usePresence();
 
   const [members, setMembers] = useState<Member[]>([]);
+  const [roles, setRoles] = useState<RoleOption[]>([]);
+  const roleName = (roleId: string | null, base: AccountRole) =>
+    base === 'owner' ? tRoles('owner') : roles.find((r) => r.id === roleId)?.name ?? tRoles(base);
   const [invitations, setInvitations] = useState<Invitation[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -143,12 +148,17 @@ export function MembersTab() {
 
   const loadEverything = useCallback(async () => {
     try {
-      const [mres, ires] = await Promise.all([
+      const [mres, ires, rres] = await Promise.all([
         fetch('/api/account/members', { cache: 'no-store' }),
         canManageMembers
           ? fetch('/api/account/invitations', { cache: 'no-store' })
           : Promise.resolve(null),
+        fetch('/api/account/roles', { cache: 'no-store' }).catch(() => null),
       ]);
+      if (rres?.ok) {
+        const rdata = (await rres.json()) as { roles: RoleOption[] };
+        setRoles(rdata.roles ?? []);
+      }
 
       if (!mres.ok) {
         const payload = await mres.json().catch(() => ({}));
@@ -181,8 +191,12 @@ export function MembersTab() {
     void loadEverything();
   }, [loadEverything]);
 
-  async function handleRoleChange(member: Member, nextRole: AccountRole) {
-    if (member.role === nextRole) return;
+  async function handleRoleChange(member: Member, nextRoleId: string) {
+    if (member.role_id === nextRoleId) return;
+    const picked = roles.find((r) => r.id === nextRoleId);
+    if (!picked) return;
+    const nextRole = picked.base_role;
+    const previousRoleId = member.role_id;
     // Optimistic update — flip the dropdown immediately so the UI
     // feels snappy. If the server PATCH fails we revert below so
     // the dropdown doesn't lie about the persisted state.
@@ -190,14 +204,14 @@ export function MembersTab() {
     setPendingMemberAction(member.user_id);
     setMembers((prev) =>
       prev.map((m) =>
-        m.user_id === member.user_id ? { ...m, role: nextRole } : m,
+        m.user_id === member.user_id ? { ...m, role: nextRole, role_id: nextRoleId } : m,
       ),
     );
     try {
       const res = await fetch(`/api/account/members/${member.user_id}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ role: nextRole }),
+        body: JSON.stringify({ roleId: nextRoleId }),
       });
       if (!res.ok) {
         // Revert the optimistic flip. The toast on its own wasn't
@@ -207,19 +221,19 @@ export function MembersTab() {
         // `member.role === nextRole` guard at the top).
         setMembers((prev) =>
           prev.map((m) =>
-            m.user_id === member.user_id ? { ...m, role: previousRole } : m,
+            m.user_id === member.user_id ? { ...m, role: previousRole, role_id: previousRoleId } : m,
           ),
         );
         const payload = await res.json().catch(() => ({}));
         toast.error(payload.error || t('updateRoleFailed'));
         return;
       }
-      toast.success(t('updatedToast', { name: member.full_name || t('unnamed'), role: tRoles(nextRole) }));
+      toast.success(t('updatedToast', { name: member.full_name || t('unnamed'), role: picked.name }));
     } catch (err) {
       // Same revert on network failure.
       setMembers((prev) =>
         prev.map((m) =>
-          m.user_id === member.user_id ? { ...m, role: previousRole } : m,
+          m.user_id === member.user_id ? { ...m, role: previousRole, role_id: previousRoleId } : m,
         ),
       );
       console.error('[MembersTab] role change error:', err);
@@ -416,25 +430,25 @@ export function MembersTab() {
                         changes go through transfer, which lands later). */}
                     {canManageMembers && !isOwnerRow && !isSelf ? (
                       <Select
-                        value={member.role}
+                        value={member.role_id ?? ''}
                         onValueChange={(v) =>
                           // Base UI Select can emit null on clear. We
                           // don't expose a clear affordance, so the
                           // guard is defensive — but the typed
                           // signature requires it.
-                          v && handleRoleChange(member, v as AccountRole)
+                          v && handleRoleChange(member, v as string)
                         }
                       >
                         <SelectTrigger
                           className="w-32 bg-muted border-border text-foreground"
                           disabled={isBusy}
                         >
-                          <SelectValue>{tRoles(member.role)}</SelectValue>
+                          <SelectValue>{roleName(member.role_id, member.role)}</SelectValue>
                         </SelectTrigger>
                         <SelectContent>
-                          {EDITABLE_ROLES.map((r) => (
-                            <SelectItem key={r.value} value={r.value}>
-                              {tRoles(r.value)}
+                          {roles.map((r) => (
+                            <SelectItem key={r.id} value={r.id}>
+                              {r.name}
                             </SelectItem>
                           ))}
                         </SelectContent>
@@ -444,7 +458,7 @@ export function MembersTab() {
                         className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-medium ${roleMeta.className}`}
                       >
                         <RoleIcon className="size-3.5" />
-                        {tRoles(member.role)}
+                        {roleName(member.role_id, member.role)}
                       </span>
                     )}
 
@@ -530,7 +544,7 @@ export function MembersTab() {
                             className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-medium ${inviteRoleMeta.className}`}
                           >
                             <InviteRoleIcon className="size-3" />
-                            {tRoles(inv.role)}
+                            {roleName(inv.custom_role_id, inv.role)}
                           </span>
                         </div>
                         <p className="mt-0.5 text-xs text-muted-foreground">

@@ -14,7 +14,7 @@
 // shouts this in copy.
 // ============================================================
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { Copy, Loader2, MessageCircle, Sparkles } from 'lucide-react';
 
@@ -60,9 +60,17 @@ const EXPIRY_OPTIONS = [
 // rather than letting the user submit and bounce off a 400.
 const MAX_LABEL_LEN = 80;
 
+interface RoleOption {
+  id: string;
+  name: string;
+  base_role: InviteRole;
+  description: string | null;
+  system_key: string | null;
+}
+
 interface CreatedInvite {
   url: string;
-  role: InviteRole;
+  roleName: string;
   expiresInDays: number;
   /** Snapshotted at creation time so a later account rename can't
    *  retroactively change the wa.me message text on the result step. */
@@ -77,14 +85,33 @@ export function InviteMemberDialog({
   const t = useTranslations('Settings.invite');
   const tRoles = useTranslations('Settings.roles');
   const { account } = useAuth();
-  const [role, setRole] = useState<InviteRole>('agent');
+  const [roles, setRoles] = useState<RoleOption[]>([]);
+  const [roleId, setRoleId] = useState<string>('');
+  const picked = roles.find((r) => r.id === roleId) ?? null;
+
+  useEffect(() => {
+    if (!open) return;
+    let live = true;
+    fetch('/api/account/roles')
+      .then((r) => (r.ok ? r.json() : { roles: [] }))
+      .then((d: { roles?: RoleOption[] }) => {
+        if (!live) return;
+        const list = d.roles ?? [];
+        setRoles(list);
+        setRoleId((cur) => cur || (list.find((r) => r.system_key === 'agent') ?? list[0])?.id || '');
+      })
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [open]);
   const [expiry, setExpiry] = useState<string>('7');
   const [label, setLabel] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [result, setResult] = useState<CreatedInvite | null>(null);
 
   function reset() {
-    setRole('agent');
+    setRoleId('');
     setExpiry('7');
     setLabel('');
     setResult(null);
@@ -109,7 +136,7 @@ export function InviteMemberDialog({
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          role,
+          roleId,
           expiresInDays: Number(expiry),
           label: trimmedLabel || undefined,
         }),
@@ -128,7 +155,7 @@ export function InviteMemberDialog({
 
       setResult({
         url: data.url,
-        role,
+        roleName: picked?.name ?? '',
         expiresInDays: data.expiresInDays,
         // Snapshot the account name into the result so the wa.me
         // share message has team context. Falls back to a generic
@@ -190,7 +217,7 @@ export function InviteMemberDialog({
               </DialogTitle>
               <DialogDescription className="text-muted-foreground">
                 {t.rich('inviteCreatedDesc', {
-                  role: tRoles(result.role),
+                  role: result.roleName,
                   days: result.expiresInDays,
                   bold: (chunks: React.ReactNode) => <strong>{chunks}</strong>
                 })}
@@ -270,20 +297,20 @@ export function InviteMemberDialog({
               <div className="space-y-2">
                 <Label className="text-muted-foreground">{t('roleLabel')}</Label>
                 <Select
-                  value={role}
-                  onValueChange={(v) => v && setRole(v as InviteRole)}
+                  value={roleId}
+                  onValueChange={(v) => v && setRoleId(v as string)}
                 >
                   <SelectTrigger className="w-full bg-muted border-border text-foreground">
-                    <SelectValue>{tRoles(role)}</SelectValue>
+                    <SelectValue>{picked?.name ?? ''}</SelectValue>
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="admin">{tRoles('admin')}</SelectItem>
-                    <SelectItem value="agent">{tRoles('agent')}</SelectItem>
-                    <SelectItem value="viewer">{tRoles('viewer')}</SelectItem>
+                    {roles.map((r) => (
+                      <SelectItem key={r.id} value={r.id}>{r.name}</SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
                 <p className="text-xs text-muted-foreground">
-                  {tRoles(`${role}Hint` as 'adminHint' | 'agentHint' | 'viewerHint')}
+                  {picked?.description || (picked ? tRoles(`${picked.base_role}Hint` as 'adminHint' | 'agentHint' | 'viewerHint') : '')}
                 </p>
               </div>
 
@@ -334,7 +361,7 @@ export function InviteMemberDialog({
               </Button>
               <Button
                 onClick={handleCreate}
-                disabled={submitting}
+                disabled={submitting || !roleId}
                 className="bg-primary hover:bg-primary/90 text-primary-foreground"
               >
                 {submitting ? (
