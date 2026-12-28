@@ -19,8 +19,8 @@ What we build on (already live):
 - CC1 roles and permissions: live.
 - CC10 Mixpanel and data sources: live; update (phone/email/both
   matching, bulk profile properties) committed, waiting for go-live.
-- Order from here: CC2, then CC14 (leads dashboard, which needs CC2 so
-  each person sees their own numbers), then CC3 onwards.
+- CC2 lead visibility: live. CC14 leads dashboard: committed, waiting for go-live.
+- Next: CC3 onwards.
 
 ## Decisions (owner, 2026-12-28)
 - Agents see only leads assigned to them; no unassigned pool for agents.
@@ -81,6 +81,17 @@ What we build on (already live):
   count as connected or unreachable in Settings.
 - A detailed call activity log: every call with time, length, outcome,
   note, agent, lead, and recording (after CC7), with filters.
+
+- **Softphone per person** (owner, 2026-12-28): each agent has their own
+  softphone API connection (key, extension or user id), because the phone
+  system tracks calls per user. A person can set up their own in their
+  profile, or an admin or team lead sets it up for them under Settings →
+  Team. New permission in Roles: **Manage others' softphone settings**
+  (`phone.manage_others`; owner and admin always have it). Keys are stored
+  encrypted and never shown again after saving; agents see only whether
+  theirs is connected. Calls and recordings from the phone system are tied
+  to the agent whose connection they came from. Waiting on the choice of
+  phone system before building.
 
 ## CC7 — Call recordings and QA
 - The phone system tells the CRM when a call starts, is answered and

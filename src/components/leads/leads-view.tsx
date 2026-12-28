@@ -87,15 +87,16 @@ export function LeadsView() {
   useEffect(() => {
     const saved = window.localStorage.getItem(VIEW_KEY);
     if (saved === 'board') queueMicrotask(() => setView('board'));
-    // Links from alerts: /leads?lead=<id>, /leads?owner=none, /leads?follow=overdue
+    // Links from alerts and the dashboard: /leads?lead=<id>, ?owner=none, ?follow=overdue, ?stage=<id>
     const url = new URLSearchParams(window.location.search);
     const lead = url.get('lead');
     const owner = url.get('owner');
     const follow = url.get('follow');
-    if (lead || owner || follow) {
+    const stage = url.get('stage');
+    if (lead || owner || follow || stage) {
       queueMicrotask(() => {
         if (lead && /^[0-9a-f-]{36}$/i.test(lead)) setOpenId(lead);
-        if (owner || follow) setFilters((f) => ({ ...f, owner: owner ?? f.owner, follow: follow ?? f.follow }));
+        if (owner || follow || stage) setFilters((f) => ({ ...f, owner: owner ?? f.owner, follow: follow ?? f.follow, stage: stage && /^[0-9a-f-]{36}$/i.test(stage) ? stage : f.stage }));
       });
     }
     fetchStages().then(setStages).catch(() => undefined);

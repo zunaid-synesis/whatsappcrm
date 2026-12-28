@@ -9,6 +9,12 @@ Versions follow [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Pre-1.0, `MINOR` bumps cover new modules; `PATCH` bumps cover bug fixes
 and polish.
 
+## [Unreleased] — Leads dashboard
+
+- Dashboard: a new **Leads** view (pick it next to the date range) with
+  lead numbers, trends, stages, sources, the team and recent activity.
+  No migration.
+
 ## [Unreleased] — Lead visibility by role
 
 **Migration required:** `096_lead_visibility.sql`.

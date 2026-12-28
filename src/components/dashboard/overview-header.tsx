@@ -1,5 +1,7 @@
 'use client'
 
+import type React from 'react'
+
 import { useRouter } from 'next/navigation'
 import { Briefcase, ChevronDown, Plus, Radio, UserPlus, Zap } from 'lucide-react'
 import { useTranslations } from 'next-intl'
@@ -43,12 +45,15 @@ export function OverviewHeader({
   name,
   range,
   onRangeChange,
+  viewPicker,
 }: {
   data: DashboardOverview | null
   now: number
   name: string | null
   range: OverviewRange
   onRangeChange: (range: OverviewRange) => void
+  /** CC14: the Conversations / Leads picker. */
+  viewPicker?: React.ReactNode
 }) {
   const t = useTranslations('Dashboard.overview.header')
   const router = useRouter()
@@ -87,6 +92,7 @@ export function OverviewHeader({
         )}
       </div>
       <div className="flex flex-wrap items-center gap-2">
+        {viewPicker}
         <WhatsAppHealthChip />
         <Tabs value={String(range)} onValueChange={(v) => onRangeChange(Number(v) as OverviewRange)}>
           <TabsList aria-label={t('rangeLabel')}>

@@ -30,6 +30,10 @@ import { PipelineCard } from '@/components/dashboard/pipeline-card'
 import { ReplyQueueCard } from '@/components/dashboard/reply-queue-card'
 import { SetupChecklist } from '@/components/dashboard/setup-checklist'
 import { TeamCard } from '@/components/dashboard/team-card'
+import { LeadsDashboard } from '@/components/dashboard/leads-dashboard'
+
+type DashView = 'conversations' | 'leads'
+const VIEW_KEY = 'wacrm.dashboard.view'
 
 const POLL_MS = 60_000
 const REALTIME_DEBOUNCE_MS = 2_000
@@ -47,6 +51,14 @@ function DashboardPageInner() {
   const router = useRouter()
   const searchParams = useSearchParams()
   const range = parseOverviewRange(searchParams.get('range'))
+  const tv = useTranslations('Dashboard.view')
+  // ?view=leads wins; otherwise the view this person picked last time.
+  const viewParam = searchParams.get('view')
+  const [savedView, setSavedView] = useState<DashView>('conversations')
+  useEffect(() => {
+    if (window.localStorage.getItem(VIEW_KEY) === 'leads') queueMicrotask(() => setSavedView('leads'))
+  }, [])
+  const view: DashView = viewParam === 'leads' || viewParam === 'conversations' ? viewParam : savedView
   const { defaultCurrency, profile } = useAuth()
 
   const [overview, setOverview] = useState<DashboardOverview | null>(null)
@@ -120,6 +132,17 @@ function DashboardPageInner() {
     [router, searchParams],
   )
 
+  const handleViewChange = useCallback(
+    (next: DashView) => {
+      window.localStorage.setItem(VIEW_KEY, next)
+      setSavedView(next)
+      const params = new URLSearchParams(searchParams.toString())
+      params.set('view', next)
+      router.replace(`/dashboard?${params.toString()}`, { scroll: false })
+    },
+    [router, searchParams],
+  )
+
   const data = overview?.days === range ? overview : null
 
   const onlineCount = useMemo(
@@ -149,9 +172,22 @@ function DashboardPageInner() {
         name={profile?.full_name ?? null}
         range={range}
         onRangeChange={handleRangeChange}
+        viewPicker={
+          <select
+            className="h-8 rounded-md border border-input bg-background px-2 text-sm"
+            value={view}
+            onChange={(e) => handleViewChange(e.target.value as DashView)}
+            aria-label={tv('label')}
+          >
+            <option value="conversations">{tv('conversations')}</option>
+            <option value="leads">{tv('leads')}</option>
+          </select>
+        }
       />
 
-      {data && needsSetup(data.setup) ? (
+      {view === 'leads' ? (
+        <LeadsDashboard range={range} />
+      ) : data && needsSetup(data.setup) ? (
         <SetupChecklist setup={data.setup} />
       ) : (
         <>

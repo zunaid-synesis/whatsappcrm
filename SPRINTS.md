@@ -785,3 +785,11 @@ Built ahead of CC2–CC9 at the owner's request. Migration 095. Guide:
 - Adding a lead someone else already has says it is assigned to a teammate,
   without showing it. Claiming from the pool needs `leads.view_all`.
 - Same rules in the database (migration 096) for direct reads.
+
+## Sprint 19 — CC14: leads dashboard
+- Conversations / Leads picker on the Dashboard; the choice is remembered.
+- Leads view: attention tiles (unassigned, overdue follow-ups, gone quiet),
+  new leads, won, win rate and calls against the previous period, leads
+  over time, by stage, by source, team table and recent lead activity.
+- Agents see only their own numbers (CC2); admins and team leads can pick
+  one agent. Same date ranges as the current dashboard.
