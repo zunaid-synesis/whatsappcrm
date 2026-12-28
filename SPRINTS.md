@@ -11,7 +11,11 @@ deploy) happens only after the owner approves it.
 | 3 | Softphone click-to-call | Live |
 | 4 | Security review (runs in parallel, read-only) | Done: report in docs/security-review.md (local only) |
 | 5 | Push notifications (PC + mobile) | Live |
-| 6–9 | Calendar and demo booking | 6 live; 7 built (not live); 8–9 planned |
+| 6–9 | Calendar and demo booking | Live |
+| 10–13 | Leads page, lead sources, calling, one customer view | Live |
+| — | Auto-leads from chats + round-robin, pick leads to call | Live |
+| — | Email through SendGrid | Built on `feature/gemini-ai` (not live) |
+| 14 | Client demo self-booking (requests, accept/decline, Book a demo step) | Built on `feature/client-demo-booking` (not live) |
 
 ---
 
@@ -646,3 +650,40 @@ same person's chats, calls, notes and meetings are always together.
   (optionally a specific stage) and "Call Logged" (optionally a specific
   outcome); new step "Move Lead Stage". The step doesn't fire "Lead Stage
   Changed" again, so automations can't loop.
+
+## Sprint 14: Client demo self-booking
+
+Clients pick a free time themselves; the team accepts or declines.
+
+### Sprint 14 as built
+
+- Migration 092: `booking_pages.require_approval` (default on),
+  `meetings.accepted_at`, meeting statuses `requested` and `declined`,
+  the no-double-booking rule covers `scheduled` and `requested` (Calendly
+  and calendar imports still left out, as in 083), notification type
+  `meeting_requested`, flow step `send_booking`.
+- Busy times: the booking page shows every time in working hours; taken
+  ones are greyed out and say "Busy", with no name or reason. Waiting
+  requests count as taken.
+- Requests: with approval on, a booking is saved as a request. The page
+  says "Request sent" and shows no join link. The client gets a "we got
+  your request" message and can move or withdraw it from the manage link
+  (withdrawn = cancelled, which frees the time).
+- Accept / Decline (host or admin only) in the meeting sheet, the chat's
+  meeting note and a "Waiting requests" list on the Calendar page (the
+  push alert opens it). Accept is refused if the time has passed, the
+  client moved the request after it was opened, or there is no meeting
+  link (none typed, no link on the meeting, no fixed link, no Google or
+  Outlook calendar that creates one). Accepted: the client gets the join
+  link; declined: a link to pick another time. Moving an accepted demo
+  keeps it accepted. Reminders count from when it was accepted.
+- When a message can't reach the client (WhatsApp outside 24 hours and no
+  template chosen, Messenger outside 24 hours, send failed), the CRM says
+  "The customer was not notified" with the reason: a warning after Accept
+  or Decline, on the waiting list, and in the chat's meeting note.
+- Booking page settings: "Approve bookings first" switch.
+- Flows: new step **Book a demo**: text plus a button that opens the
+  client's own booking link (WhatsApp cta_url, Messenger web_url). Choose
+  the member and meeting type, or use the chat's assigned agent and their
+  first type. If no link can be made, or the send fails, the chat goes to
+  a person.

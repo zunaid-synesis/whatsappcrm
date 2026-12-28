@@ -9,6 +9,26 @@ Versions follow [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Pre-1.0, `MINOR` bumps cover new modules; `PATCH` bumps cover bug fixes
 and polish.
 
+## [Unreleased] — Client demo self-booking
+
+> **Migration required:** apply `supabase/migrations/092_demo_requests.sql`
+> before deploying the code. It turns approval **on** for every existing
+> booking page, so new public bookings become requests until someone
+> accepts them. Turn "Approve bookings first" off in Settings → Booking
+> page to keep instant bookings.
+
+### Added
+
+- Booking pages show taken times as "Busy" (no details).
+- Demo requests: bookings wait for the host to accept or decline. The
+  client is told at each step, and can move or withdraw a request.
+- Accept / Decline in the meeting sheet, the chat and a "Waiting
+  requests" list on the Calendar page, with a warning when the customer
+  could not be notified.
+- "Approve bookings first" switch in booking page settings.
+- Flow step "Book a demo": a button that opens the customer's own
+  booking link; hands the chat to a person if no link can be made.
+
 ## [0.8.1] — 2026-07-10
 
 Fixes inbound chats fragmenting into multiple threads for the same
