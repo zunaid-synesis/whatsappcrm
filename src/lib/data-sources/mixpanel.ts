@@ -127,3 +127,26 @@ export async function exportEvents(
   }
   return { complete: true, lines }
 }
+
+export interface PropertyInfo {
+  name: string
+  /** How many of the sampled profiles have it. */
+  count: number
+  sample: string | null
+}
+
+/** The profile properties in the project, from one page of profiles (most common first). */
+export async function sampleProfileProperties(cfg: MixpanelConfig, secret: string, fetcher: typeof fetch = fetch): Promise<{ sampled: number; properties: PropertyInfo[] }> {
+  const profiles = await engage(cfg, secret, { output_properties: [] }, fetcher)
+  const seen = new Map<string, PropertyInfo>()
+  for (const p of profiles) {
+    for (const [name, v] of Object.entries(p.properties)) {
+      const cur = seen.get(name) ?? { name, count: 0, sample: null }
+      cur.count++
+      if (cur.sample === null && v !== null && v !== undefined && v !== '' && typeof v !== 'object') cur.sample = String(v).slice(0, 60)
+      seen.set(name, cur)
+    }
+  }
+  const properties = [...seen.values()].sort((a, b) => b.count - a.count || a.name.localeCompare(b.name)).slice(0, 200)
+  return { sampled: profiles.length, properties }
+}

@@ -10,7 +10,11 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useCan } from '@/hooks/use-can';
-import { DEFAULT_MIXPANEL, FIELD_KINDS, SYNC_EVERY, type FieldKind, type MixpanelConfig } from '@/lib/data-sources/core';
+import { DEFAULT_MIXPANEL, FIELD_KINDS, SYNC_EVERY, type FieldKind, type LeadMatchField, type MixpanelConfig } from '@/lib/data-sources/core';
+
+const MATCH_FIELDS: LeadMatchField[] = ['phone', 'email', 'app_user_id'];
+const FIELD_LABEL: Record<LeadMatchField, 'fieldPhone' | 'fieldEmail' | 'fieldAppUserId'> = { phone: 'fieldPhone', email: 'fieldEmail', app_user_id: 'fieldAppUserId' };
+const DEFAULT_PROP: Record<LeadMatchField, string> = { phone: '$phone', email: '$email', app_user_id: '' };
 import { SettingsPanelHead } from './settings-panel-head';
 
 const SELECT = 'h-9 w-full rounded-md border border-input bg-background px-2 text-sm disabled:opacity-60';
@@ -70,6 +74,12 @@ export function DataSourcesSettings() {
   const [fields, setFields] = useState<Field[] | null>(null);
   const [draft, setDraft] = useState<FieldDraft | null>(null);
 
+  // Profile property picker
+  const [props, setProps] = useState<{ name: string; count: number; sample: string | null }[] | null>(null);
+  const [sampled, setSampled] = useState(0);
+  const [picked, setPicked] = useState<Set<string>>(new Set());
+  const [propFilter, setPropFilter] = useState('');
+
   // Webhook
   const [hook, setHook] = useState<{ enabled: boolean; last_sync_at: string | null } | null>(null);
   const [token, setToken] = useState<string | null>(null);
@@ -109,7 +119,24 @@ export function DataSourcesSettings() {
     );
   }
 
-  const mpBody = () => ({ ...form, secret: form.secret || undefined });
+  const toggleRule = (f: LeadMatchField) =>
+    setForm((x) => ({
+      ...x,
+      match: x.match.some((r) => r.field === f)
+        ? x.match.filter((r) => r.field !== f)
+        : MATCH_FIELDS.filter((k) => k === f || x.match.some((r) => r.field === k)).map((k) => x.match.find((r) => r.field === k) ?? { field: k, property: DEFAULT_PROP[k] || null }),
+    }));
+  const setRuleProp = (f: LeadMatchField, property: string) =>
+    setForm((x) => ({ ...x, match: x.match.map((r) => (r.field === f ? { ...r, property } : r)) }));
+
+  // Profile mode can't use the app user id; user-id mode sends no properties.
+  const mpBody = () => ({
+    ...form,
+    secret: form.secret || undefined,
+    match: form.match
+      .filter((r) => form.match_mode === 'distinct_id' || r.field !== 'app_user_id')
+      .map((r) => ({ field: r.field, property: form.match_mode === 'profile_property' ? r.property : null })),
+  });
 
   const runTest = async () => {
     setBusy('test');
@@ -186,6 +213,35 @@ export function DataSourcesSettings() {
     await loadFields();
   };
 
+  const loadProps = async () => {
+    setBusy('props');
+    try {
+      const j = await send('/api/data-sources/mixpanel/properties', 'POST');
+      setProps((j.properties as { name: string; count: number; sample: string | null }[]) ?? []);
+      setSampled(Number(j.sampled) || 0);
+      setPicked(new Set());
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : t('failed'));
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const addProps = async () => {
+    setBusy('addProps');
+    try {
+      const j = await send('/api/data-sources/fields/bulk', 'POST', { properties: [...picked] });
+      toast.success(t('propsAdded', { count: Number(j.added) || 0 }));
+      setProps(null);
+      setPicked(new Set());
+      await loadFields();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : t('failed'));
+    } finally {
+      setBusy(null);
+    }
+  };
+
   const newToken = async () => {
     if (hook?.enabled && !window.confirm(t('tokenReplaceConfirm'))) return;
     try {
@@ -258,21 +314,30 @@ export function DataSourcesSettings() {
                 <option value="distinct_id">{t('modeDistinct')}</option>
               </select>
             </div>
-            {form.match_mode === 'profile_property' && (
-              <div className="space-y-1">
-                <Label htmlFor="mp-prop">{t('matchProperty')}</Label>
-                <Input id="mp-prop" value={form.property ?? ''} onChange={(e) => setForm({ ...form, property: e.target.value })} placeholder="$phone" />
-              </div>
-            )}
-            <div className="space-y-1">
-              <Label htmlFor="mp-field">{t('leadField')}</Label>
-              <select id="mp-field" className={SELECT} value={form.lead_field} onChange={(e) => setForm({ ...form, lead_field: e.target.value as MixpanelConfig['lead_field'] })}>
-                <option value="phone">{t('fieldPhone')}</option>
-                <option value="email">{t('fieldEmail')}</option>
-                <option value="app_user_id">{t('fieldAppUserId')}</option>
-              </select>
-            </div>
           </div>
+          <fieldset className="space-y-2">
+            <legend className="text-sm font-medium">{t('matchWith')}</legend>
+            {MATCH_FIELDS.filter((f) => form.match_mode === 'distinct_id' || f !== 'app_user_id').map((f) => {
+              const rule = form.match.find((r) => r.field === f);
+              return (
+                <div key={f} className="flex flex-wrap items-center gap-3">
+                  <label className="flex w-40 items-center gap-2 text-sm">
+                    <input type="checkbox" className="size-4" checked={!!rule} onChange={() => toggleRule(f)} />
+                    {t(FIELD_LABEL[f])}
+                  </label>
+                  {rule && form.match_mode === 'profile_property' && (
+                    <Input
+                      aria-label={t('matchPropertyFor', { field: t(FIELD_LABEL[f]) })}
+                      className="h-8 max-w-56"
+                      value={rule.property ?? ''}
+                      onChange={(e) => setRuleProp(f, e.target.value)}
+                      placeholder={DEFAULT_PROP[f]}
+                    />
+                  )}
+                </div>
+              );
+            })}
+          </fieldset>
           <p className="text-xs text-muted-foreground">{form.match_mode === 'profile_property' ? t('modeProfileHint') : t('modeDistinctHint')}</p>
 
           <div className="grid gap-3 sm:grid-cols-3">
@@ -428,9 +493,65 @@ export function DataSourcesSettings() {
               </div>
             </div>
           ) : (
-            <Button variant="outline" size="sm" onClick={() => setDraft({ id: null, label: '', kind: 'happened', event_name: '', property: '', lookback_days: '' })}>
-              <Plus className="size-4" /> {t('addField')}
-            </Button>
+            <div className="flex flex-wrap gap-2">
+              <Button variant="outline" size="sm" onClick={() => setDraft({ id: null, label: '', kind: 'happened', event_name: '', property: '', lookback_days: '' })}>
+                <Plus className="size-4" /> {t('addField')}
+              </Button>
+              {mp && !props && (
+                <Button variant="outline" size="sm" onClick={() => void loadProps()} disabled={busy !== null}>
+                  {busy === 'props' ? <Loader2 className="size-4 animate-spin" /> : <Plus className="size-4" />} {t('addProps')}
+                </Button>
+              )}
+            </div>
+          )}
+
+          {props && (
+            <div className="space-y-2 rounded-md border border-border p-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-sm font-medium">{t('propsTitle', { count: props.length, sampled })}</p>
+                <Input className="h-8 max-w-56" value={propFilter} onChange={(e) => setPropFilter(e.target.value)} placeholder={t('propsSearch')} />
+              </div>
+              <div className="max-h-72 space-y-1 overflow-y-auto">
+                {props
+                  .filter((p) => !propFilter || p.name.toLowerCase().includes(propFilter.toLowerCase()))
+                  .map((p) => {
+                    const added = (fields ?? []).some((f) => f.kind === 'profile_property' && f.property === p.name);
+                    return (
+                      <label key={p.name} className="flex items-center gap-2 text-sm">
+                        <input
+                          type="checkbox"
+                          className="size-4"
+                          checked={added || picked.has(p.name)}
+                          disabled={added}
+                          onChange={() =>
+                            setPicked((s) => {
+                              const n = new Set(s);
+                              if (n.has(p.name)) n.delete(p.name);
+                              else n.add(p.name);
+                              return n;
+                            })
+                          }
+                        />
+                        <span className="font-mono text-xs">{p.name}</span>
+                        <span className="truncate text-xs text-muted-foreground">
+                          {p.sample ? `“${p.sample}” · ` : ''}
+                          {t('propsHave', { count: p.count, sampled })}
+                          {added ? ` · ${t('propsAlready')}` : ''}
+                        </span>
+                      </label>
+                    );
+                  })}
+              </div>
+              {props.length === 0 && <p className="text-xs text-muted-foreground">{t('propsNone')}</p>}
+              <div className="flex justify-end gap-2">
+                <Button variant="ghost" size="sm" onClick={() => setProps(null)}>
+                  {t('cancel')}
+                </Button>
+                <Button size="sm" onClick={() => void addProps()} disabled={busy !== null || picked.size === 0}>
+                  {busy === 'addProps' && <Loader2 className="size-4 animate-spin" />} {t('propsAdd', { count: picked.size })}
+                </Button>
+              </div>
+            </div>
           )}
         </CardContent>
       </Card>

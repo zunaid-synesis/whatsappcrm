@@ -2,7 +2,7 @@ import { NextResponse, after } from 'next/server'
 import { getCurrentAccount, requireRole, toErrorResponse } from '@/lib/auth/account'
 import { supabaseAdmin } from '@/lib/ai/admin-client'
 import { cleanFieldInput } from '@/lib/data-sources/core'
-import { loadFields, recomputeAccount } from '@/lib/data-sources/server'
+import { loadFields, recomputeAccount, refreshProfilesSoon } from '@/lib/data-sources/server'
 
 // Activity fields. GET: any member. POST: admins.
 export async function GET() {
@@ -32,6 +32,7 @@ export async function POST(request: Request) {
     if (clean.field.event_name && !existing.some((f) => f.event_name === clean.field.event_name)) {
       await db.from('data_sources').update({ events_cursor: null, next_sync_at: new Date().toISOString() }).eq('account_id', accountId).eq('kind', 'mixpanel')
     }
+    if (clean.field.kind === 'profile_property') await refreshProfilesSoon(db, accountId)
     after(() => recomputeAccount(supabaseAdmin(), accountId).catch((e) => console.error('[fields] recompute failed', e)))
     return NextResponse.json({ field: data }, { status: 201 })
   } catch (err) {

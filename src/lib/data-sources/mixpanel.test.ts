@@ -59,3 +59,22 @@ describe('mixpanel client', () => {
     expect(seen.url).toContain('https://data-eu.mixpanel.com/api/2.0/export?project_id=42&from_date=2026-12-01&to_date=2026-12-07&event=')
   })
 })
+
+describe('sampleProfileProperties', () => {
+  it('lists properties, most common first, with a sample value', async () => {
+    const { sampleProfileProperties } = await import('./mixpanel')
+    const body = { results: [
+      { $distinct_id: 'a', $properties: { $email: 'a@x.com', plan: 'pro', tags: ['x'] } },
+      { $distinct_id: 'b', $properties: { $email: 'b@x.com', tags: ['y'] } },
+    ] }
+    const seen: { init?: RequestInit } = {}
+    const out = await sampleProfileProperties(cfg, 's', fakeFetch(new Response(JSON.stringify(body)), seen))
+    expect(out.sampled).toBe(2)
+    expect(out.properties).toEqual([
+      { name: '$email', count: 2, sample: 'a@x.com' },
+      { name: 'tags', count: 2, sample: null },
+      { name: 'plan', count: 1, sample: 'pro' },
+    ])
+    expect(new URLSearchParams(String(seen.init?.body)).has('output_properties')).toBe(false)
+  })
+})

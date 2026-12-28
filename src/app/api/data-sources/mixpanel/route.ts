@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server'
 import { requireRole, toErrorResponse } from '@/lib/auth/account'
 import { supabaseAdmin } from '@/lib/ai/admin-client'
 import { encrypt } from '@/lib/whatsapp/encryption'
-import { cleanMixpanelInput } from '@/lib/data-sources/core'
+import { cleanMixpanelInput, sameMatching } from '@/lib/data-sources/core'
 import { loadSource, mixpanelConfig } from '@/lib/data-sources/server'
 
 // Settings → Data sources → Mixpanel. Admins only; the secret never leaves the server.
@@ -39,8 +39,7 @@ export async function PUT(request: Request) {
     if ('error' in clean) return NextResponse.json({ error: clean.error }, { status: 400 })
     const prev = existing ? mixpanelConfig(existing) : null
     // A different project or matching rule starts matching and events again.
-    const restart = !prev || prev.project_id !== clean.config.project_id || prev.region !== clean.config.region ||
-      prev.match_mode !== clean.config.match_mode || prev.lead_field !== clean.config.lead_field || prev.property !== clean.config.property
+    const restart = !prev || !sameMatching(prev, clean.config)
     const row: Record<string, unknown> = {
       account_id: accountId,
       kind: 'mixpanel',

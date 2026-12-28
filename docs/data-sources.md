@@ -13,16 +13,25 @@ Show app activity on each lead: "App installed", "Meetings conducted",
 3. In the CRM open **Settings → Data sources → Mixpanel**, fill these in
    and press **Test connection**. It lists your event names.
 4. Choose how a lead is found in Mixpanel:
-   - **A profile property** (most apps): e.g. `$phone` or `$email` on the
-     user's profile, compared with the lead's phone or email. Phones match
-     in any format (`+8801712345678`, `01712345678`, `8801712345678`).
+   - **A profile property** (most apps): tick **Phone**, **Email** or both
+     and name the profile property for each (default `$phone` and
+     `$email`). They are tried in order: phone first, then email when the
+     phone finds nobody. Phones match in any format (`+8801712345678`,
+     `01712345678`, `8801712345678`); emails ignore upper/lower case.
    - **The user id (distinct_id)**: when your app calls
-     `mixpanel.identify()` with the phone, email or its own user id. For
-     an app user id, type it into the lead's **App user id** box.
+     `mixpanel.identify()` with the phone, email or its own user id. Tick
+     one or more; for an app user id, type it into the lead's **App user
+     id** box.
 5. Save. The first sync reads back the number of days you chose
    (default 90), 7 days per sync, then keeps up from there.
 
 ## 2. Activity fields
+
+**Profile properties in bulk:** press **Add profile properties**. The CRM
+reads a page of your Mixpanel profiles, lists every property it finds
+(most common first, with a sample value) and adds the ones you tick as
+"Profile value" fields. Their values arrive with the next sync, which
+starts straight away, and are refreshed once a day.
 
 Settings → Data sources → **Activity fields**. Each field shows one thing:
 

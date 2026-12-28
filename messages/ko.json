@@ -4354,7 +4354,17 @@
     "turnOn": "켜기",
     "turnOff": "끄기",
     "tokenReplaceConfirm": "새 토큰을 만들까요? 현재 토큰은 즉시 작동하지 않습니다.",
-    "hookOffConfirm": "웹훅을 끌까요? 이를 사용하는 시스템은 거부됩니다."
+    "hookOffConfirm": "웹훅을 끌까요? 이를 사용하는 시스템은 거부됩니다.",
+    "matchWith": "리드 매칭 기준 (이 순서로 시도)",
+    "matchPropertyFor": "{field}의 Mixpanel 속성",
+    "addProps": "프로필 속성 추가",
+    "propsTitle": "프로필 {sampled}개에서 속성 {count}개를 찾았습니다",
+    "propsSearch": "검색",
+    "propsHave": "{sampled}개 중 {count}개",
+    "propsAlready": "추가됨",
+    "propsNone": "프로필 속성이 없습니다. 앱이 Mixpanel에 사용자 프로필을 설정하는지 확인하세요.",
+    "propsAdd": "속성 {count}개 추가",
+    "propsAdded": "속성 {count}개를 추가했습니다. 다음 동기화 때 값이 들어옵니다."
   },
   "AppActivity": {
     "title": "앱 활동",

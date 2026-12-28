@@ -7,6 +7,11 @@ import {
   engageWhere,
   exportWindow,
   leadKeyMap,
+  engageWhereAny,
+  matchProperties,
+  normalizeMixpanel,
+  propertyLabel,
+  sameMatching,
   matchKey,
   matchValues,
   neededEvents,
@@ -22,8 +27,30 @@ const ev = (name: string, at: string, properties: Record<string, unknown> = {}):
 
 describe('cleanMixpanelInput', () => {
   const ok = { region: 'eu', project_id: '123', username: 'u.sa', secret: 's', match_mode: 'profile_property', lead_field: 'phone', property: '$phone', lookback_days: 30, sync_every_minutes: 60 }
-  it('accepts a full form', () => {
-    expect(cleanMixpanelInput(ok, false)).toMatchObject({ config: { region: 'eu', project_id: '123', property: '$phone', lookback_days: 30 }, secret: 's', enabled: true })
+  it('accepts a full form (older single-rule shape)', () => {
+    expect(cleanMixpanelInput(ok, false)).toMatchObject({ config: { region: 'eu', project_id: '123', match: [{ field: 'phone', property: '$phone' }], lookback_days: 30 }, secret: 's', enabled: true })
+  })
+  it('matches by phone, email or both', () => {
+    const both = cleanMixpanelInput({ ...ok, match: [{ field: 'phone', property: '$phone' }, { field: 'email', property: '$email' }, { field: 'phone', property: 'x' }] }, true)
+    expect(both).toMatchObject({ config: { match: [{ field: 'phone', property: '$phone' }, { field: 'email', property: '$email' }] } })
+    expect(cleanMixpanelInput({ ...ok, match: [{ field: 'email', property: 'email' }] }, true)).toMatchObject({ config: { match: [{ field: 'email', property: 'email' }] } })
+    expect(cleanMixpanelInput({ ...ok, match: [] }, true)).toHaveProperty('error')
+    expect(cleanMixpanelInput({ ...ok, match: [{ field: 'email', property: '' }] }, true)).toHaveProperty('error')
+    expect(cleanMixpanelInput({ ...ok, match: [{ field: 'app_user_id', property: 'id' }] }, true)).toHaveProperty('error')
+    expect(cleanMixpanelInput({ ...ok, match_mode: 'distinct_id', match: [{ field: 'app_user_id' }, { field: 'email', property: '$email' }] }, true)).toMatchObject({
+      config: { match: [{ field: 'app_user_id', property: null }, { field: 'email', property: null }] },
+    })
+  })
+  it('reads older saved configs', () => {
+    expect(normalizeMixpanel({ match_mode: 'profile_property', lead_field: 'email', property: '$email' }).match).toEqual([{ field: 'email', property: '$email' }])
+    expect(normalizeMixpanel(null).match).toEqual([{ field: 'phone', property: '$phone' }, { field: 'email', property: '$email' }])
+    expect(normalizeMixpanel({ match_mode: 'distinct_id', match: [{ field: 'phone', property: '$phone' }] }).match).toEqual([{ field: 'phone', property: null }])
+  })
+  it('knows when matching changed', () => {
+    const a = normalizeMixpanel({ project_id: '1' })
+    expect(sameMatching(a, { ...a, lookback_days: 5 })).toBe(true)
+    expect(sameMatching(a, { ...a, match: [a.match[0]] })).toBe(false)
+    expect(matchProperties(a)).toEqual(['$phone', '$email'])
   })
   it('keeps a saved secret when the box is empty', () => {
     expect(cleanMixpanelInput({ ...ok, secret: '' }, true)).toMatchObject({ secret: null })
@@ -37,7 +64,7 @@ describe('cleanMixpanelInput', () => {
     expect(cleanMixpanelInput({ ...ok, sync_every_minutes: 7 }, true)).toHaveProperty('error')
   })
   it('distinct_id mode needs no property', () => {
-    expect(cleanMixpanelInput({ ...ok, match_mode: 'distinct_id', property: '' }, true)).toMatchObject({ config: { property: null } })
+    expect(cleanMixpanelInput({ ...ok, match_mode: 'distinct_id', property: '' }, true)).toMatchObject({ config: { match: [{ field: 'phone', property: null }] } })
   })
 })
 
@@ -63,6 +90,15 @@ describe('matching', () => {
   })
   it('quotes values in the where expression', () => {
     expect(engageWhere('$phone', ['1', 'a"b'])).toBe('properties["$phone"] == "1" or properties["$phone"] == "a\\"b"')
+  })
+  it('looks up phone and email in one query', () => {
+    expect(engageWhereAny([{ property: '$phone', values: ['1'] }, { property: '$email', values: ['a@b.c'] }])).toBe('(properties["$phone"] == "1") or (properties["$email"] == "a@b.c")')
+    expect(engageWhereAny([{ property: '$phone', values: [] }, { property: '$email', values: ['a@b.c'] }])).toBe('properties["$email"] == "a@b.c"')
+  })
+  it('makes readable labels from property names', () => {
+    expect(propertyLabel('$first_name')).toBe('First name')
+    expect(propertyLabel('planTier')).toBe('Plan tier')
+    expect(propertyLabel('app.version')).toBe('App version')
   })
 })
 

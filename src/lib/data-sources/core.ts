@@ -6,16 +6,21 @@ export type MixpanelRegion = 'us' | 'eu' | 'in'
 export type LeadMatchField = 'phone' | 'email' | 'app_user_id'
 export type MatchMode = 'distinct_id' | 'profile_property'
 
+/** One way to find a lead: a lead value and (profile mode) the Mixpanel property holding it. */
+export interface MatchRule {
+  field: LeadMatchField
+  /** e.g. $phone; null in distinct_id mode. */
+  property: string | null
+}
+
 export interface MixpanelConfig {
   region: MixpanelRegion
   project_id: string
   username: string
   /** How a lead is found in Mixpanel. */
   match_mode: MatchMode
-  /** Which lead value is compared. */
-  lead_field: LeadMatchField
-  /** The Mixpanel profile property holding that value (profile_property mode), e.g. $phone. */
-  property: string | null
+  /** Lead values compared, tried in order (phone, then email, ...). */
+  match: MatchRule[]
   /** How far back the first sync reads events. */
   lookback_days: number
 }
@@ -25,9 +30,45 @@ export const DEFAULT_MIXPANEL: MixpanelConfig = {
   project_id: '',
   username: '',
   match_mode: 'profile_property',
-  lead_field: 'phone',
-  property: '$phone',
+  match: [
+    { field: 'phone', property: '$phone' },
+    { field: 'email', property: '$email' },
+  ],
   lookback_days: 90,
+}
+
+const MATCH_FIELDS: readonly LeadMatchField[] = ['phone', 'email', 'app_user_id']
+
+/** A stored config, including the older single lead_field / property form. */
+export function normalizeMixpanel(raw: Record<string, unknown> | null | undefined): MixpanelConfig {
+  const r = (raw ?? {}) as Record<string, unknown>
+  const base = { ...DEFAULT_MIXPANEL, ...(r as Partial<MixpanelConfig>) }
+  let match: MatchRule[] = Array.isArray(r.match)
+    ? (r.match as MatchRule[]).filter((m) => m && MATCH_FIELDS.includes(m.field))
+    : MATCH_FIELDS.includes(r.lead_field as LeadMatchField)
+      ? [{ field: r.lead_field as LeadMatchField, property: typeof r.property === 'string' ? r.property : null }]
+      : DEFAULT_MIXPANEL.match
+  if (!match.length) match = DEFAULT_MIXPANEL.match
+  const out: MixpanelConfig = {
+    region: base.region,
+    project_id: base.project_id,
+    username: base.username,
+    match_mode: base.match_mode,
+    match: match.map((m) => ({ field: m.field, property: base.match_mode === 'profile_property' ? m.property ?? null : null })),
+    lookback_days: base.lookback_days,
+  }
+  return out
+}
+
+/** The profile properties used for matching. */
+export function matchProperties(cfg: MixpanelConfig): string[] {
+  return cfg.match_mode === 'profile_property' ? [...new Set(cfg.match.map((m) => m.property).filter((p): p is string => !!p))] : []
+}
+
+/** True when two configs find leads the same way (otherwise matching starts again). */
+export function sameMatching(a: MixpanelConfig, b: MixpanelConfig): boolean {
+  const key = (c: MixpanelConfig) => JSON.stringify([c.region, c.project_id, c.match_mode, c.match.map((m) => [m.field, m.property])])
+  return key(a) === key(b)
 }
 
 export const SYNC_EVERY = [15, 30, 60, 180, 360, 1440] as const
@@ -65,19 +106,33 @@ export function cleanMixpanelInput(
   if (!secret && !hasSecret) return { error: 'Enter the service account secret.' }
   const match_mode: MatchMode | null = body.match_mode === 'distinct_id' ? 'distinct_id' : body.match_mode === 'profile_property' ? 'profile_property' : null
   if (!match_mode) return { error: 'Choose how leads are matched.' }
-  const lead_field: LeadMatchField | null = body.lead_field === 'phone' || body.lead_field === 'email' || body.lead_field === 'app_user_id' ? body.lead_field : null
-  if (!lead_field) return { error: 'Choose which lead value is matched.' }
-  let property: string | null = null
-  if (match_mode === 'profile_property') {
-    property = str(body.property, 200)
-    if (!property) return { error: 'Enter the Mixpanel profile property, for example $phone.' }
+  // `match`: [{ field, property }], or the older single lead_field + property.
+  const rawRules: unknown[] = Array.isArray(body.match)
+    ? body.match
+    : body.lead_field !== undefined
+      ? [{ field: body.lead_field, property: body.property }]
+      : []
+  const match: MatchRule[] = []
+  for (const r of rawRules) {
+    const rule = (r ?? {}) as Record<string, unknown>
+    const field = MATCH_FIELDS.includes(rule.field as LeadMatchField) ? (rule.field as LeadMatchField) : null
+    if (!field) return { error: 'Choose which lead value is matched.' }
+    if (match.some((m) => m.field === field)) continue
+    let property: string | null = null
+    if (match_mode === 'profile_property') {
+      if (field === 'app_user_id') return { error: 'Match the app user id by user id (distinct_id), not a profile property.' }
+      property = str(rule.property, 200)
+      if (!property) return { error: field === 'email' ? 'Enter the Mixpanel profile property for email, for example $email.' : 'Enter the Mixpanel profile property for phone, for example $phone.' }
+    }
+    match.push({ field, property })
   }
+  if (!match.length) return { error: 'Choose at least one lead value to match: phone, email or both.' }
   const lookback = Number(body.lookback_days ?? 90)
   if (!Number.isInteger(lookback) || lookback < 1 || lookback > 365) return { error: 'Read back between 1 and 365 days.' }
   const every = Number(body.sync_every_minutes ?? 60)
   if (!(SYNC_EVERY as readonly number[]).includes(every)) return { error: 'Invalid sync interval.' }
   return {
-    config: { region, project_id, username, match_mode, lead_field, property, lookback_days: lookback },
+    config: { region, project_id, username, match_mode, match, lookback_days: lookback },
     secret,
     enabled: body.enabled !== false,
     sync_every_minutes: every,
@@ -141,6 +196,12 @@ function quote(v: string): string {
 export function engageWhere(property: string, values: string[]): string {
   const prop = `properties[${quote(property)}]`
   return values.map((v) => `${prop} == ${quote(v)}`).join(' or ')
+}
+
+/** Several properties at once: (phone == a or ...) or (email == x or ...). */
+export function engageWhereAny(groups: { property: string; values: string[] }[]): string {
+  const parts = groups.filter((g) => g.values.length).map((g) => engageWhere(g.property, g.values))
+  return parts.length > 1 ? parts.map((p) => `(${p})`).join(' or ') : parts[0] ?? ''
 }
 
 // ------------------------------------------------------------
@@ -322,10 +383,10 @@ export function neededEvents(fields: ActivityField[]): string[] {
   return [...new Set(fields.filter((f) => f.enabled && f.event_name).map((f) => f.event_name as string))].sort()
 }
 
-/** The profile properties the fields need (plus the match property). */
-export function neededProfileProps(fields: ActivityField[], matchProperty: string | null): string[] {
+/** The profile properties the fields need (plus the match properties). */
+export function neededProfileProps(fields: ActivityField[], matchProps: string | string[] | null): string[] {
   const set = new Set(fields.filter((f) => f.enabled && f.kind === 'profile_property' && f.property).map((f) => f.property as string))
-  if (matchProperty) set.add(matchProperty)
+  for (const p of Array.isArray(matchProps) ? matchProps : matchProps ? [matchProps] : []) set.add(p)
   return [...set].sort()
 }
 
@@ -374,4 +435,16 @@ export function cleanWebhookPayload(body: unknown): { payload: WebhookPayload } 
 export function syncErrorText(err: unknown): string {
   const s = err instanceof Error ? err.message : String(err)
   return s.replace(/\s+/g, ' ').slice(0, 300)
+}
+
+/** A readable label from a property name: "$first_name" → "First name", "planTier" → "Plan tier". */
+export function propertyLabel(name: string): string {
+  const s = name
+    .replace(/^\$+/, '')
+    .replace(/([a-z])([A-Z])/g, '$1 $2')
+    .replace(/[_.\-]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+  const label = s ? s.charAt(0).toUpperCase() + s.slice(1).toLowerCase() : name
+  return label.slice(0, 60)
 }

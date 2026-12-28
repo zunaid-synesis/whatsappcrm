@@ -4354,7 +4354,17 @@
     "turnOn": "Ativar",
     "turnOff": "Desativar",
     "tokenReplaceConfirm": "Criar um novo token? O atual para de funcionar na hora.",
-    "hookOffConfirm": "Desativar o webhook? Sistemas que o usam serão recusados."
+    "hookOffConfirm": "Desativar o webhook? Sistemas que o usam serão recusados.",
+    "matchWith": "Encontrar leads por (nesta ordem)",
+    "matchPropertyFor": "Propriedade do Mixpanel para {field}",
+    "addProps": "Adicionar propriedades do perfil",
+    "propsTitle": "{count} propriedades encontradas em {sampled} perfis",
+    "propsSearch": "Buscar",
+    "propsHave": "{count} de {sampled}",
+    "propsAlready": "adicionada",
+    "propsNone": "Nenhuma propriedade encontrada. Verifique se o seu app cria perfis de usuário no Mixpanel.",
+    "propsAdd": "Adicionar {count, plural, one {# propriedade} other {# propriedades}}",
+    "propsAdded": "{count, plural, one {# propriedade adicionada} other {# propriedades adicionadas}}. Os valores chegam na próxima sincronização."
   },
   "AppActivity": {
     "title": "Atividade no app",

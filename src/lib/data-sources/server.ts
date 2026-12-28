@@ -7,9 +7,10 @@ import { decrypt } from '@/lib/whatsapp/encryption'
 import { accountCountry } from '@/lib/phone/account-country'
 import { readPhone, phoneLookupKeys, emailKey, type CountryCode } from '@/lib/phone/normalize'
 import {
-  DEFAULT_MIXPANEL,
   computeActivity,
-  engageWhere,
+  engageWhereAny,
+  matchProperties,
+  normalizeMixpanel,
   exportWindow,
   leadKeyMap,
   matchKey,
@@ -55,7 +56,7 @@ const REFRESH_PROFILE_MS = 24 * 3600_000
 const MAX_EVENTS_PER_RUN = 20_000
 
 export function mixpanelConfig(row: Pick<DataSourceRow, 'config'>): MixpanelConfig {
-  return { ...DEFAULT_MIXPANEL, ...(row.config ?? {}) }
+  return normalizeMixpanel(row.config as Record<string, unknown>)
 }
 
 export async function loadSource(db: SupabaseClient, accountId: string, kind: 'mixpanel' | 'webhook'): Promise<DataSourceRow | null> {
@@ -104,15 +105,26 @@ function pickProps(p: Record<string, unknown>, keys: string[]): Record<string, u
   return out
 }
 
-/** Which Mixpanel profile, if any, is this lead. */
-function profileFor(lead: MatchLead, profiles: MixpanelProfile[], cfg: MixpanelConfig, country: CountryCode | null): MixpanelProfile | null {
-  const key = matchKey(cfg.lead_field, lead[cfg.lead_field], country)
-  if (!key) return null
-  const found = profiles.filter((p) => {
-    const v = cfg.match_mode === 'profile_property' && cfg.property ? p.properties[cfg.property] : p.distinct_id
-    return matchKey(cfg.lead_field, v, country) === key
-  })
-  return found.length === 1 ? found[0] : null
+/**
+ * Which Mixpanel profile, if any, is this lead. Rules are tried in order
+ * (phone, then email): the first rule that finds exactly one profile wins.
+ */
+export function profileFor(lead: MatchLead, profiles: MixpanelProfile[], cfg: MixpanelConfig, country: CountryCode | null): MixpanelProfile | null {
+  for (const rule of cfg.match) {
+    const key = matchKey(rule.field, lead[rule.field], country)
+    if (!key) continue
+    const found = profiles.filter((p) => {
+      const v = cfg.match_mode === 'profile_property' && rule.property ? p.properties[rule.property] : p.distinct_id
+      return matchKey(rule.field, v, country) === key
+    })
+    if (found.length === 1) return found[0]
+  }
+  return null
+}
+
+/** Every spelling of every matched lead value, for a Mixpanel lookup. */
+function leadValues(cfg: MixpanelConfig, lead: MatchLead, country: CountryCode | null): string[] {
+  return cfg.match.flatMap((r) => matchValues(r.field, lead, country))
 }
 
 export interface SyncStats {
@@ -136,7 +148,7 @@ export async function syncMixpanel(
   const country = await accountCountry(db, source.account_id)
   const fields = await loadFields(db, source.account_id)
   const eventNames = neededEvents(fields)
-  const props = neededProfileProps(fields, cfg.match_mode === 'profile_property' ? cfg.property : null)
+  const props = neededProfileProps(fields, matchProperties(cfg))
 
   const leads = await loadMatchLeads(db, source.account_id)
   const byId = new Map(leads.map((l) => [l.id, l]))
@@ -147,17 +159,22 @@ export async function syncMixpanel(
 
   // 1. Find new (or long-unmatched) leads in Mixpanel.
   const due = leads.filter((l) => {
-    if (!matchValues(cfg.lead_field, l, country).length) return false
+    if (!leadValues(cfg, l, country).length) return false
     const r = idRow.get(l.id)
     return !r || (!r.external_id && now.getTime() - Date.parse(r.checked_at) > RECHECK_UNMATCHED_MS)
   })
   for (let call = 0; call < MATCH_CALLS_PER_RUN && due.length; call++) {
     const batch = due.splice(0, MATCH_BATCH)
-    const values = [...new Set(batch.flatMap((l) => matchValues(cfg.lead_field, l, country)))]
     const profiles =
-      cfg.match_mode === 'profile_property' && cfg.property
-        ? await engage(cfg, secret, { where: engageWhere(cfg.property, values), output_properties: props }, opts.fetcher)
-        : await engage(cfg, secret, { distinct_ids: values, output_properties: props }, opts.fetcher)
+      cfg.match_mode === 'profile_property'
+        ? await engage(cfg, secret, {
+            where: engageWhereAny(cfg.match.filter((r) => r.property).map((r) => ({
+              property: r.property as string,
+              values: [...new Set(batch.flatMap((l) => matchValues(r.field, l, country)))],
+            }))),
+            output_properties: props,
+          }, opts.fetcher)
+        : await engage(cfg, secret, { distinct_ids: [...new Set(batch.flatMap((l) => leadValues(cfg, l, country)))], output_properties: props }, opts.fetcher)
     const rows = batch.map((l) => {
       const p = profileFor(l, profiles, cfg, country)
       if (p) {
@@ -204,13 +221,20 @@ export async function syncMixpanel(
   if (eventNames.length) {
     const byExternal = new Map<string, string>()
     for (const r of idRow.values()) if (r.external_id) byExternal.set(r.external_id, r.lead_id)
-    const keyMap = cfg.match_mode === 'distinct_id' ? leadKeyMap(cfg.lead_field, leads, country) : null
+    const keyMaps = cfg.match_mode === 'distinct_id' ? cfg.match.map((r) => ({ field: r.field, map: leadKeyMap(r.field, leads, country) })) : []
+    const byKey = (id: string): string | undefined => {
+      for (const k of keyMaps) {
+        const lead = k.map.get(matchKey(k.field, id, country) ?? '')
+        if (lead) return lead
+      }
+      return undefined
+    }
     const win = exportWindow(cursor, cfg.lookback_days, now)
     const found: { lead: string; e: AppEvent; distinct: string }[] = []
     const res = await exportEvents(cfg, secret, { from: win.from, to: win.to, events: eventNames }, (e) => {
       if (found.length >= MAX_EVENTS_PER_RUN) return
       for (const id of e.distinct_ids) {
-        const lead = byExternal.get(id) ?? (keyMap ? keyMap.get(matchKey(cfg.lead_field, id, country) ?? '') : undefined)
+        const lead = byExternal.get(id) ?? byKey(id)
         if (lead && byId.has(lead)) {
           found.push({ lead, e, distinct: id })
           return
@@ -450,4 +474,10 @@ export async function leadActivity(db: SupabaseClient, accountId: string, leadId
     }
   })
   return { items, updated_at: updated }
+}
+
+/** New profile fields: fetch matched users' profiles again on the next sync, which starts now. */
+export async function refreshProfilesSoon(db: SupabaseClient, accountId: string): Promise<void> {
+  await db.from('lead_source_ids').update({ checked_at: new Date(0).toISOString() }).eq('account_id', accountId).not('external_id', 'is', null)
+  await db.from('data_sources').update({ next_sync_at: new Date().toISOString() }).eq('account_id', accountId).eq('kind', 'mixpanel').eq('enabled', true)
 }

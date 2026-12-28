@@ -4354,7 +4354,17 @@
     "turnOn": "Turn on",
     "turnOff": "Turn off",
     "tokenReplaceConfirm": "Make a new token? The current one stops working right away.",
-    "hookOffConfirm": "Turn off the webhook? Systems using it will be refused."
+    "hookOffConfirm": "Turn off the webhook? Systems using it will be refused.",
+    "matchWith": "Match leads by (tried in this order)",
+    "matchPropertyFor": "Mixpanel property for {field}",
+    "addProps": "Add profile properties",
+    "propsTitle": "{count} properties found in {sampled} profiles",
+    "propsSearch": "Search",
+    "propsHave": "{count} of {sampled}",
+    "propsAlready": "added",
+    "propsNone": "No profile properties found. Check that your app sets user profiles in Mixpanel.",
+    "propsAdd": "Add {count, plural, one {# property} other {# properties}}",
+    "propsAdded": "{count, plural, one {# property added} other {# properties added}}. Values arrive with the next sync."
   },
   "AppActivity": {
     "title": "App activity",
