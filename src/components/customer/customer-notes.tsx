@@ -22,7 +22,23 @@ const SOURCE_ICON: Record<NoteSource, typeof StickyNote> = { chat: StickyNote, l
  * and the lead drawer. Pinned first; pin any note; edit or delete your own
  * (admins: any).
  */
-export function CustomerNotes({ contactId, leadId, hideSources, className }: { contactId: string; leadId?: string | null; hideSources?: NoteSource[]; className?: string }) {
+export function CustomerNotes({
+  contactId,
+  leadId,
+  hideSources,
+  className,
+  listClassName,
+  showCount,
+}: {
+  contactId: string;
+  leadId?: string | null;
+  hideSources?: NoteSource[];
+  className?: string;
+  /** Classes for the box holding the notes (e.g. a max height that scrolls). */
+  listClassName?: string;
+  /** Show "N notes" above the list. */
+  showCount?: boolean;
+}) {
   const t = useTranslations('Customer.notes');
   const dateLocale = getDateLocale(useLocale());
   const { accountRole, user } = useAuth();
@@ -97,7 +113,10 @@ export function CustomerNotes({ contactId, leadId, hideSources, className }: { c
       ) : notes.length === 0 ? (
         <p className="px-1 text-xs text-muted-foreground">{t('empty')}</p>
       ) : (
-        notes.map((n) => {
+        <>
+        {showCount && <p className="px-1 text-[10px] text-muted-foreground">{t('count', { count: notes.length })}</p>}
+        <div className={cn('space-y-2', listClassName)}>
+        {notes.map((n) => {
           const Icon = SOURCE_ICON[n.source] ?? StickyNote;
           const mine = n.user_id === me || isAdmin;
           return (
@@ -152,7 +171,9 @@ export function CustomerNotes({ contactId, leadId, hideSources, className }: { c
               )}
             </div>
           );
-        })
+        })}
+        </div>
+        </>
       )}
     </div>
   );

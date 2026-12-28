@@ -3931,7 +3931,8 @@
       "delete": "Eliminar nota",
       "source_chat": "Desde el chat",
       "source_lead": "Desde el lead",
-      "source_call": "Desde una llamada"
+      "source_call": "Desde una llamada",
+      "count": "{count, plural, one {# nota} other {# notas}}"
     },
     "timelineTab": "Historial",
     "lead": {

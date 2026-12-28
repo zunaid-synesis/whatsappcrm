@@ -3931,7 +3931,8 @@
       "delete": "메모 삭제",
       "source_chat": "채팅에서",
       "source_lead": "리드에서",
-      "source_call": "통화에서"
+      "source_call": "통화에서",
+      "count": "{count, plural, other {메모 #개}}"
     },
     "timelineTab": "타임라인",
     "lead": {

@@ -142,8 +142,9 @@ export function ContactSidebar({ contact }: ContactSidebarProps) {
   const initials = displayName.charAt(0).toUpperCase();
 
   return (
-    <div className="flex h-full w-70 flex-col border-l border-border bg-card">
-      <ScrollArea className="flex-1">
+    <div className="flex h-full min-h-0 w-70 flex-col border-l border-border bg-card">
+      {/* min-h-0 lets the panel scroll instead of growing past the screen. */}
+      <ScrollArea className="min-h-0 flex-1">
         <div className="p-4">
           {/* Contact Info */}
           <div className="flex flex-col items-center text-center">
@@ -341,7 +342,7 @@ export function ContactSidebar({ contact }: ContactSidebarProps) {
               <StickyNote className="h-3 w-3" />
               {tSidebar("notes")}
             </div>
-            <CustomerNotes contactId={contact.id} className="mt-2" />
+            <CustomerNotes contactId={contact.id} className="mt-2" listClassName="max-h-96 overflow-y-auto pr-1" showCount />
           </div>
 
           {/* Divider */}

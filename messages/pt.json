@@ -3931,7 +3931,8 @@
       "delete": "Excluir nota",
       "source_chat": "Do chat",
       "source_lead": "Do lead",
-      "source_call": "De uma ligação"
+      "source_call": "De uma ligação",
+      "count": "{count, plural, one {# nota} other {# notas}}"
     },
     "timelineTab": "Histórico",
     "lead": {
