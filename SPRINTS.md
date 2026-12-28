@@ -16,6 +16,7 @@ deploy) happens only after the owner approves it.
 | — | Auto-leads from chats + round-robin, pick leads to call | Live |
 | — | Email through SendGrid | Live |
 | 14 | Client demo self-booking (requests, accept/decline, Book a demo step) | Live |
+| 15 | Duplicate detection and merging | Built on branch feature/duplicate-merge; not live |
 
 ---
 
@@ -687,3 +688,47 @@ Clients pick a free time themselves; the team accepts or declines.
   the member and meeting type, or use the chat's assigned agent and their
   first type. If no link can be made, or the send fails, the chat goes to
   a person.
+
+---
+
+## Sprint 15: Duplicate detection and merging
+
+Branch `feature/duplicate-merge`, migration `093_duplicates.sql`, one
+commit per part.
+
+1. **Matching.** Workspace default country (Bangladesh, +880). One shared
+   reader (`src/lib/phone/normalize.ts`) turns +880, 880, 00880, a
+   leading 0, spaces, dashes and Bangla digits into +8801XXXXXXXXX; any
+   number that doesn't fit is kept as typed, never guessed. Emails compare
+   trimmed and lower case. Lookups reach every saved spelling; saved
+   numbers are not rewritten.
+2. **Finding duplicates.** `duplicate_suggestions` holds each pair of
+   contacts or leads once. Strong = same phone in any format. Possible =
+   same email with a different phone, a shared number (3+ records), a
+   shared mailbox (info@), a phone/email typed in a chat, or a lead whose
+   phone and email sit on two contacts. A similar name alone never
+   matches. Checked on every save, plus an admin "Scan for duplicates" in
+   batches of 200. A failed check never blocks saving.
+3. **AI.** Code finds values; AI only says whether a value typed in a
+   chat is the customer's own (code re-checks it is in the message) and
+   writes a one-line reason for possible matches. Chat text is quoted as
+   data. AI never merges; everything works without it.
+4. **Asking.** Duplicates page with a count, notices on the lead, contact
+   and chat, a side-by-side view with a choice per differing field, and
+   Merge / Not a duplicate / Later. A new lead only updates an existing
+   one on the same phone; an email-only match makes a suggestion.
+5. **Merging.** `merge_contacts` / `merge_leads`: one transaction, both
+   rows locked, every foreign key moved (found from the catalog), WhatsApp
+   and Messenger kept, two different ids of one kind refused, one
+   conversation per contact per channel, choices required when stage,
+   owner or deal differ, no deal deleted, nothing sent, `merge_log` keeps
+   a full copy. Agents merge only records they can edit.
+6. **Tests.** Phone formats, emails, shared numbers and mailboxes, chat
+   values and AI answers, permissions, failed checks, and SQL tests on an
+   in-memory Postgres (two formats of one number, WhatsApp + Messenger,
+   refused merges, halfway failure, second merge of the same pair, lead
+   choices).
+
+Not tested: two merges at exactly the same moment on a real database
+(PGlite has one connection; the row locks are standard Postgres), and the
+screens signed in.

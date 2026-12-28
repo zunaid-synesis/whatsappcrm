@@ -9,6 +9,34 @@ Versions follow [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Pre-1.0, `MINOR` bumps cover new modules; `PATCH` bumps cover bug fixes
 and polish.
 
+## [Unreleased] — Duplicate detection and merging
+
+> **Migration required:** apply `supabase/migrations/093_duplicates.sql`
+> before deploying the code. It adds the default country (Bangladesh),
+> the duplicate suggestions table, the merge log and the merge functions,
+> and changes the conversations rule from one per contact to one per
+> contact per channel. No saved data is rewritten.
+
+### Added
+
+- Duplicates page with a count, Scan for duplicates (admins), and a
+  "Possible duplicate" notice on leads, contacts and chats.
+- Side-by-side view: choose the record to keep and each differing value;
+  Merge, Not a duplicate, or Later. A merge can't be undone; the removed
+  record is kept in the merge log.
+- AI's one-line reason and suggested record for possible matches, and a
+  check that a phone or email typed in a chat is the customer's own.
+- Settings → Lead sources: default country for phone numbers.
+
+### Changed
+
+- Local numbers (01712345678) and international ones (+8801712345678)
+  now match everywhere; new contacts and leads are saved in the full
+  international form.
+- A new lead with the same email but a different phone no longer updates
+  the existing lead silently; it makes a duplicate suggestion instead.
+- One person can have a WhatsApp and a Messenger chat at the same time.
+
 ## [Unreleased] — Client demo self-booking
 
 > **Migration required:** apply `supabase/migrations/092_demo_requests.sql`
