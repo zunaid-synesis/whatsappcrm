@@ -1567,7 +1567,16 @@
         "uploadFailed": "Upload failed.",
         "fileTooLarge": "File is {size} MB — limit is 16 MB.",
         "defaultOptionTitle": "Option",
-        "optionN": "Option {n}"
+        "optionN": "Option {n}",
+        "bookingButtonLabel": "Button label",
+        "bookingButtonHelp": "{count}/20 characters",
+        "bookingHost": "Whose booking page",
+        "bookingHostAssigned": "The agent the chat is assigned to",
+        "bookingHostMissing": "Member no longer available",
+        "bookingType": "Meeting type",
+        "bookingTypeFirst": "Their first meeting type",
+        "bookingNoPages": "No one has a booking page turned on yet. Turn one on in Settings → Booking page.",
+        "bookingHelp": "The link is personal to the customer, so the booking lands on this chat. If no link can be made (page off, type hidden, chat not assigned), the chat is handed to a person."
       },
       "categories": {
         "messaging": "Messaging",
@@ -1614,6 +1623,10 @@
         "end": {
           "label": "End",
           "blurb": "Ends the flow"
+        },
+        "send_booking": {
+          "label": "Book a demo",
+          "blurb": "Sends a button that opens the customer's own booking link"
         }
       }
     },
@@ -1636,7 +1649,9 @@
       "statusUpdateFailedStatus": "Status update failed: {status}",
       "statusUpdateFailed": "Status update failed",
       "deleteFailedStatus": "Delete failed: {status}",
-      "deleteFailed": "Delete failed"
+      "deleteFailed": "Delete failed",
+      "defaultBookingText": "Pick a time that suits you for a demo. We'll confirm it here.",
+      "defaultBookingButton": "Book a demo"
     },
     "summary": {
       "options": "{count} {count, plural, =1 {option} other {options}}",
@@ -2783,7 +2798,10 @@
       "setTagNeedsTag": "Set-tag needs a tag to apply.",
       "setTagNeedsNext": "Set-tag must point to a next node.",
       "setTagMissingNext": "Set-tag points to non-existent node \"{key}\".",
-      "unknownNodeType": "Unknown node type \"{type}\"."
+      "unknownNodeType": "Unknown node type \"{type}\".",
+      "sendBookingNeedsText": "Book-a-demo step needs a text body.",
+      "sendBookingNeedsLabel": "Book-a-demo step needs a button label.",
+      "sendBookingLabelTooLong": "Book-a-demo button label must be at most {max} characters."
     },
     "automations": {
       "needsStep": "active automations need at least one step",

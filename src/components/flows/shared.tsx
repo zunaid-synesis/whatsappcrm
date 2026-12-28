@@ -17,6 +17,7 @@
  */
 
 import {
+  CalendarCheck,
   Flag,
   GitFork,
   Inbox,
@@ -43,6 +44,7 @@ import { cn } from '@/lib/utils';
 export type NodeType =
   | 'start'
   | 'send_message'
+  | 'send_booking'
   | 'send_buttons'
   | 'send_list'
   | 'send_media'
@@ -107,6 +109,12 @@ export const NODE_META: Record<
     slugSeed: 'Send message',
     icon: MessageCircle,
     color: 'text-sky-400',
+    category: 'messaging',
+  },
+  send_booking: {
+    slugSeed: 'Book a demo',
+    icon: CalendarCheck,
+    color: 'text-emerald-500',
     category: 'messaging',
   },
   send_buttons: {
@@ -189,6 +197,7 @@ export function groupNodeTypesByCategory(
 const NODE_HUE: Record<NodeType, { l: number; c: number; h: number }> = {
   start: { l: 0.62, c: 0.13, h: 162 }, // emerald — the start, echoes WhatsApp green
   send_message: { l: 0.6, c: 0.18, h: 293 }, // violet — the workhorse
+  send_booking: { l: 0.62, c: 0.14, h: 145 }, // green — a booked time
   send_buttons: { l: 0.62, c: 0.16, h: 254 }, // cobalt
   send_list: { l: 0.62, c: 0.15, h: 277 }, // indigo
   send_media: { l: 0.65, c: 0.12, h: 210 }, // sky
@@ -307,6 +316,12 @@ export function summarizeNode(
     case 'send_message': {
       const text = typeof cfg.text === 'string' ? cfg.text : '';
       return text.length > 0 ? truncate(text) : null;
+    }
+    case 'send_booking': {
+      const text = typeof cfg.text === 'string' ? cfg.text : '';
+      const label = typeof cfg.button_label === 'string' ? cfg.button_label : '';
+      if (!text) return null;
+      return label ? `${truncate(text, 50)} · [${label}]` : truncate(text);
     }
     case 'send_buttons': {
       const text = typeof cfg.text === 'string' ? cfg.text : '';

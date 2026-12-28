@@ -668,3 +668,30 @@ describe("auto-advancing chain length", () => {
     ]);
   });
 });
+
+describe("validateFlowForActivation — send_booking", () => {
+  const baseFlow = { ...validFlow, entry_node_id: "s" };
+  const nodesWith = (cfg: Record<string, unknown>) => [
+    { node_key: "s", node_type: "start", config: { next_node_key: "b" } },
+    { node_key: "b", node_type: "send_booking", config: cfg },
+    { node_key: "h", node_type: "handoff", config: {} },
+  ];
+
+  it("passes on a complete Book a demo step", () => {
+    expect(
+      validateFlowForActivation(baseFlow, nodesWith({ text: "Pick a time", button_label: "Book a demo", next_node_key: "h" })),
+    ).toEqual([]);
+  });
+
+  it("flags missing text, label, a too-long label and a missing next step", () => {
+    const fields = (cfg: Record<string, unknown>) =>
+      validateFlowForActivation(baseFlow, nodesWith(cfg))
+        .filter((i) => i.node_key === "b")
+        .map((i) => i.field);
+    expect(fields({ text: "", button_label: "Book", next_node_key: "h" })).toContain("text");
+    expect(fields({ text: "Hi", button_label: "", next_node_key: "h" })).toContain("button_label");
+    expect(fields({ text: "Hi", button_label: "x".repeat(21), next_node_key: "h" })).toContain("button_label");
+    expect(fields({ text: "Hi", button_label: "Book", next_node_key: "" })).toContain("next_node_key");
+    expect(fields({ text: "Hi", button_label: "Book", next_node_key: "nope" })).toContain("next_node_key");
+  });
+});

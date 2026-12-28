@@ -1567,7 +1567,16 @@
         "uploadFailed": "업로드에 실패했습니다.",
         "fileTooLarge": "파일이 {size}MB입니다 — 제한은 16MB입니다.",
         "defaultOptionTitle": "옵션",
-        "optionN": "옵션 {n}"
+        "optionN": "옵션 {n}",
+        "bookingButtonLabel": "버튼 텍스트",
+        "bookingButtonHelp": "{count}/20자",
+        "bookingHost": "예약 페이지 담당자",
+        "bookingHostAssigned": "채팅이 배정된 상담원",
+        "bookingHostMissing": "더 이상 없는 멤버",
+        "bookingType": "회의 유형",
+        "bookingTypeFirst": "첫 번째 회의 유형",
+        "bookingNoPages": "아직 예약 페이지를 켠 사람이 없습니다. 설정 → 예약 페이지에서 켜 주세요.",
+        "bookingHelp": "링크는 고객 전용이라 예약이 이 채팅에 연결됩니다. 링크를 만들 수 없으면(페이지 꺼짐, 유형 숨김, 채팅 미배정) 채팅이 사람에게 넘어갑니다."
       },
       "categories": {
         "messaging": "메시징",
@@ -1614,6 +1623,10 @@
         "end": {
           "label": "종료",
           "blurb": "플로우를 종료합니다"
+        },
+        "send_booking": {
+          "label": "데모 예약",
+          "blurb": "고객 전용 예약 링크를 여는 버튼을 보냅니다"
         }
       }
     },
@@ -1636,7 +1649,9 @@
       "statusUpdateFailedStatus": "상태 업데이트 실패: {status}",
       "statusUpdateFailed": "상태 업데이트 실패",
       "deleteFailedStatus": "삭제 실패: {status}",
-      "deleteFailed": "삭제 실패"
+      "deleteFailed": "삭제 실패",
+      "defaultBookingText": "데모 시간을 골라 주세요. 여기에서 확정해 드립니다.",
+      "defaultBookingButton": "데모 예약"
     },
     "summary": {
       "options": "옵션 {count}개",
@@ -2783,7 +2798,10 @@
       "setTagNeedsTag": "연락처 태그 지정에는 적용할 태그가 필요합니다.",
       "setTagNeedsNext": "연락처 태그 지정 노드는 다음 노드를 가리켜야 합니다.",
       "setTagMissingNext": "연락처 태그 지정 노드가 존재하지 않는 노드 \"{key}\"을(를) 가리킵니다.",
-      "unknownNodeType": "알 수 없는 노드 유형 \"{type}\"."
+      "unknownNodeType": "알 수 없는 노드 유형 \"{type}\".",
+      "sendBookingNeedsText": "데모 예약 단계에 본문이 필요합니다.",
+      "sendBookingNeedsLabel": "데모 예약 단계에 버튼 텍스트가 필요합니다.",
+      "sendBookingLabelTooLong": "데모 예약 버튼 텍스트는 최대 {max}자입니다."
     },
     "automations": {
       "needsStep": "활성 자동화에는 단계가 하나 이상 필요합니다",

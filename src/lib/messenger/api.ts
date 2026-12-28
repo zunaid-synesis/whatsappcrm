@@ -285,3 +285,31 @@ export async function getMessengerUserName(
     return null
   }
 }
+
+/**
+ * Text with one button that opens a web page (button template with a
+ * web_url button). Long text goes first as plain messages.
+ */
+export async function sendMessengerLinkButton(
+  target: MessengerSendTarget & { text: string; title: string; url: string },
+): Promise<string> {
+  const text = target.text.trim()
+  if (!text) throw new MessengerApiError('Message text is empty', 400, null, null)
+  if (!/^https:\/\//i.test(target.url)) throw new MessengerApiError('The button link must start with https://', 400, null, null)
+  let last = text
+  if (text.length > MESSENGER_BUTTON_TEXT_LIMIT) {
+    const parts = splitMessengerText(text, MESSENGER_BUTTON_TEXT_LIMIT)
+    for (const part of parts.slice(0, -1)) await sendMessage(target, { text: part })
+    last = parts[parts.length - 1]
+  }
+  return sendMessage(target, {
+    attachment: {
+      type: 'template',
+      payload: {
+        template_type: 'button',
+        text: last,
+        buttons: [{ type: 'web_url', url: target.url, title: clip(target.title, MESSENGER_TITLE_LIMIT) }],
+      },
+    },
+  })
+}

@@ -96,6 +96,16 @@ export function NodeConfigForm({
         </>
       );
 
+    case "send_booking":
+      return (
+        <SendBookingForm
+          cfg={cfg as SendBookingCfg}
+          allNodes={allNodes}
+          currentKey={node.node_key}
+          onUpdateConfig={onUpdateConfig}
+        />
+      );
+
     case "send_buttons":
       return (
         <SendButtonsForm
@@ -1055,6 +1065,117 @@ function SendMediaForm({
         </div>
       )}
 
+      <NextNodeRow
+        value={cfg.next_node_key ?? ""}
+        allNodes={allNodes}
+        currentKey={currentKey}
+        onChange={(v) => onUpdateConfig({ next_node_key: v })}
+        label={t("advanceAfterSending")}
+      />
+    </>
+  );
+}
+
+// ============================================================
+// send_booking — "Book a demo": text + one button that opens the
+// customer's own booking link.
+// ============================================================
+
+interface SendBookingCfg {
+  text?: string;
+  button_label?: string;
+  host_user_id?: string | null;
+  meeting_type_slug?: string | null;
+  next_node_key?: string;
+}
+
+interface BookingHost {
+  user_id: string;
+  name: string;
+  types: { slug: string; name: string }[];
+}
+
+const ASSIGNED = "__assigned__";
+const FIRST_TYPE = "__first__";
+
+function SendBookingForm({
+  cfg,
+  allNodes,
+  currentKey,
+  onUpdateConfig,
+}: {
+  cfg: SendBookingCfg;
+  allNodes: BuilderNode[];
+  currentKey: string;
+  onUpdateConfig: (patch: Record<string, unknown>) => void;
+}) {
+  const t = useTranslations("Flows.builder.form");
+  const [hosts, setHosts] = useState<BookingHost[] | null>(null);
+  useEffect(() => {
+    let live = true;
+    fetch("/api/calendar/booking-hosts")
+      .then((r) => (r.ok ? r.json() : { hosts: [] }))
+      .then((d: { hosts?: BookingHost[] }) => live && setHosts(d.hosts ?? []))
+      .catch(() => live && setHosts([]));
+    return () => {
+      live = false;
+    };
+  }, []);
+  const host = hosts?.find((h) => h.user_id === cfg.host_user_id) ?? null;
+  const typeOptions = host ? host.types : Array.from(new Map((hosts ?? []).flatMap((h) => h.types).map((x) => [x.slug, x])).values());
+  const label = cfg.button_label ?? "";
+  return (
+    <>
+      <TextRow label={t("textToCustomer")} value={cfg.text ?? ""} onChange={(v) => onUpdateConfig({ text: v })} rows={3} />
+      <label className="block space-y-1 text-xs">
+        <span className="font-medium text-foreground">{t("bookingButtonLabel")}</span>
+        <Input value={label} maxLength={20} onChange={(e) => onUpdateConfig({ button_label: e.target.value })} />
+        <span className="text-muted-foreground">{t("bookingButtonHelp", { count: label.length })}</span>
+      </label>
+      <div className="space-y-1 text-xs">
+        <span className="font-medium text-foreground">{t("bookingHost")}</span>
+        <Select
+          value={cfg.host_user_id || ASSIGNED}
+          onValueChange={(v) => onUpdateConfig({ host_user_id: v === ASSIGNED ? null : v, meeting_type_slug: null })}
+        >
+          <SelectTrigger className="w-full">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value={ASSIGNED}>{t("bookingHostAssigned")}</SelectItem>
+            {(hosts ?? []).map((h) => (
+              <SelectItem key={h.user_id} value={h.user_id}>
+                {h.name}
+              </SelectItem>
+            ))}
+            {cfg.host_user_id && !host && hosts && <SelectItem value={cfg.host_user_id}>{t("bookingHostMissing")}</SelectItem>}
+          </SelectContent>
+        </Select>
+      </div>
+      <div className="space-y-1 text-xs">
+        <span className="font-medium text-foreground">{t("bookingType")}</span>
+        <Select
+          value={cfg.meeting_type_slug || FIRST_TYPE}
+          onValueChange={(v) => onUpdateConfig({ meeting_type_slug: v === FIRST_TYPE ? null : v })}
+        >
+          <SelectTrigger className="w-full">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value={FIRST_TYPE}>{t("bookingTypeFirst")}</SelectItem>
+            {typeOptions.map((x) => (
+              <SelectItem key={x.slug} value={x.slug}>
+                {x.name}
+              </SelectItem>
+            ))}
+            {cfg.meeting_type_slug && !typeOptions.some((x) => x.slug === cfg.meeting_type_slug) && (
+              <SelectItem value={cfg.meeting_type_slug}>{cfg.meeting_type_slug}</SelectItem>
+            )}
+          </SelectContent>
+        </Select>
+        {hosts && hosts.length === 0 && <p className="text-amber-600 dark:text-amber-400">{t("bookingNoPages")}</p>}
+        <p className="text-muted-foreground">{t("bookingHelp")}</p>
+      </div>
       <NextNodeRow
         value={cfg.next_node_key ?? ""}
         allNodes={allNodes}

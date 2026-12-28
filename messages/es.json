@@ -1567,7 +1567,16 @@
         "uploadFailed": "Error al subir.",
         "fileTooLarge": "El archivo pesa {size} MB; el límite es 16 MB.",
         "defaultOptionTitle": "Opción",
-        "optionN": "Opción {n}"
+        "optionN": "Opción {n}",
+        "bookingButtonLabel": "Texto del botón",
+        "bookingButtonHelp": "{count}/20 caracteres",
+        "bookingHost": "Página de reservas de",
+        "bookingHostAssigned": "El agente asignado al chat",
+        "bookingHostMissing": "Miembro ya no disponible",
+        "bookingType": "Tipo de reunión",
+        "bookingTypeFirst": "Su primer tipo de reunión",
+        "bookingNoPages": "Nadie tiene aún una página de reservas activa. Actívala en Ajustes → Página de reservas.",
+        "bookingHelp": "El enlace es personal para el cliente, así la reserva llega a este chat. Si no se puede crear el enlace (página desactivada, tipo oculto, chat sin asignar), el chat pasa a una persona."
       },
       "categories": {
         "messaging": "Mensajería",
@@ -1614,6 +1623,10 @@
         "end": {
           "label": "Fin",
           "blurb": "Termina el flujo"
+        },
+        "send_booking": {
+          "label": "Reservar demo",
+          "blurb": "Envía un botón que abre el enlace de reserva propio del cliente"
         }
       }
     },
@@ -1636,7 +1649,9 @@
       "statusUpdateFailedStatus": "Error al actualizar el estado: {status}",
       "statusUpdateFailed": "Error al actualizar el estado",
       "deleteFailedStatus": "Error al eliminar: {status}",
-      "deleteFailed": "Error al eliminar"
+      "deleteFailed": "Error al eliminar",
+      "defaultBookingText": "Elige un horario para tu demo. Te lo confirmaremos aquí.",
+      "defaultBookingButton": "Reservar demo"
     },
     "summary": {
       "options": "{count} {count, plural, =1 {opción} other {opciones}}",
@@ -2783,7 +2798,10 @@
       "setTagNeedsTag": "El nodo Etiquetar contacto necesita una etiqueta para aplicar.",
       "setTagNeedsNext": "El nodo Etiquetar contacto debe apuntar a un nodo siguiente.",
       "setTagMissingNext": "El nodo Etiquetar contacto apunta a un nodo inexistente: \"{key}\".",
-      "unknownNodeType": "Tipo de nodo desconocido: \"{type}\"."
+      "unknownNodeType": "Tipo de nodo desconocido: \"{type}\".",
+      "sendBookingNeedsText": "El paso Reservar demo necesita un texto.",
+      "sendBookingNeedsLabel": "El paso Reservar demo necesita el texto del botón.",
+      "sendBookingLabelTooLong": "El texto del botón de Reservar demo debe tener como máximo {max} caracteres."
     },
     "automations": {
       "needsStep": "las automatizaciones activas necesitan al menos un paso",

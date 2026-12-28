@@ -161,6 +161,14 @@ export function defaultConfigFor(type: NodeType): Record<string, unknown> {
       return { next_node_key: "" };
     case "send_message":
       return { text: "", next_node_key: "" };
+    case "send_booking":
+      return {
+        text: t("defaultBookingText"),
+        button_label: t("defaultBookingButton"),
+        host_user_id: null,
+        meeting_type_slug: null,
+        next_node_key: "",
+      };
     case "send_buttons":
       return {
         text: "",

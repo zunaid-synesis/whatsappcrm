@@ -585,6 +585,7 @@ function AddNodeButton({ onAdd, t }: { onAdd: (type: NodeType) => void; t: Retur
     'send_buttons',
     'send_list',
     'send_message',
+    'send_booking',
     'send_media',
     'collect_input',
     'condition',

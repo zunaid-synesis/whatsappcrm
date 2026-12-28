@@ -34,6 +34,7 @@
 
 import { supabaseAdmin } from "./admin-client";
 import {
+  engineSendCtaUrl,
   engineSendInteractiveButtons,
   engineSendInteractiveList,
   engineSendMedia,
@@ -43,6 +44,7 @@ import { decideFallback, resolveFallbackPolicy } from "./fallback";
 import { addContactTagAndDispatch } from "@/lib/contacts/tag-events";
 import { removeContactTag } from "@/lib/contacts/tag-write";
 import { checkRunTimeout, markRunTimedOut, type RunTimeoutCheck } from "./timeout";
+import { resolveFlowBookingLink } from "@/lib/calendar/flow-booking";
 import {
   type CollectInputNodeConfig,
   type ConditionNodeConfig,
@@ -52,6 +54,7 @@ import {
   type FlowRow,
   type FlowRunRow,
   type ParsedInbound,
+  type SendBookingNodeConfig,
   type SendButtonsNodeConfig,
   type SendListNodeConfig,
   type SendMediaNodeConfig,
@@ -517,6 +520,28 @@ async function executeHandoff(
 }
 
 /**
+ * Hand the chat to a person when a step can't do its job (e.g. no
+ * booking link): the conversation goes to pending, the run ends as
+ * handed off, with a note saying why.
+ */
+async function handOffToPerson(
+  db: AdminClient,
+  run: FlowRunRow,
+  nodeKey: string,
+  note: string,
+  reason: string,
+): Promise<void> {
+  if (run.conversation_id) {
+    await db
+      .from("conversations")
+      .update({ status: "pending", updated_at: new Date().toISOString() })
+      .eq("id", run.conversation_id);
+  }
+  await logEvent(db, run.id, "handoff", nodeKey, { note: note.slice(0, 300), assigned_to: null });
+  await endRun(db, run.id, "handed_off", reason);
+}
+
+/**
  * Resolve a condition node's subject value from DB / run state, then
  * call the pure `evaluateConditionPredicate`. Splits out so the
  * predicate itself stays unit-testable without a Supabase mock.
@@ -676,6 +701,48 @@ async function advanceFromNodeKey(
         });
         await endRun(db, run.id, "failed", "send_text_failed");
         return { outcome: "completed" };
+      }
+      currentKey = cfg.next_node_key;
+      continue;
+    }
+    if (node.node_type === "send_booking") {
+      // "Book a demo": a button that opens the customer's own booking
+      // link. No link, or the send fails → a person takes the chat.
+      const cfg = node.config as unknown as SendBookingNodeConfig;
+      let failure: { reason: string; detail: string } | null = null;
+      const link = await resolveFlowBookingLink(db, {
+        accountId: run.account_id,
+        conversationId: run.conversation_id!,
+        contactId: run.contact_id!,
+        hostUserId: cfg.host_user_id || null,
+        typeSlug: cfg.meeting_type_slug || null,
+      }).catch((err) => ({ ok: false as const, reason: err instanceof Error ? err.message : String(err) }));
+      if (!link.ok) {
+        failure = { reason: "booking_link_unavailable", detail: link.reason };
+      } else {
+        try {
+          const { whatsapp_message_id } = await engineSendCtaUrl({
+            accountId: run.account_id,
+            userId: run.user_id,
+            conversationId: run.conversation_id!,
+            contactId: run.contact_id!,
+            bodyText: interpolateVars(cfg.text, run.vars),
+            buttonLabel: interpolateVars(cfg.button_label, run.vars),
+            url: link.url,
+          });
+          await logEvent(db, run.id, "message_sent", node.node_key, {
+            node_type: "send_booking",
+            whatsapp_message_id,
+            meeting_type: link.typeSlug,
+          });
+        } catch (err) {
+          failure = { reason: "send_booking_failed", detail: err instanceof Error ? err.message : String(err) };
+        }
+      }
+      if (failure) {
+        await logEvent(db, run.id, "error", node.node_key, failure);
+        await handOffToPerson(db, run, node.node_key, `Book a demo step: ${failure.detail}`, failure.reason);
+        return { outcome: "handed_off" };
       }
       currentKey = cfg.next_node_key;
       continue;

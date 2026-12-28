@@ -34,6 +34,24 @@ export interface SendMessageNodeConfig {
   next_node_key: string;
 }
 
+/**
+ * "Book a demo": text with one button that opens the customer's own
+ * booking link (signed, tied to this contact and chat). If no link can
+ * be made, the chat is handed to a person instead.
+ */
+export interface SendBookingNodeConfig {
+  /** Text above the button; can interpolate {{vars.X}}. */
+  text: string;
+  /** Button label (max 20 characters). */
+  button_label: string;
+  /** Whose booking page. Empty = the agent the chat is assigned to. */
+  host_user_id?: string | null;
+  /** Meeting type slug. Empty = the host's first enabled type. */
+  meeting_type_slug?: string | null;
+  /** Auto-advance target after the message is sent. */
+  next_node_key: string;
+}
+
 export interface SendButtonsNodeConfig {
   text: string;
   /** Optional header / footer lines around the buttons. */
@@ -187,6 +205,7 @@ export type EndNodeConfig = Record<string, never>;
 export type FlowNodeConfig =
   | { node_type: "start"; config: StartNodeConfig }
   | { node_type: "send_message"; config: SendMessageNodeConfig }
+  | { node_type: "send_booking"; config: SendBookingNodeConfig }
   | { node_type: "send_buttons"; config: SendButtonsNodeConfig }
   | { node_type: "send_list"; config: SendListNodeConfig }
   | { node_type: "send_media"; config: SendMediaNodeConfig }
@@ -377,6 +396,7 @@ export interface DispatchInboundResult {
 export const AUTO_ADVANCING_NODE_TYPES: ReadonlySet<string> = new Set([
   "start",
   "send_message",
+  "send_booking",
   "send_media",
   "condition",
   "set_tag",

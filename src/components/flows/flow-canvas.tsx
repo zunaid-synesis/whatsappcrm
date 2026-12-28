@@ -704,6 +704,7 @@ const ADD_NODE_TYPES: NodeType[] = [
   'send_buttons',
   'send_list',
   'send_message',
+  'send_booking',
   'send_media',
   'collect_input',
   'condition',

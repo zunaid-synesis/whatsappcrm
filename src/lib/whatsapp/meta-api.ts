@@ -1397,3 +1397,38 @@ export async function openMediaStream(args: DownloadMediaArgs): Promise<MediaStr
     contentLength: response.headers.has('content-encoding') ? null : declared,
   }
 }
+
+export interface SendInteractiveCtaUrlArgs {
+  phoneNumberId: string
+  accessToken: string
+  to: string
+  /** The text above the button. */
+  bodyText: string
+  /** Button text (max 20 characters). */
+  buttonLabel: string
+  /** https link the button opens. */
+  url: string
+  headerText?: string
+  footerText?: string
+}
+
+/** WhatsApp's interactive "cta_url" message: text with one button that opens a link. */
+export async function sendInteractiveCtaUrl(args: SendInteractiveCtaUrlArgs): Promise<MetaSendResult> {
+  const { phoneNumberId, accessToken, to, bodyText, buttonLabel, url, headerText, footerText } = args
+  validateInteractiveBody(bodyText)
+  validateInteractiveHeaderFooter(headerText, footerText)
+  const label = buttonLabel.trim()
+  if (!label) throw new Error('The button needs a label')
+  if (label.length > INTERACTIVE_LIMITS.buttonTitleMaxLength) {
+    throw new Error(ti('buttonTitleTooLong', { title: label, max: INTERACTIVE_LIMITS.buttonTitleMaxLength }))
+  }
+  if (!/^https:\/\//i.test(url)) throw new Error('The button link must start with https://')
+  const interactive: Record<string, unknown> = {
+    type: 'cta_url',
+    body: { text: bodyText },
+    action: { name: 'cta_url', parameters: { display_text: label, url } },
+  }
+  if (headerText) interactive.header = { type: 'text', text: headerText }
+  if (footerText) interactive.footer = { text: footerText }
+  return postMessage({ phoneNumberId, accessToken, to, type: 'interactive', payload: interactive })
+}

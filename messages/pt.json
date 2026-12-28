@@ -1567,7 +1567,16 @@
         "uploadFailed": "Falha ao enviar o arquivo.",
         "fileTooLarge": "O arquivo tem {size} MB — o limite é 16 MB.",
         "defaultOptionTitle": "Opção",
-        "optionN": "Opção {n}"
+        "optionN": "Opção {n}",
+        "bookingButtonLabel": "Texto do botão",
+        "bookingButtonHelp": "{count}/20 caracteres",
+        "bookingHost": "Página de agendamento de",
+        "bookingHostAssigned": "O agente atribuído ao chat",
+        "bookingHostMissing": "Membro não disponível",
+        "bookingType": "Tipo de reunião",
+        "bookingTypeFirst": "O primeiro tipo de reunião",
+        "bookingNoPages": "Ninguém tem uma página de agendamento ativa ainda. Ative em Configurações → Página de agendamento.",
+        "bookingHelp": "O link é pessoal do cliente, então o agendamento cai neste chat. Se o link não puder ser criado (página desligada, tipo oculto, chat sem atribuição), o chat passa para uma pessoa."
       },
       "categories": {
         "messaging": "Mensagens",
@@ -1614,6 +1623,10 @@
         "end": {
           "label": "Fim",
           "blurb": "Encerra o fluxo"
+        },
+        "send_booking": {
+          "label": "Agendar demo",
+          "blurb": "Envia um botão que abre o link de agendamento do próprio cliente"
         }
       }
     },
@@ -1636,7 +1649,9 @@
       "statusUpdateFailedStatus": "Falha ao atualizar o status: {status}",
       "statusUpdateFailed": "Falha ao atualizar o status",
       "deleteFailedStatus": "Falha ao excluir: {status}",
-      "deleteFailed": "Falha ao excluir"
+      "deleteFailed": "Falha ao excluir",
+      "defaultBookingText": "Escolha um horário para a sua demo. Confirmaremos aqui.",
+      "defaultBookingButton": "Agendar demo"
     },
     "summary": {
       "options": "{count} {count, plural, =1 {opção} other {opções}}",
@@ -2783,7 +2798,10 @@
       "setTagNeedsTag": "O nó Marcar contato precisa de uma tag para aplicar.",
       "setTagNeedsNext": "O nó Marcar contato precisa apontar para um próximo nó.",
       "setTagMissingNext": "O nó Marcar contato aponta para um nó inexistente: \"{key}\".",
-      "unknownNodeType": "Tipo de nó desconhecido: \"{type}\"."
+      "unknownNodeType": "Tipo de nó desconhecido: \"{type}\".",
+      "sendBookingNeedsText": "O passo Agendar demo precisa de um texto.",
+      "sendBookingNeedsLabel": "O passo Agendar demo precisa do texto do botão.",
+      "sendBookingLabelTooLong": "O texto do botão de Agendar demo deve ter no máximo {max} caracteres."
     },
     "automations": {
       "needsStep": "automações ativas precisam de pelo menos uma etapa",

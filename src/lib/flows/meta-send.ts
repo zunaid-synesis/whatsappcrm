@@ -1,5 +1,6 @@
 import {
   sendInteractiveButtons,
+  sendInteractiveCtaUrl,
   sendInteractiveList,
   sendMediaMessage,
   sendTextMessage,
@@ -21,6 +22,7 @@ import { resolveMetaMediaLink } from '@/lib/storage/media-access'
 import {
   sendMessengerAttachment,
   sendMessengerChoices,
+  sendMessengerLinkButton,
   sendMessengerText,
   type MessengerSendTarget,
 } from '@/lib/messenger/api'
@@ -350,5 +352,41 @@ async function sendInteractiveViaMeta(
     // Messenger: button template or quick replies; a tap comes back as a
     // postback / quick-reply payload carrying the same id.
     (target) => sendMessengerChoices({ ...target, ...interactiveToMessengerChoices(interactivePayload) }),
+  )
+}
+
+interface SendCtaUrlEngineArgs {
+  accountId: string
+  userId: string
+  conversationId: string
+  contactId: string
+  bodyText: string
+  buttonLabel: string
+  url: string
+}
+
+/**
+ * Text with one link button: WhatsApp's cta_url message, or a Messenger
+ * web_url button. Saved in the inbox as text with the link, so the team
+ * sees exactly what was sent.
+ */
+export async function engineSendCtaUrl(args: SendCtaUrlEngineArgs): Promise<{ whatsapp_message_id: string }> {
+  const shown = `${args.bodyText}\n\n[${args.buttonLabel}] ${args.url}`
+  return engineSendBase(
+    args,
+    ({ phoneNumberId, accessToken }, phone) =>
+      sendInteractiveCtaUrl({
+        phoneNumberId,
+        accessToken,
+        to: phone,
+        bodyText: args.bodyText,
+        buttonLabel: args.buttonLabel,
+        url: args.url,
+      }),
+    (waMessageId) => ({
+      row: { content_type: 'text', content_text: shown, message_id: waMessageId, status: 'sent' },
+      lastMessageText: args.bodyText,
+    }),
+    (target) => sendMessengerLinkButton({ ...target, text: args.bodyText, title: args.buttonLabel, url: args.url }),
   )
 }
