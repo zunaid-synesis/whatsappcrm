@@ -25,6 +25,8 @@ export interface Lead {
   phone: string | null
   email: string | null
   company: string | null
+  /** The lead's id in the app (CC10, for Mixpanel matching). */
+  app_user_id?: string | null
   source: LeadSource
   source_detail: string | null
   answers: Record<string, string>
@@ -39,7 +41,7 @@ export interface Lead {
 }
 
 export const LEAD_COLUMNS =
-  'id, contact_id, stage_id, owner_id, name, phone, email, company, source, source_detail, answers, value, currency, follow_up_at, deal_id, claimed_at, stage_changed_at, last_activity_at, created_at'
+  'id, contact_id, stage_id, owner_id, name, phone, email, company, app_user_id, source, source_detail, answers, value, currency, follow_up_at, deal_id, claimed_at, stage_changed_at, last_activity_at, created_at'
 
 /** Default stages for a new workspace (names are message keys). */
 export const DEFAULT_STAGES: { key: string; color: string; kind: StageKind }[] = [

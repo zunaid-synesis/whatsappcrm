@@ -9,6 +9,16 @@ Versions follow [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Pre-1.0, `MINOR` bumps cover new modules; `PATCH` bumps cover bug fixes
 and polish.
 
+## [Unreleased] — Mixpanel and other data sources
+
+> **Migration required:** apply `supabase/migrations/095_data_sources.sql`
+> before deploying the code. Then add a cron job for
+> `/api/data-sources/cron` every 15 minutes (see `docs/data-sources.md`).
+
+- Settings → Data sources: connect Mixpanel, build activity fields,
+  or let any system push activity through a webhook.
+- Leads show their app activity; leads have an App user id.
+
 ## [Unreleased] — Roles and permissions
 
 > **Migration required:** apply `supabase/migrations/094_roles.sql`

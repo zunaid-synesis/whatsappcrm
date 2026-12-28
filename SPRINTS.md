@@ -752,3 +752,24 @@ Migration 094.
 - Team leads (leads.assign) can now assign, reassign and edit any lead.
 - `has_permission(account, permission)` in SQL for the row rules in CC2.
 - Visibility does not change yet: agents still see all leads until CC2.
+
+## Sprint 17 (CC10): Mixpanel and other data sources
+
+Built ahead of CC2–CC9 at the owner's request. Migration 095. Guide:
+`docs/data-sources.md`.
+
+- Settings → Data sources → Mixpanel: service account, project, region;
+  match leads by a profile property (e.g. `$phone`, `$email`) or by
+  distinct_id against the lead's phone, email or new **App user id**.
+  Test connection lists event names.
+- Activity fields: happened, number of times, first time, last time,
+  value from the latest event, profile value; optional "last N days".
+- Sync: `/api/data-sources/cron` (every 15 min at cron-job.org) runs each
+  connection at its own interval. Each sync matches up to 100 new leads,
+  refreshes profile values daily, exports only the events the fields use
+  (7 days at a time from the lookback), and recomputes the fields.
+- Generic webhook `/api/data-sources/ingest` with a bearer token for any
+  other system; fills the same fields.
+- Lead drawer: App activity card.
+- Not tested against a real Mixpanel project (client tested with
+  recorded responses).

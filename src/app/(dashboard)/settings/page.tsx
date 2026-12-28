@@ -26,6 +26,7 @@ import { DealsSettings } from '@/components/settings/deals-settings';
 import { LeadStagesSettings } from '@/components/settings/lead-stages-settings';
 import { LeadSourcesSettings } from '@/components/settings/lead-sources-settings';
 import { RolesSettings } from '@/components/settings/roles-settings';
+import { DataSourcesSettings } from '@/components/settings/data-sources-settings';
 import { InboxSettings } from '@/components/settings/inbox-settings';
 import { MembersTab } from '@/components/settings/members-tab';
 import { ApiKeysSettings } from '@/components/settings/api-keys-settings';
@@ -100,6 +101,7 @@ function SettingsPageInner() {
     deals: <DealsSettings />,
     'lead-stages': <LeadStagesSettings />,
     'lead-sources': <LeadSourcesSettings />,
+    'data-sources': <DataSourcesSettings />,
     members: <MembersTab />,
     roles: <RolesSettings />,
     api: <ApiKeysSettings />,

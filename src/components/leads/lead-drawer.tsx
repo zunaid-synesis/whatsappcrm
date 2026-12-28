@@ -25,6 +25,7 @@ import { CustomerBriefing } from '@/components/customer/customer-briefing';
 import { customerChanged } from '@/components/customer/use-customer';
 import { ConvertLeadDialog } from './convert-lead-dialog';
 import { usePermissions } from '@/hooks/use-permissions';
+import { AppActivity } from './app-activity';
 import { SELECT, api, memberName, toLocalInput, type Lead, type Member, type StageWithCount } from './shared';
 
 interface LeadEvent {
@@ -78,7 +79,7 @@ function Body({ id, stages, members, onChanged, onClose }: { id: string; stages:
   const { can } = usePermissions();
   const canAssign = isAdmin || (canWrite && can('leads.assign'));
   const [d, setD] = useState<Detail | null>(null);
-  const [form, setForm] = useState({ name: '', phone: '', email: '', company: '', value: '' });
+  const [form, setForm] = useState({ name: '', phone: '', email: '', company: '', value: '', app_user_id: '' });
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState<string | null>(null);
   const [converting, setConverting] = useState(false);
@@ -87,7 +88,7 @@ function Body({ id, stages, members, onChanged, onClose }: { id: string; stages:
     api<Detail>(`/api/leads/${id}`)
       .then((x) => {
         setD(x);
-        setForm({ name: x.lead.name ?? '', phone: x.lead.phone ?? '', email: x.lead.email ?? '', company: x.lead.company ?? '', value: x.lead.value?.toString() ?? '' });
+        setForm({ name: x.lead.name ?? '', phone: x.lead.phone ?? '', email: x.lead.email ?? '', company: x.lead.company ?? '', value: x.lead.value?.toString() ?? '', app_user_id: x.lead.app_user_id ?? '' });
       })
       .catch((err: Error) => toast.error(err.message));
 
@@ -192,7 +193,8 @@ function Body({ id, stages, members, onChanged, onClose }: { id: string; stages:
     form.phone !== (lead.phone ?? '') ||
     form.email !== (lead.email ?? '') ||
     form.company !== (lead.company ?? '') ||
-    form.value !== (lead.value?.toString() ?? '');
+    form.value !== (lead.value?.toString() ?? '') ||
+    form.app_user_id !== (lead.app_user_id ?? '');
   const conv = d.conversations[0];
 
   return (
@@ -294,6 +296,10 @@ function Body({ id, stages, members, onChanged, onClose }: { id: string; stages:
             <Label className="text-xs">{t('field_value')}</Label>
             <Input inputMode="decimal" value={form.value} disabled={!canEdit} onChange={(e) => setForm((f) => ({ ...f, value: e.target.value }))} />
           </div>
+          <div className="space-y-1">
+            <Label className="text-xs">{t('field_app_user_id')}</Label>
+            <Input value={form.app_user_id} maxLength={200} disabled={!canEdit} onChange={(e) => setForm((f) => ({ ...f, app_user_id: e.target.value }))} />
+          </div>
         </div>
         {canEdit && dirty && (
           <Button size="sm" disabled={busy !== null} onClick={() => void patch({ ...form, value: form.value === '' ? null : form.value })}>
@@ -332,6 +338,8 @@ function Body({ id, stages, members, onChanged, onClose }: { id: string; stages:
           </Button>
         )}
       </div>
+
+      <AppActivity leadId={lead.id} />
 
       {lead.contact_id && (
         <div className="space-y-2">

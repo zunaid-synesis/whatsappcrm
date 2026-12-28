@@ -92,6 +92,11 @@ export async function PATCH(request: Request, { params }: Params) {
       patch.value = n === null ? null : Math.round(n * 100) / 100
     }
     if (typeof body.currency === 'string' && /^[A-Z]{3}$/.test(body.currency)) patch.currency = body.currency
+    if ('app_user_id' in body) {
+      const v = typeof body.app_user_id === 'string' ? body.app_user_id.trim() : ''
+      if (v.length > 200) return NextResponse.json({ error: 'The app user id is too long.' }, { status: 400 })
+      patch.app_user_id = v || null
+    }
     const details: Record<string, unknown> = {}
     for (const k of ['name', 'company'] as const) {
       if (k in body) details[k] = typeof body[k] === 'string' && (body[k] as string).trim() ? (body[k] as string).trim().slice(0, 200) : null
