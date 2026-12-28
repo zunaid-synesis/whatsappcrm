@@ -19,8 +19,9 @@ What we build on (already live):
 - CC1 roles and permissions: live.
 - CC10 Mixpanel and data sources: live; update (phone/email/both
   matching, bulk profile properties) committed, waiting for go-live.
-- CC2 lead visibility: live. CC14 leads dashboard: committed, waiting for go-live.
-- Next: CC3 onwards.
+- CC2 lead visibility: live. CC14 leads dashboard: live.
+- CC3 stage-change reasons: committed, waiting for go-live (no bulk move
+  exists yet; when one is added it must ask for the reason too).
 
 ## Decisions (owner, 2026-12-28)
 - Agents see only leads assigned to them; no unassigned pool for agents.

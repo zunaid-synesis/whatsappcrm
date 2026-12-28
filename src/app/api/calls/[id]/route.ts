@@ -3,6 +3,7 @@ import { requireRole, toErrorResponse } from '@/lib/auth/account'
 import { hasMinRole } from '@/lib/auth/roles'
 import { supabaseAdmin } from '@/lib/ai/admin-client'
 import { CALL_COLUMNS, loadOutcomes, logCall, type CallRow } from '@/lib/calls/server'
+import { chooseReason, type ChosenReason } from '@/lib/leads/reasons-server'
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
@@ -36,7 +37,17 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
       else return NextResponse.json({ error: 'Invalid follow-up date' }, { status: 400 })
     }
     const stageId = typeof body.stage_id === 'string' && UUID.test(body.stage_id) ? body.stage_id : undefined
-    const saved = await logCall(db, call as CallRow, userId, { outcome, note, followUpAt, stageId })
+    // CC3: moving the lead from the after-call card needs its reason too.
+    let reason: ChosenReason | undefined
+    if (stageId && call.lead_id) {
+      const { data: lead } = await db.from('leads').select('stage_id').eq('id', call.lead_id).eq('account_id', accountId).maybeSingle()
+      if (lead && lead.stage_id !== stageId) {
+        const chosen = await chooseReason(db, accountId, stageId, body)
+        if ('error' in chosen) return NextResponse.json({ error: chosen.error, code: chosen.code }, { status: 400 })
+        reason = chosen
+      }
+    }
+    const saved = await logCall(db, call as CallRow, userId, { outcome, note, followUpAt, stageId, reason })
     return NextResponse.json({ call: saved })
   } catch (err) {
     return toErrorResponse(err)

@@ -9,6 +9,14 @@ Versions follow [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Pre-1.0, `MINOR` bumps cover new modules; `PATCH` bumps cover bug fixes
 and polish.
 
+## [Unreleased] — Stage-change reasons
+
+**Migration required:** `097_stage_reasons.sql`.
+
+- Set up reasons in Settings → Lead sources. Moving a lead asks why, and
+  the answer is saved in its history. Turn on "Reason required" to make it
+  mandatory.
+
 ## [Unreleased] — Leads dashboard
 
 - Dashboard: a new **Leads** view (pick it next to the date range) with

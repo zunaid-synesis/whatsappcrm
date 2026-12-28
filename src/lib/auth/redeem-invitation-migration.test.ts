@@ -18,6 +18,7 @@ const tablesWithoutDomainData = new Set([
   "lead_source_ids",
   "activity_events",
   "lead_activity",
+  "lead_stage_reasons",
   "member_presence",
   "pending_message_statuses",
   // Cosmetic only (name, logo, colors): fine to drop with an empty

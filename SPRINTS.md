@@ -793,3 +793,12 @@ Built ahead of CC2–CC9 at the owner's request. Migration 095. Guide:
   over time, by stage, by source, team table and recent lead activity.
 - Agents see only their own numbers (CC2); admins and team leads can pick
   one agent. Same date ranges as the current dashboard.
+
+## Sprint 20 — CC3: stage-change reasons
+- Settings → Lead sources: reasons for every stage or for one stage, each
+  on/off, and "Reason required" on/off.
+- Moving a lead (board drag, lead drawer, contact lead card, after-call
+  card) asks why, with an optional note; cancelling keeps the stage.
+- Saved with the move in the lead's history and the contact timeline; the
+  label is kept even if the reason is later renamed or deleted.
+- Migration 097.

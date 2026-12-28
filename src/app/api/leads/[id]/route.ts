@@ -10,6 +10,7 @@ import { canEditLead, canSetOwner, isMember } from '@/lib/leads/access'
 import { withPermissions, can, getPermissionContext } from '@/lib/auth/permissions-server'
 import { canSeeLead, leadScopeOf } from '@/lib/leads/visibility'
 import { fireLeadTrigger } from '@/lib/leads/automations'
+import { chooseReason, type ChosenReason } from '@/lib/leads/reasons-server'
 
 const UUID = /^[0-9a-f-]{36}$/i
 type Params = { params: Promise<{ id: string }> }
@@ -30,7 +31,7 @@ export async function GET(_request: Request, { params }: Params) {
     if (!lead || !canSeeLead(leadScopeOf(ctx), lead)) return NextResponse.json({ error: 'Not found' }, { status: 404 })
     const db = supabaseAdmin()
     const [{ data: events }, { data: contact }, { data: deal }, { data: conversations }] = await Promise.all([
-      db.from('lead_events').select('id, user_id, kind, from_value, to_value, body, created_at').eq('lead_id', id).order('created_at', { ascending: false }).limit(200),
+      db.from('lead_events').select('id, user_id, kind, from_value, to_value, body, reason, reason_note, created_at').eq('lead_id', id).order('created_at', { ascending: false }).limit(200),
       lead.contact_id ? db.from('contacts').select('id, name, phone, email, company').eq('id', lead.contact_id).maybeSingle() : Promise.resolve({ data: null }),
       lead.deal_id ? db.from('deals').select('id, title, value, currency, status, pipeline_id, stage:pipeline_stages(name)').eq('id', lead.deal_id).maybeSingle() : Promise.resolve({ data: null }),
       lead.contact_id
@@ -57,7 +58,7 @@ export async function PATCH(request: Request, { params }: Params) {
     const db = supabaseAdmin()
     const now = new Date().toISOString()
     const patch: Record<string, unknown> = {}
-    const events: { kind: string; from?: string | null; to?: string | null }[] = []
+    const events: { kind: string; from?: string | null; to?: string | null; reason?: ChosenReason | null }[] = []
 
     if ('owner_id' in body) {
       const ownerId = body.owner_id === null ? null : typeof body.owner_id === 'string' && UUID.test(body.owner_id) ? body.owner_id : undefined
@@ -70,16 +71,19 @@ export async function PATCH(request: Request, { params }: Params) {
         events.push({ kind: 'owner', from: lead.owner_id, to: ownerId })
       }
     }
-    const editingOther = Object.keys(body).some((k) => k !== 'owner_id')
+    const editingOther = Object.keys(body).some((k) => k !== 'owner_id' && k !== 'reason_id' && k !== 'reason_note')
     if (editingOther && !canEditLead(role, userId, lead.owner_id, canAssign)) {
       return NextResponse.json({ error: 'This lead belongs to someone else.' }, { status: 403 })
     }
     if (typeof body.stage_id === 'string' && body.stage_id !== lead.stage_id) {
       const stages = await loadStages(db, accountId)
       if (!stages.some((s) => s.id === body.stage_id)) return NextResponse.json({ error: 'Unknown stage' }, { status: 400 })
+      // CC3: the reason for the move (required when the workspace says so).
+      const chosen = await chooseReason(db, accountId, body.stage_id, body)
+      if ('error' in chosen) return NextResponse.json({ error: chosen.error, code: chosen.code }, { status: 400 })
       patch.stage_id = body.stage_id
       patch.stage_changed_at = now
-      events.push({ kind: 'stage', from: lead.stage_id, to: body.stage_id })
+      events.push({ kind: 'stage', from: lead.stage_id, to: body.stage_id, reason: chosen })
     }
     if ('follow_up_at' in body) {
       if (body.follow_up_at === null || body.follow_up_at === '') patch.follow_up_at = null

@@ -3816,7 +3816,32 @@
     },
     "importButton": "Import",
     "evMerged": "Merged with {name}",
-    "field_app_user_id": "App user id"
+    "field_app_user_id": "App user id",
+    "reasons": {
+      "title": "Why is it moving to {stage}?",
+      "required": "Pick a reason to move this lead.",
+      "optional": "Pick a reason, or skip.",
+      "reason": "Reason",
+      "notePlaceholder": "Add a note (optional)",
+      "cancel": "Cancel",
+      "skip": "Skip",
+      "save": "Move lead",
+      "settings": {
+        "title": "Stage-change reasons",
+        "desc": "Reasons people pick when they move a lead. Add a reason for every stage, or only for one stage. Reasons are saved in the lead's history.",
+        "required": "Reason required",
+        "requiredHint": "Moving a lead into a stage that has reasons needs one picked.",
+        "allStages": "Every stage",
+        "onlyStage": "Only into {stage}",
+        "forStage": "Which stage",
+        "reason": "Reason",
+        "enabled": "Offer this reason",
+        "delete": "Delete reason",
+        "empty": "No reasons yet. Moves are saved without one.",
+        "placeholder": "e.g. Price too high",
+        "add": "Add"
+      }
+    }
   },
   "LeadStages": {
     "title": "Lead stages",

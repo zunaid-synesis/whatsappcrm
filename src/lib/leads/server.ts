@@ -44,7 +44,17 @@ export async function loadStages(db: SupabaseClient, accountId: string, defaultN
 
 export async function logLeadEvent(
   db: SupabaseClient,
-  e: { leadId: string; accountId: string; userId: string | null; kind: string; from?: string | null; to?: string | null; body?: string | null },
+  e: {
+    leadId: string
+    accountId: string
+    userId: string | null
+    kind: string
+    from?: string | null
+    to?: string | null
+    body?: string | null
+    /** CC3: the reason picked for a stage move. */
+    reason?: { reasonId: string | null; reason: string | null; note: string | null } | null
+  },
 ): Promise<void> {
   const { error } = await db.from('lead_events').insert({
     lead_id: e.leadId,
@@ -54,6 +64,7 @@ export async function logLeadEvent(
     from_value: e.from ?? null,
     to_value: e.to ?? null,
     body: e.body ? e.body.slice(0, 5000) : null,
+    ...(e.reason ? { reason_id: e.reason.reasonId, reason: e.reason.reason, reason_note: e.reason.note } : {}),
   })
   if (error) console.warn('[leads] event insert failed:', error.message)
 }

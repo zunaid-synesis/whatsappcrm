@@ -19,6 +19,7 @@ import { LEAD_SOURCES, leadLabel } from '@/lib/leads/core';
 import { AddLeadDialog } from './add-lead-dialog';
 import { ImportLeadsDialog } from './import-leads-dialog';
 import { LeadDrawer } from './lead-drawer';
+import { useStageReasonPrompt } from './stage-reason';
 import { CallQueueBar, loadQueue, saveQueue, type Queue, type QueueItem } from './call-queue';
 import { CallStatsPanel } from './call-stats';
 import { CALL_LOGGED_EVENT } from '@/lib/calls/pending';
@@ -65,6 +66,7 @@ export function LeadsView() {
   // CC2: members who see only their own leads get no owner filter or pool.
   const perms = usePermissions();
   const seesAll = !perms.loaded || perms.can('leads.view_all');
+  const { ask: askReason, dialog: reasonDialog } = useStageReasonPrompt();
   const [filters, setFilters] = useState<Filters>({ q: '', stage: '', source: '', owner: '', follow: '' });
   const [search, setSearch] = useState('');
   const [openId, setOpenId] = useState<string | null>(null);
@@ -224,9 +226,12 @@ export function LeadsView() {
 
   const moveStage = async (lead: Lead, stageId: string) => {
     if (lead.stage_id === stageId) return;
+    // CC3: ask why first; cancelling leaves the lead where it was.
+    const why = await askReason(stageId, stages.find((s) => s.id === stageId)?.name ?? '');
+    if (!why) return;
     patchLocal({ ...lead, stage_id: stageId });
     try {
-      const d = await api<{ lead: Lead }>(`/api/leads/${lead.id}`, { method: 'PATCH', body: JSON.stringify({ stage_id: stageId }) });
+      const d = await api<{ lead: Lead }>(`/api/leads/${lead.id}`, { method: 'PATCH', body: JSON.stringify({ stage_id: stageId, ...why }) });
       patchLocal(d.lead);
       fetchStages().then(setStages).catch(() => undefined);
     } catch (err) {
@@ -282,6 +287,7 @@ export function LeadsView() {
 
   return (
     <div className="flex h-[calc(100dvh-3.5rem-env(safe-area-inset-top)-2rem)] flex-col sm:h-[calc(100dvh-3.5rem-env(safe-area-inset-top)-3rem)]">
+      {reasonDialog}
       <div className="mb-3 flex flex-wrap items-center gap-2">
         <h1 className="mr-2 flex items-center gap-2 text-xl font-bold tracking-tight text-foreground">
           <Target className="size-5 text-primary" /> {t('title')}

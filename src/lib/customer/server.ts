@@ -58,7 +58,7 @@ export async function loadTimeline(db: SupabaseClient, accountId: string, contac
     db.from('calls').select('id, user_id, outcome_label, connected, note, started_at, logged_at, lead_id').eq('account_id', accountId).eq('contact_id', contactId).order('started_at', { ascending: false }).limit(100),
     db.from('contact_notes').select(NOTE_COLUMNS).eq('contact_id', contactId).neq('source', 'call').order('created_at', { ascending: false }).limit(100),
     leadIds.length
-      ? db.from('lead_events').select('id, lead_id, user_id, kind, from_value, to_value, body, created_at').in('lead_id', leadIds).in('kind', ['created', 'stage', 'converted', 'repeat']).order('created_at', { ascending: false }).limit(100)
+      ? db.from('lead_events').select('id, lead_id, user_id, kind, from_value, to_value, body, reason, reason_note, created_at').in('lead_id', leadIds).in('kind', ['created', 'stage', 'converted', 'repeat']).order('created_at', { ascending: false }).limit(100)
       : Promise.resolve({ data: [] }),
     db.from('meetings').select('id, title, starts_at, status, host_user_id').eq('account_id', accountId).eq('contact_id', contactId).order('starts_at', { ascending: false }).limit(50),
     db.from('deals').select('id, title, value, currency, status, created_at, stage:pipeline_stages(name)').eq('contact_id', contactId).order('created_at', { ascending: false }).limit(30),
@@ -76,9 +76,9 @@ export async function loadTimeline(db: SupabaseClient, accountId: string, contac
   for (const n of (notes.data ?? []) as CustomerNote[]) {
     items.push({ id: `n:${n.id}`, kind: 'note', at: n.created_at, title: '', body: n.note_text, user_id: n.user_id, link: n.lead_id ? { lead_id: n.lead_id } : null, meta: { pinned: n.pinned } })
   }
-  for (const e of (events.data ?? []) as { id: string; lead_id: string; user_id: string | null; kind: string; from_value: string | null; to_value: string | null; body: string | null; created_at: string }[]) {
+  for (const e of (events.data ?? []) as { id: string; lead_id: string; user_id: string | null; kind: string; from_value: string | null; to_value: string | null; body: string | null; reason?: string | null; reason_note?: string | null; created_at: string }[]) {
     if (e.kind === 'stage') {
-      items.push({ id: `e:${e.id}`, kind: 'stage', at: e.created_at, title: stageName.get(e.to_value ?? '') ?? '', body: null, user_id: e.user_id, link: { lead_id: e.lead_id }, meta: { from: stageName.get(e.from_value ?? '') ?? null, automation: e.body === 'automation' } })
+      items.push({ id: `e:${e.id}`, kind: 'stage', at: e.created_at, title: stageName.get(e.to_value ?? '') ?? '', body: [e.reason, e.reason_note].filter(Boolean).join(' — ') || null, user_id: e.user_id, link: { lead_id: e.lead_id }, meta: { from: stageName.get(e.from_value ?? '') ?? null, automation: e.body === 'automation' } })
     } else {
       items.push({ id: `e:${e.id}`, kind: 'lead', at: e.created_at, title: e.kind, body: e.body, user_id: e.user_id, link: { lead_id: e.lead_id }, meta: { source: e.to_value } })
     }

@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { useStageReasonPrompt } from '@/components/leads/stage-reason';
 import Link from 'next/link';
 import { AlarmClock, ChevronDown, ChevronRight, ExternalLink, Target, UserRound } from 'lucide-react';
 import { format, isPast } from 'date-fns';
@@ -31,14 +32,18 @@ export function LeadCard({ contact }: { contact: { id: string; name?: string | n
   const { data } = useCustomer(contact.id);
   const [busy, setBusy] = useState(false);
   const [showAnswers, setShowAnswers] = useState(false);
+  const { ask: askReason, dialog: reasonDialog } = useStageReasonPrompt();
 
   if (!data) return null;
   const lead = data.lead;
 
   const setStage = async (l: Lead, stageId: string) => {
+    // CC3: ask why first; cancelling keeps the stage.
+    const why = await askReason(stageId, data.stages.find((s) => s.id === stageId)?.name ?? '');
+    if (!why) return;
     setBusy(true);
     try {
-      await api(`/api/leads/${l.id}`, { method: 'PATCH', body: JSON.stringify({ stage_id: stageId }) });
+      await api(`/api/leads/${l.id}`, { method: 'PATCH', body: JSON.stringify({ stage_id: stageId, ...why }) });
       customerChanged(contact.id);
     } catch (e) {
       toast.error((e as Error).message);
@@ -59,6 +64,7 @@ export function LeadCard({ contact }: { contact: { id: string; name?: string | n
 
   return (
     <div className="space-y-2 rounded-lg border border-border p-3" style={stage ? { borderLeft: `3px solid ${stage.color}` } : undefined}>
+      {reasonDialog}
       <div className="flex items-center justify-between gap-2">
         <span className="flex items-center gap-1.5 text-xs font-medium uppercase tracking-wider text-muted-foreground">
           <Target className="size-3" /> {t('title')}

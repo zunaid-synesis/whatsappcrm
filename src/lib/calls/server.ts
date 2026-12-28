@@ -58,6 +58,8 @@ export interface LogInput {
   note: string | null
   followUpAt: string | null | undefined
   stageId: string | null | undefined
+  /** CC3: why the lead moved stage. */
+  reason?: { reasonId: string | null; reason: string | null; note: string | null } | null
 }
 
 /**
@@ -103,7 +105,7 @@ export async function logCall(db: SupabaseClient, call: CallRow, userId: string,
       }
       await db.from('leads').update(patch).eq('id', lead.id)
       await logLeadEvent(db, { leadId: lead.id as string, accountId: call.account_id, userId, kind: 'call', to: input.outcome?.key ?? null, body: summary })
-      if (movedFrom) await logLeadEvent(db, { leadId: lead.id as string, accountId: call.account_id, userId, kind: 'stage', from: movedFrom, to: input.stageId as string })
+      if (movedFrom) await logLeadEvent(db, { leadId: lead.id as string, accountId: call.account_id, userId, kind: 'stage', from: movedFrom, to: input.stageId as string, reason: input.reason ?? null })
       if (input.outcome) await fireLeadTrigger(db, { accountId: call.account_id, trigger: 'call_outcome', leadId: lead.id as string, contactId: call.contact_id, stageId: (patch.stage_id as string | undefined) ?? (lead.stage_id as string), outcome: input.outcome.key })
       if (movedFrom) await fireLeadTrigger(db, { accountId: call.account_id, trigger: 'lead_stage_changed', leadId: lead.id as string, contactId: call.contact_id, stageId: input.stageId as string })
     }

@@ -3816,7 +3816,32 @@
     },
     "importButton": "Importar",
     "evMerged": "Fusionado con {name}",
-    "field_app_user_id": "Id de usuario en la app"
+    "field_app_user_id": "Id de usuario en la app",
+    "reasons": {
+      "title": "¿Por qué pasa a {stage}?",
+      "required": "Elige un motivo para mover este lead.",
+      "optional": "Elige un motivo, u omítelo.",
+      "reason": "Motivo",
+      "notePlaceholder": "Añade una nota (opcional)",
+      "cancel": "Cancelar",
+      "skip": "Omitir",
+      "save": "Mover lead",
+      "settings": {
+        "title": "Motivos de cambio de etapa",
+        "desc": "Motivos que se eligen al mover un lead. Añade un motivo para todas las etapas o solo para una. Se guardan en el historial del lead.",
+        "required": "Motivo obligatorio",
+        "requiredHint": "Mover un lead a una etapa con motivos exige elegir uno.",
+        "allStages": "Todas las etapas",
+        "onlyStage": "Solo hacia {stage}",
+        "forStage": "Qué etapa",
+        "reason": "Motivo",
+        "enabled": "Ofrecer este motivo",
+        "delete": "Eliminar motivo",
+        "empty": "Aún no hay motivos. Los cambios se guardan sin motivo.",
+        "placeholder": "p. ej. Precio demasiado alto",
+        "add": "Añadir"
+      }
+    }
   },
   "LeadStages": {
     "title": "Etapas de leads",

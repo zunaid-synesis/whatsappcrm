@@ -2,6 +2,7 @@
 
 import { DuplicateNotice } from '@/components/duplicates/duplicate-notice';
 import { useEffect, useState } from 'react';
+import { useStageReasonPrompt } from './stage-reason';
 import Link from 'next/link';
 import { formatDistanceToNow } from 'date-fns';
 import { ArrowRightLeft, Briefcase, Hand, Loader2, Mail, MessageCircle, Repeat, Save, StickyNote, Trash2 } from 'lucide-react';
@@ -35,6 +36,9 @@ interface LeadEvent {
   from_value: string | null;
   to_value: string | null;
   body: string | null;
+  /** CC3: why a stage move happened. */
+  reason?: string | null;
+  reason_note?: string | null;
   created_at: string;
 }
 
@@ -79,6 +83,7 @@ function Body({ id, stages, members, onChanged, onClose }: { id: string; stages:
   const { can } = usePermissions();
   const canAssign = isAdmin || (canWrite && can('leads.assign'));
   const [d, setD] = useState<Detail | null>(null);
+  const { ask: askReason, dialog: reasonDialog } = useStageReasonPrompt();
   const [form, setForm] = useState({ name: '', phone: '', email: '', company: '', value: '', app_user_id: '' });
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState<string | null>(null);
@@ -127,6 +132,12 @@ function Body({ id, stages, members, onChanged, onClose }: { id: string; stages:
     } finally {
       setBusy(null);
     }
+  };
+
+  // CC3: ask why before moving the lead.
+  const moveTo = async (stageId: string) => {
+    const why = await askReason(stageId, stages.find((s) => s.id === stageId)?.name ?? '');
+    if (why) await patch({ stage_id: stageId, ...why }, 'stage');
   };
 
   const claim = async () => {
@@ -199,6 +210,7 @@ function Body({ id, stages, members, onChanged, onClose }: { id: string; stages:
 
   return (
     <div className="flex flex-col gap-4 p-4">
+      {reasonDialog}
       <SheetHeader className="p-0">
         <SheetTitle className="pr-8 text-lg">{leadLabel(lead)}</SheetTitle>
         <p className="text-xs text-muted-foreground">
@@ -227,7 +239,7 @@ function Body({ id, stages, members, onChanged, onClose }: { id: string; stages:
       <div className="grid grid-cols-2 gap-3">
         <div className="space-y-1">
           <Label className="text-xs">{t('stage')}</Label>
-          <select className={`${SELECT} w-full`} value={lead.stage_id} disabled={!canEdit || busy !== null} onChange={(e) => void patch({ stage_id: e.target.value }, 'stage')}>
+          <select className={`${SELECT} w-full`} value={lead.stage_id} disabled={!canEdit || busy !== null} onChange={(e) => void moveTo(e.target.value)}>
             {stages.map((s) => (
               <option key={s.id} value={s.id}>
                 {s.name}
@@ -366,6 +378,13 @@ function Body({ id, stages, members, onChanged, onClose }: { id: string; stages:
               <div className="min-w-0 flex-1">
                 {e.kind === 'note' || e.kind === 'call' ? <p className="whitespace-pre-wrap text-foreground">{e.body}</p> : <p className="text-foreground">{eventText(e)}</p>}
                 {e.kind === 'repeat' && e.body && <p className="text-xs text-muted-foreground">{e.body}</p>}
+                {e.kind === 'stage' && (e.reason || e.reason_note) && (
+                  <p className="text-xs text-muted-foreground">
+                    {e.reason ? <span className="font-medium text-foreground/80">{e.reason}</span> : null}
+                    {e.reason && e.reason_note ? ' — ' : ''}
+                    {e.reason_note}
+                  </p>
+                )}
                 <p className="text-xs text-muted-foreground">
                   {who(e.user_id)} · {formatDistanceToNow(new Date(e.created_at), { addSuffix: true, locale: dateLocale })}
                 </p>

@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import { useStageReasonPrompt } from '@/components/leads/stage-reason';
 import { ChevronDown, ChevronUp, Loader2, PhoneOff, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { useTranslations } from 'next-intl';
@@ -85,6 +86,7 @@ function Card({ call, onDone }: { call: PendingCall; onDone: () => void }) {
   const [stageId, setStageId] = useState('');
   const [saving, setSaving] = useState(false);
   const [small, setSmall] = useState(false);
+  const { ask: askReason, dialog: reasonDialog } = useStageReasonPrompt();
 
   useEffect(() => {
     loadOutcomes()
@@ -119,7 +121,15 @@ function Card({ call, onDone }: { call: PendingCall; onDone: () => void }) {
         const body: Record<string, unknown> = { outcome: skip ? null : outcome, note: skip ? null : note };
         if (!skip && call.leadId) {
           if (followUp !== undefined) body.follow_up_at = followUp;
-          if (stageId && lead && stageId !== lead.stage_id) body.stage_id = stageId;
+          if (stageId && lead && stageId !== lead.stage_id) {
+            // CC3: why the lead is moving; cancelling keeps the card open.
+            const why = await askReason(stageId, stages.find((s) => s.id === stageId)?.name ?? '');
+            if (!why) {
+              setSaving(false);
+              return;
+            }
+            Object.assign(body, { stage_id: stageId }, why);
+          }
         }
         await api(`/api/calls/${call.id}`, { method: 'PATCH', body: JSON.stringify(body) });
         if (!skip) toast.success(t('logged'));
@@ -137,7 +147,7 @@ function Card({ call, onDone }: { call: PendingCall; onDone: () => void }) {
         setSaving(false);
       }
     },
-    [call, followUp, lead, note, onDone, outcome, stageId, t],
+    [askReason, call, followUp, lead, note, onDone, outcome, stageId, stages, t],
   );
 
   const who = call.contactName || t('theCustomer');
@@ -148,6 +158,7 @@ function Card({ call, onDone }: { call: PendingCall; onDone: () => void }) {
       aria-label={t('cardTitle', { name: who })}
       className="fixed bottom-4 right-4 z-50 w-[calc(100vw-2rem)] max-w-sm rounded-xl border border-border bg-popover text-popover-foreground shadow-2xl"
     >
+      {reasonDialog}
       <div className="flex items-center gap-2 border-b border-border px-4 py-2.5">
         <p className="min-w-0 flex-1 truncate text-sm font-semibold">{t('cardTitle', { name: who })}</p>
         <Button variant="ghost" size="icon-sm" onClick={() => setSmall((v) => !v)} aria-label={small ? t('expand') : t('minimise')}>
