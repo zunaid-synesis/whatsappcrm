@@ -14,8 +14,8 @@ deploy) happens only after the owner approves it.
 | 6–9 | Calendar and demo booking | Live |
 | 10–13 | Leads page, lead sources, calling, one customer view | Live |
 | — | Auto-leads from chats + round-robin, pick leads to call | Live |
-| — | Email through SendGrid | Built on `feature/gemini-ai` (not live) |
-| 14 | Client demo self-booking (requests, accept/decline, Book a demo step) | Built on `feature/client-demo-booking` (not live) |
+| — | Email through SendGrid | Live |
+| 14 | Client demo self-booking (requests, accept/decline, Book a demo step) | Live |
 
 ---
 
