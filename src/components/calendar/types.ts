@@ -7,7 +7,7 @@ export interface CalendarMeeting {
   title: string;
   starts_at: string;
   ends_at: string;
-  status: 'scheduled' | 'cancelled' | 'completed' | 'no_show';
+  status: 'scheduled' | 'requested' | 'declined' | 'cancelled' | 'completed' | 'no_show';
   meeting_url: string | null;
   guest_name: string | null;
   guest_email: string | null;
@@ -17,6 +17,7 @@ export interface CalendarMeeting {
   notes: string | null;
   source: string;
   cancel_reason: string | null;
+  accepted_at?: string | null;
   contact: { id: string; name: string | null; phone: string | null; email: string | null; company: string | null } | null;
 }
 

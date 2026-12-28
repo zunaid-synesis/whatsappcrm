@@ -23,6 +23,8 @@ export interface BookingPageRow {
   notify_customer: boolean
   reminder_offsets_min: number[]
   wa_template: { name: string; language?: string | null } | null
+  /** Bookings wait for the host to accept them (migration 092). */
+  require_approval: boolean
 }
 
 export interface MeetingTypeRow {
@@ -51,13 +53,13 @@ export interface PublicBookingPage {
 }
 
 export const PAGE_COLUMNS =
-  'id, user_id, slug, title, welcome_text, enabled, timezone, weekly_hours, date_overrides, fixed_meeting_url, notify_customer, reminder_offsets_min, wa_template'
+  'id, user_id, slug, title, welcome_text, enabled, timezone, weekly_hours, date_overrides, fixed_meeting_url, notify_customer, reminder_offsets_min, wa_template, require_approval'
 export const TYPE_COLUMNS =
   'id, booking_page_id, slug, name, description, duration_min, slot_step_min, buffer_before_min, buffer_after_min, min_notice_min, max_days_ahead, require_email, ask_company, enabled, position'
 
 /** What the Calendar page needs for each meeting. */
 export const MEETING_COLUMNS =
-  'id, host_user_id, meeting_type_id, contact_id, conversation_id, title, starts_at, ends_at, status, meeting_url, guest_name, guest_email, guest_phone, guest_timezone, answers, notes, source, cancel_reason, created_at, contact:contacts(id, name, phone, email, company)'
+  'id, host_user_id, meeting_type_id, contact_id, conversation_id, title, starts_at, ends_at, status, meeting_url, guest_name, guest_email, guest_phone, guest_timezone, answers, notes, source, cancel_reason, accepted_at, created_at, contact:contacts(id, name, phone, email, company)'
 
 /** An enabled booking page with its enabled meeting types, or null. */
 export async function loadPublicBookingPage(db: SupabaseClient, slug: string): Promise<PublicBookingPage | null> {
