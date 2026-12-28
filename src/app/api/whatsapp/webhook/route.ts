@@ -40,6 +40,8 @@ import {
   isTemplateWebhookField,
 } from '@/lib/whatsapp/template-webhook'
 import { applyMessageStatus } from '@/lib/whatsapp/message-status-sync'
+import { checkChatMessage, checkRecord } from '@/lib/duplicates/server'
+import { chatValueJudge } from '@/lib/duplicates/ai'
 
 // The `after()` callback in POST runs within this route's max duration.
 // Inbound processing can fan out to per-media Meta verification calls, so
@@ -842,6 +844,13 @@ async function processMessage(
       channel: 'whatsapp',
       actingUserId: configOwnerUserId,
     })
+  }
+
+  // Duplicate checks: a new contact against the rest, and any phone or
+  // email the customer typed. Both never throw.
+  if (isFirstInboundMessage) await checkRecord(supabaseAdmin(), accountId, 'contact', contactRecord.id)
+  if (contentType === 'text' && contentText) {
+    await checkChatMessage(supabaseAdmin(), { accountId, contactId: contactRecord.id, text: contentText }, chatValueJudge(supabaseAdmin(), accountId))
   }
 
   // Push notification to the team's devices (Sprint 5). Sent before the

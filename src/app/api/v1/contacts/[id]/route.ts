@@ -8,6 +8,9 @@
 // array of tag names) to replace the contact's tags.
 // ============================================================
 
+import { after } from 'next/server';
+import { supabaseAdmin } from '@/lib/ai/admin-client';
+import { checkRecord } from '@/lib/duplicates/server';
 import { requireApiKey } from '@/lib/auth/api-context';
 import { ok, fail, toApiErrorResponse } from '@/lib/api/v1/respond';
 import {
@@ -77,6 +80,10 @@ export async function PATCH(
       if (error) {
         console.error('[api/v1/contacts] update error:', error);
         return fail('internal', 'Failed to update contact', 500);
+      }
+      if ('phone' in updates || 'email' in updates) {
+        const accountId = ctx.accountId;
+        after(() => checkRecord(supabaseAdmin(), accountId, 'contact', id).then(() => undefined));
       }
     }
 

@@ -10,6 +10,7 @@ import { normalizePhone } from '@/lib/whatsapp/phone-utils'
 import { EMPTY_BRANDING, resolveBranding, type BrandingSettings, type ResolvedBranding } from '@/lib/branding/branding'
 import type { DateOverride, WeeklyHours } from './availability'
 import type { BusyInterval, SlotRules } from './slots'
+import { checkRecord } from '@/lib/duplicates/server'
 
 export interface BookingPageRow {
   id: string
@@ -197,6 +198,7 @@ export async function findOrCreateBookingContact(
       console.error('[booking] contact insert failed:', error.message)
       return null
     }
+    await checkRecord(db, accountId, 'contact', data.id as string)
     return data.id as string
   } catch (err) {
     console.error('[booking] contact lookup failed:', err)

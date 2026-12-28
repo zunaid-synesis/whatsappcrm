@@ -14,6 +14,8 @@ import { getMessengerUserName } from './api'
 import { findMessengerConfigByPage, type MessengerConfigRow } from './config'
 import { previewText, type MessengerInboundEvent } from './events'
 import { mirrorMessengerMedia } from './mirror'
+import { checkChatMessage, checkRecord } from '@/lib/duplicates/server'
+import { chatValueJudge } from '@/lib/duplicates/ai'
 
 // Messenger messages land in the shared inbox and go through the same
 // pipeline as WhatsApp: flows first, then a parked automation waiting for
@@ -284,6 +286,13 @@ export async function processMessengerEvent(
         channel: (conversation as { channel?: string | null }).channel ?? 'messenger',
         actingUserId: config.user_id,
       })
+      await checkRecord(db, accountId, 'contact', contactId)
+    }
+    // A phone or email typed in Messenger may belong to another record.
+    for (const item of event.items) {
+      if (item.contentType === 'text' && item.text) {
+        await checkChatMessage(db, { accountId, contactId, text: item.text }, chatValueJudge(db, accountId))
+      }
     }
 
     // Push notification to the team's devices (Sprint 5). Never throws.

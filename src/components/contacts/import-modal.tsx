@@ -1,5 +1,6 @@
 'use client';
 
+import { requestDuplicateCheck } from '@/lib/duplicates/client';
 import { loadDefaultCountry } from '@/hooks/use-default-country';
 import { phoneLookupKeys } from '@/lib/phone/normalize';
 import { useMemo, useRef, useState } from 'react';
@@ -282,6 +283,7 @@ export function ImportModal({
       //    unique index is the backstop: a 23505 (race, or a format
       //    that normalizes equal) counts as skipped, not failed.
       const chunkSize = 50;
+      const newIds: string[] = [];
 
       for (let i = 0; i < toInsert.length; i += chunkSize) {
         const chunk = toInsert.slice(i, i + chunkSize);
@@ -313,6 +315,7 @@ export function ImportModal({
 
             if (!singleErr && singleData) {
               imported++;
+              newIds.push(singleData.id);
               if (source.tagNames.length > 0) {
                 tagAssignments.push({
                   contactId: singleData.id,
@@ -344,6 +347,7 @@ export function ImportModal({
         } else {
           const inserted = data ?? [];
           imported += inserted.length;
+          newIds.push(...inserted.map((r) => r.id as string));
           // inserted[j] ↔ chunk[j] only holds because a single INSERT
           // preserves RETURNING order. If this path is ever split into
           // parallel inserts, zip by phone or returned id instead.
@@ -370,6 +374,9 @@ export function ImportModal({
       } catch {
         toast.warning(t('toastTagsWarning'));
       }
+
+      // Check the new contacts for duplicates on the server (in the background).
+      for (let k = 0; k < newIds.length; k += 500) requestDuplicateCheck('contact', newIds.slice(k, k + 500));
 
       setResult({
         imported,

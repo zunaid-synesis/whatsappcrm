@@ -13,6 +13,7 @@ import {
   type LeadSource,
   type LeadStage,
 } from './core'
+import { checkRecord } from '@/lib/duplicates/server'
 
 const STAGE_COLUMNS = 'id, name, color, position, kind'
 
@@ -195,6 +196,7 @@ export async function createLead(db: SupabaseClient, a: CreateLeadArgs): Promise
         to: a.source,
         body: a.sourceDetail ?? null,
       })
+      await checkRecord(db, a.accountId, 'lead', dup.id)
       return { status: 'merged', lead: (updated ?? dup) as Lead }
     }
   }
@@ -242,6 +244,8 @@ export async function createLead(db: SupabaseClient, a: CreateLeadArgs): Promise
   await logLeadEvent(db, { leadId: data.id, accountId: a.accountId, userId: a.userId, kind: 'created', to: a.source, body: a.sourceDetail ?? null })
   if (roundRobin) await logLeadEvent(db, { leadId: data.id, accountId: a.accountId, userId: null, kind: 'owner', to: ownerId, body: 'round_robin' })
   await fireLeadTrigger(db, { accountId: a.accountId, trigger: 'lead_created', leadId: data.id as string, contactId: (data.contact_id as string | null) ?? null, stageId: data.stage_id as string })
+  // Never throws: a failed duplicate check must not block saving a lead.
+  await checkRecord(db, a.accountId, 'lead', data.id as string)
   return { status: 'created', lead: data as Lead }
 }
 

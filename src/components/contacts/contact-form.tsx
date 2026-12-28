@@ -29,6 +29,7 @@ import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { Loader2, AlertTriangle } from 'lucide-react';
 import { useTranslations } from 'next-intl';
+import { requestDuplicateCheck } from '@/lib/duplicates/client';
 
 interface ContactFormProps {
   open: boolean;
@@ -197,6 +198,9 @@ export function ContactForm({
         if (error) throw error;
         contactId = data.id;
       }
+
+      // Duplicate check on the server (never blocks saving).
+      if (phoneChanged || !isEdit || email.trim() !== (contact?.email ?? '')) requestDuplicateCheck('contact', [contactId]);
 
       // Sync tags
       if (contactId) {

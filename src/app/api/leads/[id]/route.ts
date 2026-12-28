@@ -1,3 +1,4 @@
+import { checkRecord } from '@/lib/duplicates/server'
 import { accountCountry } from '@/lib/phone/account-country'
 import { storablePhone } from '@/lib/phone/normalize'
 import { NextResponse, after } from 'next/server'
@@ -123,6 +124,8 @@ export async function PATCH(request: Request, { params }: Params) {
       const saved = data as Lead
       after(() => fireLeadTrigger(db, { accountId, trigger: 'lead_stage_changed', leadId: id, contactId: saved.contact_id, stageId: saved.stage_id }))
     }
+    // Phone or email changed: check for duplicates after answering.
+    if ('phone' in details || 'email' in details) after(() => checkRecord(db, accountId, 'lead', id).then(() => undefined))
     return NextResponse.json({ lead: data })
   } catch (err) {
     return toErrorResponse(err)

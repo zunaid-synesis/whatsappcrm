@@ -1,5 +1,6 @@
 'use client';
 
+import { requestDuplicateCheck } from '@/lib/duplicates/client';
 import { useState, useEffect, useCallback } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import { addContactTag, deleteContactTag } from '@/lib/contacts/tag-api';
@@ -220,6 +221,7 @@ export function ContactDetailView({
       toast.error(t('toastUpdateFailed'));
     } else {
       toast.success(t('toastUpdated'));
+      if (phoneChanged || editEmail.trim() !== (contact?.email ?? '')) requestDuplicateCheck('contact', [contactId]);
       fetchContact();
       onUpdated();
     }

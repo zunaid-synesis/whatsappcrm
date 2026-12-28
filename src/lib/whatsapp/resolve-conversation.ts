@@ -18,6 +18,7 @@
 // them to the WhatsApp config owner — a stable account-level default.
 // ============================================================
 
+import { checkRecord } from '@/lib/duplicates/server';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 import { findExistingContact, isUniqueViolation } from '@/lib/contacts/dedupe';
@@ -131,6 +132,7 @@ export async function resolveConversationByPhone(
     } else {
       contactId = created.id;
       contactCreated = true;
+      await checkRecord(db, accountId, 'contact', created.id);
     }
   }
 

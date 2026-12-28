@@ -7,6 +7,7 @@
 // webhook and send path use), and one tag-sync routine.
 // ============================================================
 
+import { checkRecord } from '@/lib/duplicates/server';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 import { findExistingContact, isUniqueViolation } from '@/lib/contacts/dedupe';
@@ -157,6 +158,7 @@ export async function findOrCreateContact(
     throw new ContactError('Failed to create contact', 500);
   }
 
+  await checkRecord(db, accountId, 'contact', created.id);
   return { id: created.id, created: true };
 }
 

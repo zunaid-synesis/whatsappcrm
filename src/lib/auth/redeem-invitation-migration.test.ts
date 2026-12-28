@@ -26,6 +26,10 @@ const tablesWithoutDomainData = new Set([
   // Log of messages sent about those meetings; follows the meeting.
   "meeting_notices",
   // Leads (Sprint 10). A brand-new personal account has none to move.
+  // Duplicate suggestions and the merge log (093) are derived from the
+  // records; a fresh personal account has none, and a rescan rebuilds them.
+  "duplicate_suggestions",
+  "merge_log",
   "lead_stages",
   "leads",
   "lead_events",

@@ -22,6 +22,7 @@ import {
   type EmailRow,
 } from './core'
 import { SendGridError, sendGridMail } from './sendgrid'
+import { checkRecord } from '@/lib/duplicates/server'
 
 export class EmailError extends Error {
   constructor(
@@ -252,6 +253,7 @@ export async function receiveInbound(db: SupabaseClient, token: string, f: Inbou
     if (error) throw error
     contact = created as ContactRow
     newContact = true
+    await checkRecord(db, accountId, 'contact', contact.id)
   }
 
   const rawText = f.text?.trim() ? f.text : f.html ? htmlToText(f.html) : ''
