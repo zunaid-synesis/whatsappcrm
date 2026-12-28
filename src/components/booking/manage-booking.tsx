@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { CalendarClock, CircleX, Clock, Loader2, Video } from 'lucide-react';
+import { CalendarClock, CircleX, Clock, Hourglass, Loader2, Video } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
 import { Button } from '@/components/ui/button';
@@ -58,7 +58,8 @@ export function ManageBooking({ token }: { token: string }) {
   const m = data.meeting;
   const fmt = new Intl.DateTimeFormat(undefined, { weekday: 'long', month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' });
   const timeOnly = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' });
-  const cancelled = m.status === 'cancelled';
+  const cancelled = m.status === 'cancelled' || m.status === 'declined';
+  const pending = m.status === 'requested';
 
   const cancel = async () => {
     setBusy(true);
@@ -71,7 +72,7 @@ export function ManageBooking({ token }: { token: string }) {
       });
       const body = (await res.json().catch(() => ({}))) as { error?: string };
       if (!res.ok) throw new Error(body.error ?? t('genericError'));
-      setMessage(t('cancelledMsg'));
+      setMessage(pending ? t('withdrawnMsg') : t('cancelledMsg'));
       setMode('view');
       await load();
     } catch (err) {
@@ -96,11 +97,17 @@ export function ManageBooking({ token }: { token: string }) {
             <Video className="size-4 shrink-0" /> {m.meeting_url}
           </a>
         )}
-        {cancelled && <p className="font-medium text-destructive">{t('statusCancelled')}</p>}
+        {pending && (
+          <p className="flex items-center gap-2 font-medium text-amber-600 dark:text-amber-400">
+            <Hourglass className="size-4" /> {t('statusRequested')}
+          </p>
+        )}
+        {m.status === 'cancelled' && <p className="font-medium text-destructive">{t('statusCancelled')}</p>}
+        {m.status === 'declined' && <p className="font-medium text-destructive">{t('statusDeclined')}</p>}
       </div>
       {message && <p className="rounded-md bg-primary/10 px-3 py-2 text-sm text-primary">{message}</p>}
 
-      {m.status === 'scheduled' && mode === 'view' && (
+      {(m.status === 'scheduled' || pending) && mode === 'view' && (
         <div className="flex flex-wrap gap-2">
           {data.reschedule && (
             <Button variant="outline" onClick={() => setMode('reschedule')}>
@@ -108,7 +115,7 @@ export function ManageBooking({ token }: { token: string }) {
             </Button>
           )}
           <Button variant="destructive" onClick={() => setMode('cancel')}>
-            <CircleX className="size-4" /> {t('cancelMeeting')}
+            <CircleX className="size-4" /> {pending ? t('withdrawRequest') : t('cancelMeeting')}
           </Button>
         </div>
       )}
@@ -128,7 +135,7 @@ export function ManageBooking({ token }: { token: string }) {
           <div className="flex gap-2">
             <Button variant="destructive" onClick={() => void cancel()} disabled={busy}>
               {busy && <Loader2 className="size-4 animate-spin" />}
-              {t('confirmCancel')}
+              {pending ? t('confirmWithdraw') : t('confirmCancel')}
             </Button>
             <Button variant="ghost" onClick={() => setMode('view')}>
               {t('keepMeeting')}

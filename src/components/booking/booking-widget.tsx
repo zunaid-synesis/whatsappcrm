@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { CalendarPlus, CheckCircle2, ChevronLeft, ChevronRight, Clock, Globe, Loader2, Video } from 'lucide-react';
+import { CalendarPlus, CheckCircle2, ChevronLeft, ChevronRight, Clock, Globe, Hourglass, Loader2, Video } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
 import { Button, buttonVariants } from '@/components/ui/button';
@@ -35,6 +35,7 @@ interface Booked {
   starts_at: string;
   ends_at: string;
   meeting_url: string | null;
+  status?: 'scheduled' | 'requested';
   manageToken: string;
 }
 
@@ -245,12 +246,15 @@ export function BookingWidget({ pageSlug, hostName, type, reschedule, prefill, l
       a.click();
       setTimeout(() => URL.revokeObjectURL(a.href), 1000);
     };
+    const pending = booked.status === 'requested';
     return (
       <div className="space-y-5 text-center">
-        <CheckCircle2 className="mx-auto size-12 text-primary" />
+        {pending ? <Hourglass className="mx-auto size-12 text-primary" /> : <CheckCircle2 className="mx-auto size-12 text-primary" />}
         <div>
-          <h2 className="text-xl font-semibold text-foreground">{t('confirmedTitle')}</h2>
-          <p className="mt-1 text-sm text-muted-foreground">{t('confirmedDesc', { host: hostName })}</p>
+          <h2 className="text-xl font-semibold text-foreground">{pending ? t('requestSentTitle') : t('confirmedTitle')}</h2>
+          <p className="mt-1 text-sm text-muted-foreground">
+            {pending ? t('requestSentDesc', { host: hostName }) : t('confirmedDesc', { host: hostName })}
+          </p>
         </div>
         <div className="mx-auto max-w-sm space-y-2 rounded-lg border border-border p-4 text-left text-sm">
           <p className="font-medium text-foreground">{type.name}</p>
@@ -262,12 +266,13 @@ export function BookingWidget({ pageSlug, hostName, type, reschedule, prefill, l
           <p className="flex items-center gap-2 text-muted-foreground">
             <Globe className="size-4" /> {tz}
           </p>
-          {booked.meeting_url && (
+          {!pending && booked.meeting_url && (
             <a href={booked.meeting_url} target="_blank" rel="noreferrer" className="flex items-center gap-2 break-all text-primary underline">
               <Video className="size-4 shrink-0" /> {booked.meeting_url}
             </a>
           )}
         </div>
+        {!pending && (
         <div className="flex flex-wrap justify-center gap-2">
           <Button variant="outline" size="sm" onClick={downloadIcs}>
             <CalendarPlus className="size-4" /> {t('addIcs')}
@@ -279,8 +284,9 @@ export function BookingWidget({ pageSlug, hostName, type, reschedule, prefill, l
             Outlook
           </a>
         </div>
+        )}
         <p className="text-xs text-muted-foreground">
-          {t('manageHint')}{' '}
+          {pending ? t('requestManageHint') : t('manageHint')}{' '}
           <a href={manageUrl} className="text-primary underline">
             {t('manageAction')}
           </a>

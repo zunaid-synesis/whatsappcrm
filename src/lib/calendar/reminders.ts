@@ -20,7 +20,7 @@ export async function runMeetingReminders(opts: { db?: SupabaseClient; now?: num
   try {
     const { data: upcoming, error } = await db
       .from('meetings')
-      .select('id, host_user_id, starts_at, created_at, source')
+      .select('id, host_user_id, starts_at, created_at, accepted_at, source')
       .eq('status', 'scheduled')
       .gt('starts_at', new Date(now).toISOString())
       .lte('starts_at', new Date(now + LOOKAHEAD_MS).toISOString())
@@ -37,7 +37,11 @@ export async function runMeetingReminders(opts: { db?: SupabaseClient; now?: num
     const origin = siteOrigin()
     for (const m of upcoming) {
       const offsets = offsetsByHost.get(m.host_user_id as string) ?? [1440, 60]
-      const [due] = dueReminderOffsets({ startsAt: m.starts_at as string, createdAt: m.created_at as string }, offsets, now)
+      const [due] = dueReminderOffsets(
+        { startsAt: m.starts_at as string, createdAt: m.created_at as string, acceptedAt: (m.accepted_at as string | null) ?? null },
+        offsets,
+        now,
+      )
       if (!due) continue
       const kind = `reminder:${due}:${m.starts_at}`
       const ctx = await loadNoticeContext(db, m.id as string)

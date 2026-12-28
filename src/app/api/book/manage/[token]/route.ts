@@ -56,12 +56,13 @@ export async function GET(request: Request, { params }: { params: Promise<{ toke
       starts_at: meeting.starts_at,
       ends_at: meeting.ends_at,
       status: meeting.status,
-      meeting_url: meeting.meeting_url,
+      // The join link only once the host has accepted.
+      meeting_url: meeting.status === 'scheduled' ? meeting.meeting_url : null,
       guest_name: meeting.guest_name,
       host_name: hostName,
     },
     reschedule:
-      page?.enabled && type?.enabled && meeting.status === 'scheduled'
+      page?.enabled && type?.enabled && (meeting.status === 'scheduled' || meeting.status === 'requested')
         ? { page_slug: page.slug, type_slug: type.slug, duration_min: type.duration_min }
         : null,
   })
@@ -76,7 +77,8 @@ export async function POST(request: Request, { params }: { params: Promise<{ tok
   const found = await load(token)
   if (!found) return NextResponse.json({ error: 'Not found' }, { status: 404 })
   const { db, meeting, type, page } = found
-  if (meeting.status !== 'scheduled') {
+  // A waiting request can be moved or withdrawn like a booked meeting.
+  if (meeting.status !== 'scheduled' && meeting.status !== 'requested') {
     return NextResponse.json({ error: 'This meeting is no longer scheduled.' }, { status: 409 })
   }
   if (Date.parse(meeting.starts_at as string) < Date.now()) {
@@ -103,7 +105,8 @@ export async function POST(request: Request, { params }: { params: Promise<{ tok
     const start = Date.parse(typeof body.start === 'string' ? body.start : '')
     if (!Number.isFinite(start)) return NextResponse.json({ error: 'Pick a time.' }, { status: 400 })
     const end = start + type.duration_min * 60_000
-    // The meeting's own time doesn't count as busy when moving it.
+    // The meeting's own time doesn't count as busy when moving it. A
+    // request stays a request; an accepted meeting stays accepted.
     const busy = (await loadBusy(db, page.user_id, start, end)).filter(
       (b) => !(b.start === Date.parse(meeting.starts_at as string) && b.end === Date.parse(meeting.ends_at as string)),
     )

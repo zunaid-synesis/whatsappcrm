@@ -3,7 +3,7 @@
  * host's alert text. Pure functions: no I/O, easy to test.
  */
 
-export type NoticeEvent = 'confirmation' | 'rescheduled' | 'cancelled' | 'reminder'
+export type NoticeEvent = 'confirmation' | 'rescheduled' | 'cancelled' | 'reminder' | 'requested' | 'accepted' | 'declined'
 
 export interface NoticeFacts {
   guestName: string
@@ -19,6 +19,8 @@ export interface NoticeFacts {
   bookUrl: string | null
   /** Reminder: minutes before the start. */
   minutesBefore?: number
+  /** Still waiting for the host to accept: no join link yet. */
+  pending?: boolean
 }
 
 /** "Fri, 26 Dec, 1:00 pm" in `tz`. */
@@ -52,18 +54,27 @@ const firstName = (name: string) => name.trim().split(/\s+/)[0] || name
 export function customerMessage(event: NoticeEvent, f: NoticeFacts): string {
   const when = `${formatWhen(f.startsAt, f.timezone)} (${f.timezone})`
   const what = `${f.typeName} with ${f.hostName}`
-  const join = f.meetingUrl ? `\nJoin: ${f.meetingUrl}` : ''
-  const manage = f.manageUrl ? `\nChange or cancel: ${f.manageUrl}` : ''
+  const join = f.meetingUrl && !f.pending ? `\nJoin: ${f.meetingUrl}` : ''
+  const manage = f.manageUrl ? `\n${f.pending ? 'Change or withdraw' : 'Change or cancel'}: ${f.manageUrl}` : ''
   const hi = `Hi ${firstName(f.guestName)},`
+  const another = f.bookUrl ? `\nTo pick another time: ${f.bookUrl}` : ''
   switch (event) {
+    case 'requested':
+      return `${hi} thanks, we got your request ⏳\n\n${what}\n📅 ${when}\n\nWe'll confirm here shortly and send the join link.${manage}`
+    case 'accepted':
+      return `${hi} your demo is confirmed ✅\n\n${what}\n📅 ${when}${join}${manage}`
+    case 'declined':
+      return `${hi} sorry, we can't do ${when} for ${what}.${another || '\nReply here and we will find another time.'}`
     case 'confirmation':
       return `${hi} your meeting is booked ✅\n\n${what}\n📅 ${when}${join}${manage}`
     case 'rescheduled':
-      return `${hi} your meeting has moved 🔄\n\n${what}\n📅 New time: ${when}${join}${manage}`
+      return f.pending
+        ? `${hi} your request has moved 🔄\n\n${what}\n📅 New time: ${when}\n\nWe'll confirm here shortly.${manage}`
+        : `${hi} your meeting has moved 🔄\n\n${what}\n📅 New time: ${when}${join}${manage}`
     case 'cancelled':
-      return `${hi} your meeting on ${when} (${what}) is cancelled.${
-        f.bookUrl ? `\nTo pick another time: ${f.bookUrl}` : ''
-      }`
+      return f.pending
+        ? `${hi} your request for ${when} (${what}) is withdrawn.${another}`
+        : `${hi} your meeting on ${when} (${what}) is cancelled.${another}`
     case 'reminder':
       return `${hi} a reminder ⏰ ${what} starts in ${formatLead(f.minutesBefore ?? 60)}.\n📅 ${when}${join}${manage}`
   }
@@ -79,7 +90,7 @@ export function templateValues(f: NoticeFacts, count: number): string[] {
     firstName(f.guestName),
     `${f.typeName} with ${f.hostName}`,
     `${formatWhen(f.startsAt, f.timezone)} (${f.timezone})`,
-    f.meetingUrl ?? '-',
+    (!f.pending && f.meetingUrl) || '-',
     f.manageUrl ?? f.bookUrl ?? '-',
   ]
   return all.slice(0, Math.max(0, Math.min(count, all.length)))
@@ -93,13 +104,15 @@ export function countPlaceholders(body: string | null | undefined): number {
 
 /** The host's alert (push + in-app). Times in the host's zone. */
 export function hostAlert(
-  event: Exclude<NoticeEvent, 'confirmation'> | 'booked',
+  event: 'booked' | 'requested' | 'rescheduled' | 'cancelled' | 'reminder',
   f: { guestName: string; typeName: string; startsAt: string; hostTimezone: string; minutesBefore?: number; reason?: string | null },
 ): { title: string; body: string } {
   const when = formatWhen(f.startsAt, f.hostTimezone)
   switch (event) {
     case 'booked':
       return { title: `New booking: ${f.guestName}`, body: `${f.typeName} · ${when}` }
+    case 'requested':
+      return { title: `Demo request: ${f.guestName}`, body: `${f.typeName} · ${when} · accept or decline it in the CRM` }
     case 'rescheduled':
       return { title: `Meeting moved: ${f.guestName}`, body: `${f.typeName} · now ${when}` }
     case 'cancelled':
@@ -122,12 +135,14 @@ export function hostAlert(
  * reminder for a meeting booked two hours ahead).
  */
 export function dueReminderOffsets(
-  m: { startsAt: string; createdAt: string },
+  m: { startsAt: string; createdAt: string; acceptedAt?: string | null },
   offsets: number[],
   now: number,
 ): number[] {
   const start = Date.parse(m.startsAt)
-  const created = Date.parse(m.createdAt)
+  // A request counts from when it was accepted: a demo accepted two hours
+  // ahead gets no "in 1 day" reminder.
+  const created = Math.max(Date.parse(m.createdAt), m.acceptedAt ? Date.parse(m.acceptedAt) : 0)
   if (!(start > now)) return []
   return [...new Set(offsets)]
     .filter((o) => Number.isInteger(o) && o > 0)

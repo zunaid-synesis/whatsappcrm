@@ -3366,7 +3366,15 @@
     "pickNewTime": "새 시간을 선택하세요",
     "rescheduledMsg": "완료되었습니다. 미팅이 새 시간으로 변경되었습니다.",
     "busy": "예약됨",
-    "busySlot": "{time}, 예약됨"
+    "busySlot": "{time}, 예약됨",
+    "requestSentTitle": "요청을 보냈습니다",
+    "requestSentDesc": "{host}님이 곧 시간을 확정합니다. 확정되면 참여 링크를 보내 드립니다.",
+    "requestManageHint": "다른 시간이 필요하신가요?",
+    "withdrawnMsg": "요청을 철회했습니다.",
+    "statusRequested": "확정 대기 중",
+    "statusDeclined": "이 요청은 거절되었습니다",
+    "withdrawRequest": "요청 철회",
+    "confirmWithdraw": "요청 철회"
   },
   "Calendar": {
     "title": "캘린더",

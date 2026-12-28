@@ -38,6 +38,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ slu
   if (!result.ok) return NextResponse.json({ error: result.error }, { status: result.status })
   const meetingId = result.meeting.id
   const origin = new URL(request.url).origin
-  after(() => afterMeetingChange(meetingId, 'booked', { origin }))
+  const event = result.meeting.status === 'requested' ? 'requested' : 'booked'
+  after(() => afterMeetingChange(meetingId, event, { origin }))
   return NextResponse.json({ meeting: result.meeting, manageToken: result.manageToken }, { status: 201 })
 }

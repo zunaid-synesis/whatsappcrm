@@ -3366,7 +3366,15 @@
     "pickNewTime": "Pick a new time",
     "rescheduledMsg": "Done. Your meeting has moved to the new time.",
     "busy": "Busy",
-    "busySlot": "{time}, busy"
+    "busySlot": "{time}, busy",
+    "requestSentTitle": "Request sent",
+    "requestSentDesc": "{host} will confirm your time soon. You'll get the join link once it's confirmed.",
+    "requestManageHint": "Need a different time?",
+    "withdrawnMsg": "Your request is withdrawn.",
+    "statusRequested": "Waiting for confirmation",
+    "statusDeclined": "This request was declined",
+    "withdrawRequest": "Withdraw request",
+    "confirmWithdraw": "Withdraw request"
   },
   "Calendar": {
     "title": "Calendar",

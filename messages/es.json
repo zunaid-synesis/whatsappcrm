@@ -3366,7 +3366,15 @@
     "pickNewTime": "Elige una nueva hora",
     "rescheduledMsg": "Listo. Tu reunión se movió a la nueva hora.",
     "busy": "Ocupado",
-    "busySlot": "{time}, ocupado"
+    "busySlot": "{time}, ocupado",
+    "requestSentTitle": "Solicitud enviada",
+    "requestSentDesc": "{host} confirmará tu horario pronto. Recibirás el enlace de la reunión cuando esté confirmada.",
+    "requestManageHint": "¿Necesitas otro horario?",
+    "withdrawnMsg": "Tu solicitud se ha retirado.",
+    "statusRequested": "Esperando confirmación",
+    "statusDeclined": "Esta solicitud fue rechazada",
+    "withdrawRequest": "Retirar solicitud",
+    "confirmWithdraw": "Retirar solicitud"
   },
   "Calendar": {
     "title": "Calendario",

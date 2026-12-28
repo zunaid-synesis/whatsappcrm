@@ -46,6 +46,7 @@ export interface NoticeContext {
     starts_at: string
     ends_at: string
     created_at: string
+    accepted_at: string | null
     status: string
     meeting_url: string | null
     guest_name: string | null
@@ -58,6 +59,8 @@ export interface NoticeContext {
     source: string
   }
   typeName: string
+  /** The meeting type's slug, for a "pick another time" link to the same type. */
+  typeSlug: string | null
   hostName: string
   page: {
     slug: string
@@ -69,14 +72,14 @@ export interface NoticeContext {
 }
 
 const MEETING_FIELDS =
-  'id, account_id, host_user_id, contact_id, conversation_id, starts_at, ends_at, created_at, status, meeting_url, guest_name, guest_phone, guest_timezone, cancel_reason, manage_token_enc, meeting_type_id, title, source'
+  'id, account_id, host_user_id, contact_id, conversation_id, starts_at, ends_at, created_at, accepted_at, status, meeting_url, guest_name, guest_phone, guest_timezone, cancel_reason, manage_token_enc, meeting_type_id, title, source'
 
 export async function loadNoticeContext(db: SupabaseClient, meetingId: string): Promise<NoticeContext | null> {
   const { data: meeting } = await db.from('meetings').select(MEETING_FIELDS).eq('id', meetingId).maybeSingle()
   if (!meeting) return null
   const [{ data: type }, { data: host }, { data: page }] = await Promise.all([
     meeting.meeting_type_id
-      ? db.from('meeting_types').select('name').eq('id', meeting.meeting_type_id).maybeSingle()
+      ? db.from('meeting_types').select('name, slug').eq('id', meeting.meeting_type_id).maybeSingle()
       : Promise.resolve({ data: null }),
     db.from('profiles').select('full_name').eq('user_id', meeting.host_user_id).maybeSingle(),
     db
@@ -88,6 +91,7 @@ export async function loadNoticeContext(db: SupabaseClient, meetingId: string): 
   return {
     meeting: meeting as NoticeContext['meeting'],
     typeName: (type?.name as string | undefined) ?? (meeting.title as string).split(':')[0] ?? 'Meeting',
+    typeSlug: (type?.slug as string | undefined) ?? null,
     hostName: ((host?.full_name as string | null) ?? '').trim() || 'your host',
     page: (page as NoticeContext['page']) ?? null,
   }
@@ -103,8 +107,9 @@ export function noticeFacts(ctx: NoticeContext, origin: string, extra: { minutes
     timezone: ctx.meeting.guest_timezone || ctx.page?.timezone || 'UTC',
     meetingUrl: ctx.meeting.meeting_url,
     manageUrl: token ? `${origin}/book/manage/${token}` : null,
-    bookUrl: ctx.page ? `${origin}/book/${ctx.page.slug}` : null,
+    bookUrl: ctx.page ? `${origin}/book/${ctx.page.slug}${ctx.typeSlug ? `/${ctx.typeSlug}` : ''}` : null,
     minutesBefore: extra.minutesBefore,
+    pending: ctx.meeting.status === 'requested',
   }
 }
 
@@ -256,6 +261,7 @@ export async function sendCustomerNotice(
 
 const NOTIFICATION_TYPE = {
   booked: 'meeting_booked',
+  requested: 'meeting_requested',
   rescheduled: 'meeting_rescheduled',
   cancelled: 'meeting_cancelled',
 } as const
@@ -263,7 +269,7 @@ const NOTIFICATION_TYPE = {
 /** Push + in-app alert for the host. */
 export async function alertHost(
   ctx: NoticeContext,
-  event: 'booked' | 'rescheduled' | 'cancelled' | 'reminder',
+  event: 'booked' | 'requested' | 'rescheduled' | 'cancelled' | 'reminder',
   opts: { db?: SupabaseClient; minutesBefore?: number; inApp?: boolean } = {},
 ): Promise<void> {
   const db = opts.db ?? supabaseAdmin()
@@ -296,7 +302,7 @@ export async function alertHost(
       title: text.title,
       body: text.body,
       tag: `meeting-${meeting.id}`,
-      url: meeting.conversation_id ? `/inbox?c=${meeting.conversation_id}` : '/calendar',
+      url: event === 'requested' ? `/calendar?meeting=${meeting.id}` : meeting.conversation_id ? `/inbox?c=${meeting.conversation_id}` : '/calendar',
       renotify: true,
     },
   })
@@ -307,28 +313,49 @@ export async function alertHost(
  * the chat and the host's alert. `byHost` = the host made the change
  * themselves (no alert to them). Never throws; run it inside after().
  */
+export type MeetingChange = 'booked' | 'requested' | 'accepted' | 'declined' | 'rescheduled' | 'cancelled'
+
+export interface NoticeOutcome {
+  status: 'sent' | 'skipped' | 'failed' | 'duplicate' | 'none'
+  detail: string | null
+}
+
+/**
+ * Everything that follows a booking change: the customer's message in
+ * the chat and the host's alert. `byHost` = the host made the change
+ * themselves (no alert to them). Accepting and declining are always the
+ * team's own doing, so they never alert the host. Returns what happened
+ * to the customer's message. Never throws; run it inside after() unless
+ * the caller needs the outcome.
+ */
 export async function afterMeetingChange(
   meetingId: string,
-  event: 'booked' | 'rescheduled' | 'cancelled',
+  event: MeetingChange,
   opts: { origin?: string | null; byHost?: boolean; db?: SupabaseClient; skipCalendar?: boolean } = {},
-): Promise<void> {
+): Promise<NoticeOutcome> {
   try {
     const db = opts.db ?? supabaseAdmin()
     // Google / Outlook first: a new Meet / Teams link goes into the
-    // customer's confirmation.
-    if (!opts.skipCalendar) await mirrorMeeting(db, meetingId, event)
+    // customer's confirmation. A request isn't on the calendar until it
+    // is accepted (a calendar event would invite the guest).
+    const mirror = event === 'booked' || event === 'accepted' ? 'booked' : event === 'declined' ? 'cancelled' : event === 'requested' ? null : event
+    if (!opts.skipCalendar && mirror) await mirrorMeeting(db, meetingId, mirror)
     const ctx = await loadNoticeContext(db, meetingId)
-    if (!ctx) return
+    if (!ctx) return { status: 'none', detail: null }
     const facts = noticeFacts(ctx, siteOrigin(opts.origin))
     const customerEvent: NoticeEvent = event === 'booked' ? 'confirmation' : event
-    const kind =
-      event === 'booked' ? 'confirmation' : event === 'rescheduled' ? `rescheduled:${ctx.meeting.starts_at}` : 'cancelled'
+    const kind = event === 'booked' ? 'confirmation' : event === 'rescheduled' ? `rescheduled:${ctx.meeting.starts_at}` : event
+    let outcome: NoticeOutcome = { status: 'none', detail: null }
     // Only bookings the customer made get messages (not internal ones).
     if (ctx.meeting.source === 'booking_page') {
-      await sendCustomerNotice(ctx, customerEvent, kind, facts, { db })
+      const status = await sendCustomerNotice(ctx, customerEvent, kind, facts, { db })
+      const { data: notice } = await db.from('meeting_notices').select('detail').eq('meeting_id', meetingId).eq('kind', kind).maybeSingle()
+      outcome = { status, detail: (notice?.detail as string | null) ?? null }
     }
-    if (!opts.byHost) await alertHost(ctx, event, { db })
+    if (!opts.byHost && event !== 'accepted' && event !== 'declined') await alertHost(ctx, event, { db })
+    return outcome
   } catch (err) {
     console.warn('[booking] after-change failed:', (err as Error)?.message)
+    return { status: 'failed', detail: (err as Error)?.message ?? null }
   }
 }

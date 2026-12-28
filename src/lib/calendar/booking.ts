@@ -60,7 +60,10 @@ export interface BookedMeeting {
   title: string
   starts_at: string
   ends_at: string
+  /** Hidden (null) while the booking is a request. */
   meeting_url: string | null
+  /** 'requested' when the host must accept it first. */
+  status: 'scheduled' | 'requested'
   host_name: string
   timezone: string | null
 }
@@ -103,7 +106,8 @@ export async function createBooking(
     title,
     starts_at: new Date(startMs).toISOString(),
     ends_at: new Date(startMs + type.duration_min * 60_000).toISOString(),
-    status: 'scheduled',
+    // With approval on, the booking waits for the host; it still holds the slot.
+    status: booking.page.require_approval ? 'requested' : 'scheduled',
     meeting_url: booking.page.fixed_meeting_url,
     guest_name: guest.name,
     guest_email: guest.email,
@@ -114,7 +118,7 @@ export async function createBooking(
     manage_token_hash: hash,
     manage_token_enc: sealManageToken(token),
   }
-  const { data, error } = await db.from('meetings').insert(row).select('id, title, starts_at, ends_at, meeting_url').single()
+  const { data, error } = await db.from('meetings').insert(row).select('id, title, starts_at, ends_at, meeting_url, status').single()
   if (error) {
     if (isDoubleBooking(error)) return { ok: false, status: 409, error: 'That time was just taken. Please pick another.' }
     console.error('[booking] insert failed:', error.message)
@@ -128,7 +132,8 @@ export async function createBooking(
       title: data.title as string,
       starts_at: data.starts_at as string,
       ends_at: data.ends_at as string,
-      meeting_url: (data.meeting_url as string | null) ?? null,
+      meeting_url: data.status === 'requested' ? null : ((data.meeting_url as string | null) ?? null),
+      status: data.status === 'requested' ? 'requested' : 'scheduled',
       host_name: booking.host.name,
       timezone: guest.timezone,
     },
