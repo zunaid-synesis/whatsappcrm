@@ -3,6 +3,7 @@ import { requireRole, toErrorResponse } from '@/lib/auth/account'
 import { supabaseAdmin } from '@/lib/ai/admin-client'
 import { LEAD_COLUMNS } from '@/lib/leads/core'
 import { canEditLead } from '@/lib/leads/access'
+import { canSeeLead, leadScopeOf } from '@/lib/leads/visibility'
 import { withPermissions, can } from '@/lib/auth/permissions-server'
 import { fillContactFromLead, loadAccountContact } from '@/lib/leads/link'
 
@@ -21,7 +22,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     if (!UUID.test(contactId)) return NextResponse.json({ error: 'Invalid contact' }, { status: 400 })
     const db = supabaseAdmin()
     const { data: lead } = await db.from('leads').select('id, owner_id, contact_id, phone, email, company').eq('id', id).eq('account_id', accountId).maybeSingle()
-    if (!lead) return NextResponse.json({ error: 'Not found' }, { status: 404 })
+    if (!lead || !canSeeLead(leadScopeOf(ctx), { owner_id: (lead.owner_id as string | null) ?? null })) return NextResponse.json({ error: 'Not found' }, { status: 404 })
     if (!canEditLead(role, userId, (lead.owner_id as string | null) ?? null, can(ctx, 'leads.assign'))) {
       return NextResponse.json({ error: 'Only the lead owner or an admin or team lead can link this lead.' }, { status: 403 })
     }

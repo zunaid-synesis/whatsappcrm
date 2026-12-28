@@ -11,6 +11,7 @@ import { Button, buttonVariants } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { useCan } from '@/hooks/use-can';
+import { usePermissions } from '@/hooks/use-permissions';
 import { useAuth } from '@/hooks/use-auth';
 import { getDateLocale } from '@/i18n/date-locale';
 import { cn } from '@/lib/utils';
@@ -61,6 +62,9 @@ export function LeadsView() {
   const [leads, setLeads] = useState<Lead[] | null>(null);
   const [total, setTotal] = useState(0);
   const [next, setNext] = useState<number | null>(null);
+  // CC2: members who see only their own leads get no owner filter or pool.
+  const perms = usePermissions();
+  const seesAll = !perms.loaded || perms.can('leads.view_all');
   const [filters, setFilters] = useState<Filters>({ q: '', stage: '', source: '', owner: '', follow: '' });
   const [search, setSearch] = useState('');
   const [openId, setOpenId] = useState<string | null>(null);
@@ -353,6 +357,7 @@ export function LeadsView() {
             ))}
           </select>
         )}
+        {seesAll && (
         <select className={SELECT} value={filters.owner} onChange={(e) => set('owner', e.target.value)} aria-label={t('owner')}>
           <option value="">{t('everyone')}</option>
           <option value="none">{t('pool')}</option>
@@ -365,6 +370,7 @@ export function LeadsView() {
               </option>
             ))}
         </select>
+        )}
         <select className={SELECT} value={filters.source} onChange={(e) => set('source', e.target.value)} aria-label={t('source')}>
           <option value="">{t('allSources')}</option>
           {LEAD_SOURCES.map((s) => (

@@ -2,12 +2,13 @@ import { checkRecord } from '@/lib/duplicates/server'
 import { accountCountry } from '@/lib/phone/account-country'
 import { storablePhone } from '@/lib/phone/normalize'
 import { NextResponse, after } from 'next/server'
-import { getCurrentAccount, requireRole, toErrorResponse } from '@/lib/auth/account'
+import { requireRole, toErrorResponse } from '@/lib/auth/account'
 import { supabaseAdmin } from '@/lib/ai/admin-client'
 import { LEAD_COLUMNS, cleanAnswers, cleanEmail, cleanPhone, type Lead } from '@/lib/leads/core'
 import { linkContact, loadStages, logLeadEvent } from '@/lib/leads/server'
 import { canEditLead, canSetOwner, isMember } from '@/lib/leads/access'
-import { withPermissions, can } from '@/lib/auth/permissions-server'
+import { withPermissions, can, getPermissionContext } from '@/lib/auth/permissions-server'
+import { canSeeLead, leadScopeOf } from '@/lib/leads/visibility'
 import { fireLeadTrigger } from '@/lib/leads/automations'
 
 const UUID = /^[0-9a-f-]{36}$/i
@@ -22,10 +23,11 @@ async function loadLead(accountId: string, id: string): Promise<Lead | null> {
 // One lead with its history, contact and deal.
 export async function GET(_request: Request, { params }: Params) {
   try {
-    const { accountId } = await getCurrentAccount()
+    const ctx = await getPermissionContext()
+    const { accountId } = ctx
     const { id } = await params
     const lead = await loadLead(accountId, id)
-    if (!lead) return NextResponse.json({ error: 'Not found' }, { status: 404 })
+    if (!lead || !canSeeLead(leadScopeOf(ctx), lead)) return NextResponse.json({ error: 'Not found' }, { status: 404 })
     const db = supabaseAdmin()
     const [{ data: events }, { data: contact }, { data: deal }, { data: conversations }] = await Promise.all([
       db.from('lead_events').select('id, user_id, kind, from_value, to_value, body, created_at').eq('lead_id', id).order('created_at', { ascending: false }).limit(200),
@@ -49,7 +51,7 @@ export async function PATCH(request: Request, { params }: Params) {
     const canAssign = can(ctx, 'leads.assign')
     const { id } = await params
     const lead = await loadLead(accountId, id)
-    if (!lead) return NextResponse.json({ error: 'Not found' }, { status: 404 })
+    if (!lead || !canSeeLead(leadScopeOf(ctx), lead)) return NextResponse.json({ error: 'Not found' }, { status: 404 })
     const body = (await request.json().catch(() => null)) as Record<string, unknown> | null
     if (!body) return NextResponse.json({ error: 'Invalid request' }, { status: 400 })
     const db = supabaseAdmin()

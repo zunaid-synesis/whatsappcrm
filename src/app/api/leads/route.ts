@@ -1,8 +1,9 @@
 import { NextResponse } from 'next/server'
-import { getCurrentAccount, requireRole, toErrorResponse } from '@/lib/auth/account'
+import { requireRole, toErrorResponse } from '@/lib/auth/account'
 import { supabaseAdmin } from '@/lib/ai/admin-client'
 import { hasMinRole } from '@/lib/auth/roles'
-import { withPermissions, can } from '@/lib/auth/permissions-server'
+import { withPermissions, can, getPermissionContext } from '@/lib/auth/permissions-server'
+import { canSeeLead, leadScopeOf, scopeLeads } from '@/lib/leads/visibility'
 import { checkRateLimit, rateLimitResponse } from '@/lib/rate-limit'
 import { LEAD_COLUMNS, LEAD_SOURCES, cleanLeadInput, type LeadSource } from '@/lib/leads/core'
 import { createLead, loadStages } from '@/lib/leads/server'
@@ -17,11 +18,12 @@ const PAGE = 50
 // Leads list. Filters: stage, source, owner (me | none | <user id>), q, follow (overdue | today | upcoming), sort, offset.
 export async function GET(request: Request) {
   try {
-    const { accountId, userId } = await getCurrentAccount()
+    const ctx = await getPermissionContext()
+    const { accountId, userId } = ctx
     const url = new URL(request.url)
     const p = url.searchParams
     const db = supabaseAdmin()
-    let query = db.from('leads').select(LEAD_COLUMNS, { count: 'exact' }).eq('account_id', accountId)
+    let query = scopeLeads(db.from('leads').select(LEAD_COLUMNS, { count: 'exact' }).eq('account_id', accountId), leadScopeOf(ctx))
 
     const stage = p.get('stage')
     if (stage && UUID.test(stage)) query = query.eq('stage_id', stage)
@@ -79,6 +81,9 @@ export async function POST(request: Request) {
       if (!(await isMember(db, accountId, body.owner))) return NextResponse.json({ error: 'Unknown team member.' }, { status: 400 })
       ownerId = body.owner
     }
+    // CC2: a member who sees only their own leads keeps what they add.
+    const scope = leadScopeOf(ctx)
+    if (!scope.all && !can(ctx, 'leads.assign')) ownerId = userId
     // From a chat: tie the lead to that chat's contact, whatever number was typed.
     let contact: Awaited<ReturnType<typeof loadAccountContact>> = null
     if (body?.contact_id !== undefined && body?.contact_id !== null) {
@@ -100,7 +105,14 @@ export async function POST(request: Request) {
       stages,
       onDuplicate: body?.force === true ? 'new' : 'skip',
     })
-    if (result.status === 'skipped') return NextResponse.json({ error: 'This person is already a lead.', duplicate: result.lead }, { status: 409 })
+    if (result.status === 'skipped') {
+      // Don't show someone else's lead to a member who can't see it.
+      const visible = result.lead && canSeeLead(scope, result.lead)
+      return NextResponse.json(
+        { error: visible ? 'This person is already a lead.' : 'This person is already a lead, assigned to a teammate. Ask your team lead.', duplicate: visible ? result.lead : null },
+        { status: 409 },
+      )
+    }
     if (contact && result.lead) await fillContactFromLead(db, contact, clean.lead)
     return NextResponse.json({ lead: result.lead }, { status: 201 })
   } catch (err) {

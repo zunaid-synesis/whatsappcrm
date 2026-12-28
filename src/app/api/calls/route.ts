@@ -1,5 +1,7 @@
 import { NextResponse } from 'next/server'
-import { getCurrentAccount, toErrorResponse } from '@/lib/auth/account'
+import { toErrorResponse } from '@/lib/auth/account'
+import { getPermissionContext } from '@/lib/auth/permissions-server'
+import { callScopeOf, canSeeLead, leadScopeOf, scopeCalls } from '@/lib/leads/visibility'
 import { supabaseAdmin } from '@/lib/ai/admin-client'
 import { CALL_COLUMNS } from '@/lib/calls/server'
 
@@ -11,7 +13,8 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
  */
 export async function GET(request: Request) {
   try {
-    const { accountId, userId } = await getCurrentAccount()
+    const ctx = await getPermissionContext()
+    const { accountId, userId } = ctx
     const p = new URL(request.url).searchParams
     const db = supabaseAdmin()
     let q = db.from('calls').select(CALL_COLUMNS).eq('account_id', accountId)
@@ -33,8 +36,12 @@ export async function GET(request: Request) {
     }
     const lead = p.get('lead_id')
     const contact = p.get('contact_id')
-    if (lead && UUID.test(lead)) q = q.eq('lead_id', lead)
-    else if (contact && UUID.test(contact)) q = q.eq('contact_id', contact)
+    if (lead && UUID.test(lead)) {
+      // CC2: a lead you can see shows all its calls; otherwise nothing.
+      const { data: l } = await db.from('leads').select('owner_id').eq('id', lead).eq('account_id', accountId).maybeSingle()
+      if (!l || !canSeeLead(leadScopeOf(ctx), { owner_id: (l.owner_id as string | null) ?? null })) return NextResponse.json({ calls: [] })
+      q = q.eq('lead_id', lead)
+    } else if (contact && UUID.test(contact)) q = scopeCalls(q.eq('contact_id', contact), callScopeOf(ctx))
     else return NextResponse.json({ error: 'lead_id or contact_id is required' }, { status: 400 })
     const { data, error } = await q.order('started_at', { ascending: false }).limit(50)
     if (error) throw error

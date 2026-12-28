@@ -2,6 +2,9 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { LEAD_COLUMNS, type Lead, type LeadStage } from '@/lib/leads/core'
 import { loadStages } from '@/lib/leads/server'
 import { leadForContact } from '@/lib/calls/server'
+import { canSeeLead, scopeLeads, type CallScope, type LeadScope } from '@/lib/leads/visibility'
+
+const ALL: LeadScope = { all: true, userId: '' }
 import {
   NOTE_COLUMNS,
   messageGroups,
@@ -26,23 +29,27 @@ export async function loadNotes(db: SupabaseClient, contactId: string): Promise<
 }
 
 /** The lead card: the contact's open lead (else newest), its stages and how many leads they have. */
-export async function loadCustomerLead(db: SupabaseClient, accountId: string, contactId: string, defaultStageNames?: Record<string, string>) {
+export async function loadCustomerLead(db: SupabaseClient, accountId: string, contactId: string, defaultStageNames?: Record<string, string>, scope?: LeadScope) {
   const leadId = await leadForContact(db, accountId, contactId)
   const [stages, leadRes, countRes] = await Promise.all([
     loadStages(db, accountId, defaultStageNames),
     leadId ? db.from('leads').select(LEAD_COLUMNS).eq('id', leadId).maybeSingle() : Promise.resolve({ data: null }),
-    db.from('leads').select('id', { count: 'exact', head: true }).eq('account_id', accountId).eq('contact_id', contactId),
+    scopeLeads(db.from('leads').select('id', { count: 'exact', head: true }).eq('account_id', accountId).eq('contact_id', contactId), scope ?? ALL),
   ])
-  return { lead: (leadRes.data ?? null) as Lead | null, stages: stages as LeadStage[], leadCount: countRes.count ?? 0 }
+  // CC2: a teammate's lead stays hidden on a shared contact.
+  const found = (leadRes.data ?? null) as Lead | null
+  return { lead: found && canSeeLead(scope ?? ALL, found) ? found : null, stages: stages as LeadStage[], leadCount: countRes.count ?? 0 }
 }
 
 /** Everything that happened with this customer, newest first. */
-export async function loadTimeline(db: SupabaseClient, accountId: string, contactId: string, tz: string): Promise<TimelineItem[]> {
+export async function loadTimeline(db: SupabaseClient, accountId: string, contactId: string, tz: string, scopes?: { leads: LeadScope; calls: CallScope }): Promise<TimelineItem[]> {
   const { data: convs } = await db.from('conversations').select('id, channel').eq('account_id', accountId).eq('contact_id', contactId)
   const convIds = (convs ?? []).map((c) => c.id as string)
   const channels = new Map((convs ?? []).map((c) => [c.id as string, (c.channel as string) ?? 'whatsapp']))
-  const { data: leads } = await db.from('leads').select('id, name, source, source_detail, created_at').eq('account_id', accountId).eq('contact_id', contactId)
-  const leadIds = (leads ?? []).map((l) => l.id as string)
+  const { data: allLeads } = await db.from('leads').select('id, name, source, source_detail, created_at, owner_id').eq('account_id', accountId).eq('contact_id', contactId)
+  // CC2: only leads (and their history) this member may see.
+  const leads = (allLeads ?? []).filter((l) => canSeeLead(scopes?.leads ?? ALL, { owner_id: (l.owner_id as string | null) ?? null }))
+  const leadIds = leads.map((l) => l.id as string)
 
   const [msgs, calls, notes, events, meetings, deals, stages, emails] = await Promise.all([
     convIds.length
@@ -61,7 +68,9 @@ export async function loadTimeline(db: SupabaseClient, accountId: string, contac
   const stageName = new Map(((stages.data ?? []) as { id: string; name: string }[]).map((s) => [s.id, s.name]))
 
   const items: TimelineItem[] = messageGroups((msgs.data ?? []) as MessageRow[], channels, tz)
-  for (const c of (calls.data ?? []) as { id: string; user_id: string | null; outcome_label: string | null; connected: boolean | null; note: string | null; started_at: string; logged_at: string | null; lead_id: string | null }[]) {
+  const seeCall = (c: { user_id: string | null; lead_id: string | null }) =>
+    !scopes || scopes.calls.all || c.user_id === scopes.calls.userId || (c.lead_id !== null && leadIds.includes(c.lead_id))
+  for (const c of ((calls.data ?? []) as { id: string; user_id: string | null; outcome_label: string | null; connected: boolean | null; note: string | null; started_at: string; logged_at: string | null; lead_id: string | null }[]).filter(seeCall)) {
     items.push({ id: `c:${c.id}`, kind: 'call', at: c.started_at, title: c.outcome_label ?? '', body: c.note, user_id: c.user_id, link: c.lead_id ? { lead_id: c.lead_id } : null, meta: { logged: Boolean(c.logged_at), connected: c.connected } })
   }
   for (const n of (notes.data ?? []) as CustomerNote[]) {

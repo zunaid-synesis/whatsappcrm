@@ -9,6 +9,17 @@ Versions follow [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Pre-1.0, `MINOR` bumps cover new modules; `PATCH` bumps cover bug fixes
 and polish.
 
+## [Unreleased] — Lead visibility by role
+
+**Migration required:** `096_lead_visibility.sql`.
+
+- Agents now see only the leads assigned to them. Admins, owners and team
+  leads (anyone with "See all leads") still see every lead and the pool.
+- A lead's history, app activity and calls follow the lead; call stats show
+  only your own numbers unless you can see all calls.
+- Mixpanel: match leads by phone, email or both, and add profile
+  properties in bulk from Settings → Data sources.
+
 ## [Unreleased] — Mixpanel and other data sources
 
 > **Migration required:** apply `supabase/migrations/095_data_sources.sql`

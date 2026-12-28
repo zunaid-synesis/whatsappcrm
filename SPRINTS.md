@@ -773,3 +773,15 @@ Built ahead of CC2–CC9 at the owner's request. Migration 095. Guide:
 - Lead drawer: App activity card.
 - Not tested against a real Mixpanel project (client tested with
   recorded responses).
+
+## Sprint 18 — CC2: role-based lead visibility
+- Agents see only leads assigned to them; no shared pool. Members with
+  `leads.view_all` (owner, admin, team lead) see every lead.
+- Lead history, app activity and a lead's calls follow the lead. Other calls:
+  `calls.view_all`, or your own. Call stats show only your own numbers
+  without `calls.view_all`.
+- Contacts and Inbox stay shared; on a contact page a teammate's lead and
+  calls stay hidden.
+- Adding a lead someone else already has says it is assigned to a teammate,
+  without showing it. Claiming from the pool needs `leads.view_all`.
+- Same rules in the database (migration 096) for direct reads.
