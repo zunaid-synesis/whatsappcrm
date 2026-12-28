@@ -1,6 +1,6 @@
 # Call-center CRM: plan
 
-Written 2026-12-28 against `main` at 7881c0d. Thirteen sprints, CC1–CC13,
+Written 2026-12-28 against `main` at 7881c0d. Fourteen sprints, CC1–CC14,
 built in this order because later ones reuse earlier ones. Each sprint
 ends green (tests, type check, lint, build) with its own commits and goes
 live only after the owner says "Yes, go live".
@@ -14,6 +14,13 @@ What we build on (already live):
   an after-call card with outcomes (customizable), notes and follow-ups.
 - One customer view (timeline of chats, calls, notes, meetings, emails).
 - Email through SendGrid, push notifications, the AI daily meeting summary.
+
+## Status (2026-12-28)
+- CC1 roles and permissions: live.
+- CC10 Mixpanel and data sources: live; update (phone/email/both
+  matching, bulk profile properties) committed, waiting for go-live.
+- Order from here: CC2, then CC14 (leads dashboard, which needs CC2 so
+  each person sees their own numbers), then CC3 onwards.
 
 ## Decisions (owner, 2026-12-28)
 - Agents see only leads assigned to them; no unassigned pool for agents.
@@ -127,3 +134,17 @@ What we build on (already live):
   and conversions, for today, this week and this month.
 - Admins set targets and incentive rules shown on the board (for example
   "top seller of the month gets a bonus"); no payouts are made by the CRM.
+
+## CC14 — Leads dashboard
+- A view picker (dropdown) at the top of the current Dashboard:
+  **Conversations** (today's dashboard) and **Leads**.
+- The Leads view shows the same kind of cards, for leads: headline
+  numbers (new leads, open leads, won, conversion rate, follow-ups due
+  and overdue) with change against the previous period; leads over time;
+  leads by stage (funnel) and by source; the team card per agent (leads
+  owned, calls, connected, won); an attention row (unassigned leads,
+  overdue follow-ups, leads with no contact in N days); recent lead
+  activity.
+- Same date ranges as the current dashboard. Agents see only their own
+  leads (CC2); team leads and admins see everyone and can pick an agent.
+- The choice of view is remembered per person.
