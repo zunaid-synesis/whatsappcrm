@@ -68,8 +68,13 @@ export async function upsertAppUsers(db: SupabaseClient, accountId: string, sour
     const now = new Date().toISOString()
     // The earliest sign-up time wins; a missing one never wipes a known one.
     const batch = unique.slice(i, i + 500)
-    const { data: old } = await db.from('app_users').select('external_id, signed_up_at').eq('account_id', accountId).eq('source', source).in('external_id', batch.map((u) => u.external_id))
-    const had = new Map(((old ?? []) as { external_id: string; signed_up_at: string | null }[]).map((r) => [r.external_id, r.signed_up_at]))
+    // Looked up 100 at a time (a long id list makes the request too big).
+    const had = new Map<string, string | null>()
+    for (let j = 0; j < batch.length; j += 100) {
+      const { data: old, error: oldErr } = await db.from('app_users').select('external_id, signed_up_at').eq('account_id', accountId).eq('source', source).in('external_id', batch.slice(j, j + 100).map((u) => u.external_id))
+      if (oldErr) throw oldErr
+      for (const r of (old ?? []) as { external_id: string; signed_up_at: string | null }[]) had.set(r.external_id, r.signed_up_at)
+    }
     for (const u of batch) {
       const prev = had.get(u.external_id)
       if (prev && (!u.signed_up_at || Date.parse(prev) < Date.parse(u.signed_up_at))) u.signed_up_at = new Date(prev).toISOString()
@@ -87,8 +92,8 @@ export async function upsertAppUsers(db: SupabaseClient, accountId: string, sour
 async function idsFor(db: SupabaseClient, accountId: string, source: AppSource, externalIds: string[]): Promise<Map<string, string>> {
   const out = new Map<string, string>()
   const list = [...new Set(externalIds)]
-  for (let i = 0; i < list.length; i += 200) {
-    const { data, error } = await db.from('app_users').select('id, external_id').eq('account_id', accountId).eq('source', source).in('external_id', list.slice(i, i + 200))
+  for (let i = 0; i < list.length; i += 100) {
+    const { data, error } = await db.from('app_users').select('id, external_id').eq('account_id', accountId).eq('source', source).in('external_id', list.slice(i, i + 100))
     if (error) throw error
     for (const r of data ?? []) out.set(r.external_id as string, r.id as string)
   }
@@ -376,8 +381,8 @@ async function readEvents(
   }
   const needEmail = [...new Set(raw.filter((e) => signupNames.has(e.name) && !e.distinct_ids.some((d) => known.has(d))).map(emailOf).filter((x): x is string => !!x))]
   const byEmail = new Map<string, { id: string; external_id: string }>()
-  for (let i = 0; i < needEmail.length; i += 200) {
-    const { data } = await db.from('app_users').select('id, external_id, email').eq('account_id', source.account_id).eq('source', 'mixpanel').in('email', needEmail.slice(i, i + 200))
+  for (let i = 0; i < needEmail.length; i += 100) {
+    const { data } = await db.from('app_users').select('id, external_id, email').eq('account_id', source.account_id).eq('source', 'mixpanel').in('email', needEmail.slice(i, i + 100))
     const seen = new Map<string, number>()
     for (const r of (data ?? []) as { id: string; external_id: string; email: string }[]) seen.set(r.email, (seen.get(r.email) ?? 0) + 1)
     for (const r of (data ?? []) as { id: string; external_id: string; email: string }[]) if (seen.get(r.email) === 1) byEmail.set(r.email, r)
@@ -403,8 +408,9 @@ async function readEvents(
     if (app.events_mode === 'all' ? skip.has(e.name) : !keepPicked.has(e.name)) continue
     events.push(mixpanelEventToApp(e, who, app))
   }
-  const stored = await storeAppEvents(db, source.account_id, 'mixpanel', events)
+  // Sign-up times first, so a problem storing events never holds them back.
   const signups = await earlierSignups(db, source.account_id, firstSignup)
+  const stored = await storeAppEvents(db, source.account_id, 'mixpanel', events)
   return { complete, read: raw.length, stored, signups }
 }
 
@@ -418,7 +424,7 @@ async function earlierSignups(db: SupabaseClient, accountId: string, first: Map<
       .eq('account_id', accountId)
       .eq('source', 'mixpanel')
       .eq('external_id', ext)
-      .or(`signed_up_at.is.null,signed_up_at.gt.${at}`)
+      .or(`signed_up_at.is.null,signed_up_at.gt."${at}"`)
       .select('id')
     n += data?.length ?? 0
   }

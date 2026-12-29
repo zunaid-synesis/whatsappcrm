@@ -390,16 +390,24 @@ export function mixpanelEventToApp(
   }
 }
 
-/** Every event property (flat values, up to 80), so any of them can be searched. */
+/** Stored event properties stay well under the database's 20 KB limit per event. */
+const EVENT_PROPS_BYTES = 15_000
+
+/** Every event property (flat values, up to 80, ~15 KB in all), so any of them can be searched. */
 export function eventProperties(p: Record<string, unknown>, skip: Set<string>): Record<string, unknown> {
   const out: Record<string, unknown> = {}
   let n = 0
+  let bytes = 2
   for (const [k, v] of Object.entries(p)) {
     if (n >= 80) break
     if (skip.has(k) || k.length > 100) continue
-    const s = simple(v)
+    let s = simple(v)
     if (s === null || s === undefined || s === '') continue
+    if (typeof s === 'string') s = s.slice(0, 300)
+    const size = new TextEncoder().encode(JSON.stringify(k) + JSON.stringify(s)).length + 2
+    if (bytes + size > EVENT_PROPS_BYTES) continue
     out[k] = s
+    bytes += size
     n++
   }
   return out

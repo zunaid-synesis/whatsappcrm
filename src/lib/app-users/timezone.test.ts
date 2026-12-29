@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { eventProperties, exportShiftMs, isTimeZone, mixpanelZone, normalizeMixpanelApp, profileToAppUser, toIso, tzOffsetMs, zonedToUtc } from './core'
-import { exportWindow, parseExportLine } from '@/lib/data-sources/core'
+import { exportWindow, parseExportLine, syncErrorText } from '@/lib/data-sources/core'
 
 describe('Mixpanel time zones', () => {
   it('reads a time with no zone in the project zone', () => {
@@ -65,9 +65,22 @@ describe('Mixpanel events', () => {
     expect(Object.keys(eventProperties(e.properties, new Set(['Email'])))).toHaveLength(60)
   })
 
+  it('keeps stored event properties under the size limit', () => {
+    const big: Record<string, unknown> = {}
+    for (let i = 0; i < 80; i++) big[`url_${i}`] = 'x'.repeat(500)
+    const out = eventProperties(big, new Set())
+    expect(new TextEncoder().encode(JSON.stringify(out)).length).toBeLessThan(16_000)
+    expect(Object.values(out).every((v) => String(v).length <= 300)).toBe(true)
+  })
+
   it('reads smaller windows when asked', () => {
     const now = new Date('2026-12-29T12:00:00Z')
     expect(exportWindow('2026-12-01', 30, now, 2)).toEqual({ from: '2026-12-01', to: '2026-12-02', next: '2026-12-03' })
     expect(exportWindow('2026-12-01', 30, now)).toEqual({ from: '2026-12-01', to: '2026-12-07', next: '2026-12-08' })
   })
+})
+
+it('shows database errors as text', () => {
+  expect(syncErrorText({ message: 'new row violates check constraint', details: 'Failing row', code: '23514' })).toBe('new row violates check constraint Failing row (23514)')
+  expect(syncErrorText(new Error('boom'))).toBe('boom')
 })

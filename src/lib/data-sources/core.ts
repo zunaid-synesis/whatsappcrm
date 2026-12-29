@@ -437,7 +437,14 @@ export function cleanWebhookPayload(body: unknown): { payload: WebhookPayload } 
 
 /** Short, safe error text for the settings screen. */
 export function syncErrorText(err: unknown): string {
-  const s = err instanceof Error ? err.message : String(err)
+  // Database errors arrive as plain objects ({ message, details, code }), not Error.
+  const o = err as { message?: unknown; details?: unknown; code?: unknown } | null
+  const s =
+    err instanceof Error
+      ? err.message
+      : o && typeof o === 'object' && typeof o.message === 'string'
+        ? [o.message, typeof o.details === 'string' ? o.details : '', typeof o.code === 'string' ? `(${o.code})` : ''].filter(Boolean).join(' ')
+        : String(err)
   return s.replace(/\s+/g, ' ').slice(0, 300)
 }
 
