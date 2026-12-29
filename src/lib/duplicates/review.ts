@@ -262,18 +262,37 @@ export function mergeErrorCode(message: string | undefined): MergeErrorCode {
 const TEXT_FIELDS = ['name', 'phone', 'email', 'company'] as const
 const LEAD_CHOICES = ['stage_id', 'owner_id', 'deal_id'] as const
 
+const TEXT_MAX: Record<(typeof TEXT_FIELDS)[number] | 'secondary_phone', number> = { name: 200, phone: 40, email: 320, company: 200, secondary_phone: 40 }
+
+/** A value typed or copied on the merge screen, or null when it is not usable. */
+function cleanText(f: keyof typeof TEXT_MAX, v: unknown): string | null | undefined {
+  if (v === null || v === '') return null
+  if (typeof v !== 'string') return undefined
+  const s = v.trim().slice(0, TEXT_MAX[f])
+  if (!s) return null
+  if (f === 'email') return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s) ? s.toLowerCase() : undefined
+  if (f === 'phone' || f === 'secondary_phone') {
+    const digits = s.replace(/\D/g, '').length
+    return digits >= 6 && digits <= 15 && /^[+\d\s().-]+$/.test(s) ? s : undefined
+  }
+  return s
+}
+
 /**
- * Keep only choices that are one of the two records' own values, so a
- * merge can never invent data. Pure: tested directly.
+ * Name, phone, email and company may be edited on the merge screen (copy a value from either
+ * record, or type one); a value that is not a usable phone or email is dropped. Stage, owner and
+ * deal must be one of the two records' own. Pure: tested directly.
  */
 export function cleanChoices(kind: DupKind, keep: ReviewSide, remove: ReviewSide, raw: Record<string, unknown> | null | undefined): Record<string, string | null> {
   const out: Record<string, string | null> = {}
   const body = raw ?? {}
-  for (const f of TEXT_FIELDS) {
+  for (const f of [...TEXT_FIELDS, 'secondary_phone'] as const) {
     if (!(f in body)) continue
-    const v = body[f] === null || body[f] === '' ? null : String(body[f])
-    if (v === keep[f] || v === remove[f]) out[f] = v
+    const v = cleanText(f, body[f])
+    if (v !== undefined) out[f] = v
   }
+  void keep
+  void remove
   if (kind === 'lead') {
     for (const f of LEAD_CHOICES) {
       if (!(f in body)) continue

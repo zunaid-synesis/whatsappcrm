@@ -2,7 +2,8 @@ import { NextResponse } from 'next/server'
 import { requireRole, toErrorResponse } from '@/lib/auth/account'
 import { supabaseAdmin } from '@/lib/ai/admin-client'
 import { encrypt } from '@/lib/whatsapp/encryption'
-import { cleanDatabaseInput, normalizeMixpanelApp, parseConnectionUrl } from '@/lib/app-users/core'
+import { cleanDatabaseInput, mixpanelZone, normalizeMixpanelApp, parseConnectionUrl } from '@/lib/app-users/core'
+import { accountCountry } from '@/lib/phone/account-country'
 import { APP_SOURCE_COLUMNS, databaseConfig, type AppSourceRow } from '@/lib/app-users/server'
 
 // Settings → Data sources → App users (admins). The database address never leaves the server.
@@ -14,7 +15,16 @@ export async function GET() {
     const mp = rows.find((r) => r.kind === 'mixpanel')
     const dbRow = rows.find((r) => r.kind === 'database')
     return NextResponse.json({
-      mixpanel: mp ? { connected: !!mp.secret_enc, enabled: mp.enabled, app: normalizeMixpanelApp(mp.app_config), last: mp.app_state?.last ?? null } : null,
+      mixpanel: mp
+        ? {
+            connected: !!mp.secret_enc,
+            enabled: mp.enabled,
+            app: normalizeMixpanelApp(mp.app_config),
+            last: mp.app_state?.last ?? null,
+            backfill: (mp.app_state as Record<string, unknown> | null)?.backfill ?? null,
+            timezone: mixpanelZone(normalizeMixpanelApp(mp.app_config), await accountCountry(supabaseAdmin(), accountId)),
+          }
+        : null,
       database: dbRow
         ? { enabled: dbRow.enabled, config: databaseConfig(dbRow), has_url: !!dbRow.secret_enc, sync_every_minutes: dbRow.sync_every_minutes, last: dbRow.app_state?.last ?? null, next_sync_at: dbRow.next_sync_at }
         : null,
@@ -36,8 +46,31 @@ export async function PUT(request: Request) {
       if (!mp) return NextResponse.json({ error: 'Connect Mixpanel first (Settings → Data sources → Mixpanel).' }, { status: 400 })
       const prev = normalizeMixpanelApp(mp.app_config as Record<string, unknown>)
       const patch: Record<string, unknown> = { app_config: app, next_sync_at: new Date().toISOString(), updated_at: new Date().toISOString() }
-      // New events picked: read them back from the start.
-      if (app.events.some((e) => !prev.events.includes(e))) patch.app_state = {}
+      const { data: cur } = await db.from('data_sources').select('app_state').eq('id', mp.id).maybeSingle()
+      const state = { ...((cur?.app_state as Record<string, unknown>) ?? {}) }
+      // Different events kept: read events back from the start (profiles and a running backfill stay).
+      const wider =
+        app.events_mode !== prev.events_mode ||
+        app.events.some((e) => !prev.events.includes(e)) ||
+        prev.skip_events.some((e) => !app.skip_events.includes(e)) ||
+        app.signup_events.some((e) => !prev.signup_events.includes(e))
+      if (wider) {
+        delete state.events_cursor
+        delete state.events_days
+      }
+      // Sign-up backfill: { backfill: { from, to } } starts one, { backfill: null } stops it.
+      if ('backfill' in body) {
+        const b = body.backfill as { from?: unknown; to?: unknown } | null
+        if (b === null) delete state.backfill
+        else {
+          const ok = (v: unknown) => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v))
+          const today = new Date().toISOString().slice(0, 10)
+          if (!ok(b.from) || !ok(b.to) || (b.from as string) > (b.to as string) || (b.from as string) < '2010-01-01') return NextResponse.json({ error: 'Pick a valid date range.' }, { status: 400 })
+          const to = (b.to as string) > today ? today : (b.to as string)
+          state.backfill = { from: b.from, to, cursor: b.from, done: false, signups: 0, started_at: new Date().toISOString() }
+        }
+      }
+      patch.app_state = state
       await db.from('data_sources').update(patch).eq('id', mp.id)
       return NextResponse.json({ ok: true })
     }

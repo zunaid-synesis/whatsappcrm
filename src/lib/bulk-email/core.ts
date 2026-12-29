@@ -1,6 +1,7 @@
 /** CC12 bulk email: pure rules (recipients, input, unsubscribe footer). */
 
 import { isEmail, MAX_BODY } from '@/lib/email/core'
+import { emailHtmlToText } from '@/lib/email-templates/core'
 
 export const MAX_RECIPIENTS = 5000
 /** Sent per cron run per campaign (SendGrid calls are one by one). */
@@ -42,13 +43,22 @@ export function summarize(rows: PlannedRecipient[]): { total: number; sending: n
   return { total: rows.length, sending: rows.filter((r) => r.status === 'queued').length, skipped }
 }
 
-export function cleanCampaignInput(body: Record<string, unknown> | null): { subject: string; body: string } | { error: string } {
+export function cleanCampaignInput(body: Record<string, unknown> | null): { subject: string; body: string; html: string | null; template_id: string | null } | { error: string } {
   const subject = typeof body?.subject === 'string' ? body.subject.trim() : ''
-  const text = typeof body?.body === 'string' ? body.body.replace(/\r/g, '').trim() : ''
   if (!subject || subject.length > 500) return { error: 'Add a subject (up to 500 characters).' }
+  // CC15: a designed email; its text version is kept as the body.
+  const html = typeof body?.html === 'string' && body.html.trim() ? body.html : null
+  const template_id = typeof body?.template_id === 'string' && /^[0-9a-f-]{36}$/i.test(body.template_id) ? body.template_id : null
+  if (html) {
+    if (html.length > 500_000) return { error: 'The email is too long.' }
+    const text = emailHtmlToText(html).slice(0, MAX_BODY)
+    if (!text) return { error: 'Write the message.' }
+    return { subject, body: text, html, template_id }
+  }
+  const text = typeof body?.body === 'string' ? body.body.replace(/\r/g, '').trim() : ''
   if (!text) return { error: 'Write the message.' }
   if (text.length > MAX_BODY) return { error: 'The message is too long.' }
-  return { subject, body: text }
+  return { subject, body: text, html: null, template_id: null }
 }
 
 /** How many more bulk emails may go today. */

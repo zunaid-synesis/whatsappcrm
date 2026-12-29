@@ -1,5 +1,6 @@
 "use client"
 
+import { TemplatePicker } from "@/components/email-templates/template-picker"
 import {
   createContext,
   useContext,
@@ -1422,6 +1423,7 @@ function StepEditor({
   onChange: (s: BuilderStep) => void
 }) {
   const t = useTranslations("Automations.builder")
+  const tTpl = useTranslations("EmailTemplates")
   const cfg = step.step_config
   const set = (patch: Record<string, unknown>) =>
     onChange({ ...step, step_config: { ...cfg, ...patch } })
@@ -1614,6 +1616,13 @@ function StepEditor({
     case "send_email":
       return (
         <>
+          <FieldBlock label={tTpl("useTemplate")}>
+            <TemplatePicker
+              value={(cfg.template_id as string) || null}
+              onPick={(p) => set({ template_id: p?.id ?? "", ...(p && !((cfg.subject as string) ?? "").trim() ? { subject: p.subject } : {}) })}
+              className="h-9 w-full rounded-md border border-input bg-muted px-2 text-sm text-foreground"
+            />
+          </FieldBlock>
           <FieldBlock label={t("email.subjectLabel")}>
             <Input
               value={(cfg.subject as string) ?? ""}
@@ -1622,13 +1631,17 @@ function StepEditor({
               className="bg-muted text-foreground"
             />
           </FieldBlock>
-          <FieldBlock label={t("email.bodyLabel")}>
-            <Textarea
-              value={(cfg.body as string) ?? ""}
-              onChange={(e) => set({ body: e.target.value })}
-              className="min-h-28 bg-muted text-foreground"
-            />
-          </FieldBlock>
+          {cfg.template_id ? (
+            <p className="text-xs text-muted-foreground">{tTpl("automationTemplateHint")}</p>
+          ) : (
+            <FieldBlock label={t("email.bodyLabel")}>
+              <Textarea
+                value={(cfg.body as string) ?? ""}
+                onChange={(e) => set({ body: e.target.value })}
+                className="min-h-28 bg-muted text-foreground"
+              />
+            </FieldBlock>
+          )}
           <p className="text-xs text-muted-foreground">{t.raw("email.hint") as string}</p>
         </>
       )

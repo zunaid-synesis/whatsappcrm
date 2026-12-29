@@ -28,7 +28,7 @@ describe('input checks', () => {
   it('needs a subject and message', () => {
     expect(cleanCampaignInput({ subject: ' ', body: 'x' })).toHaveProperty('error')
     expect(cleanCampaignInput({ subject: 'Hi', body: '' })).toHaveProperty('error')
-    expect(cleanCampaignInput({ subject: ' Hi ', body: 'Hello\r\n' })).toEqual({ subject: 'Hi', body: 'Hello' })
+    expect(cleanCampaignInput({ subject: ' Hi ', body: 'Hello\r\n' })).toEqual({ subject: 'Hi', body: 'Hello', html: null, template_id: null })
   })
   it('cleans do-not-email input and counts room', () => {
     expect(cleanSuppressionEmails('A@x.com, bad; b@y.org a@x.com')).toEqual(['a@x.com', 'b@y.org'])

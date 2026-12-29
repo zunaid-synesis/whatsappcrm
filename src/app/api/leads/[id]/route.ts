@@ -99,6 +99,11 @@ export async function PATCH(request: Request, { params }: Params) {
       patch.value = n === null ? null : Math.round(n * 100) / 100
     }
     if (typeof body.currency === 'string' && /^[A-Z]{3}$/.test(body.currency)) patch.currency = body.currency
+    if ('secondary_phone' in body) {
+      const v = typeof body.secondary_phone === 'string' ? body.secondary_phone.trim() : ''
+      if (v.length > 40) return NextResponse.json({ error: 'The second phone is too long.' }, { status: 400 })
+      patch.secondary_phone = v || null
+    }
     if ('app_user_id' in body) {
       const v = typeof body.app_user_id === 'string' ? body.app_user_id.trim() : ''
       if (v.length > 200) return NextResponse.json({ error: 'The app user id is too long.' }, { status: 400 })

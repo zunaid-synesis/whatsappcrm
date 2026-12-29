@@ -85,7 +85,7 @@ function Body({ id, stages, members, onChanged, onClose }: { id: string; stages:
   const canAssign = isAdmin || (canWrite && can('leads.assign'));
   const [d, setD] = useState<Detail | null>(null);
   const { ask: askReason, dialog: reasonDialog } = useStageReasonPrompt();
-  const [form, setForm] = useState({ name: '', phone: '', email: '', company: '', value: '', app_user_id: '' });
+  const [form, setForm] = useState({ name: '', phone: '', secondary_phone: '', email: '', company: '', value: '', app_user_id: '' });
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState<string | null>(null);
   const [converting, setConverting] = useState(false);
@@ -94,7 +94,7 @@ function Body({ id, stages, members, onChanged, onClose }: { id: string; stages:
     api<Detail>(`/api/leads/${id}`)
       .then((x) => {
         setD(x);
-        setForm({ name: x.lead.name ?? '', phone: x.lead.phone ?? '', email: x.lead.email ?? '', company: x.lead.company ?? '', value: x.lead.value?.toString() ?? '', app_user_id: x.lead.app_user_id ?? '' });
+        setForm({ name: x.lead.name ?? '', phone: x.lead.phone ?? '', secondary_phone: x.lead.secondary_phone ?? '', email: x.lead.email ?? '', company: x.lead.company ?? '', value: x.lead.value?.toString() ?? '', app_user_id: x.lead.app_user_id ?? '' });
       })
       .catch((err: Error) => toast.error(err.message));
 
@@ -207,6 +207,7 @@ function Body({ id, stages, members, onChanged, onClose }: { id: string; stages:
   const dirty =
     form.name !== (lead.name ?? '') ||
     form.phone !== (lead.phone ?? '') ||
+    form.secondary_phone !== (lead.secondary_phone ?? '') ||
     form.email !== (lead.email ?? '') ||
     form.company !== (lead.company ?? '') ||
     form.value !== (lead.value?.toString() ?? '') ||
@@ -312,6 +313,10 @@ function Body({ id, stages, members, onChanged, onClose }: { id: string; stages:
               <Input value={form[k]} disabled={!canEdit} onChange={(e) => setForm((f) => ({ ...f, [k]: e.target.value }))} />
             </div>
           ))}
+          <div className="space-y-1">
+            <Label className="text-xs">{t('field_secondary_phone')}</Label>
+            <Input value={form.secondary_phone} maxLength={40} disabled={!canEdit} onChange={(e) => setForm((f) => ({ ...f, secondary_phone: e.target.value }))} />
+          </div>
           <div className="space-y-1">
             <Label className="text-xs">{t('field_value')}</Label>
             <Input inputMode="decimal" value={form.value} disabled={!canEdit} onChange={(e) => setForm((f) => ({ ...f, value: e.target.value }))} />

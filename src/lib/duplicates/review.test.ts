@@ -21,12 +21,16 @@ describe('who may merge', () => {
   })
 })
 
-describe('merge choices come only from the two records', () => {
+describe('merge choices', () => {
   const keep = side({ id: 'k', name: 'Rahim', phone: '+8801712345678', stage_id: 's1', owner_id: 'o1', deal_id: 'd1' })
   const remove = side({ id: 'r', name: 'Rahim U', email: 'r@x.com', stage_id: 's2', owner_id: null, deal_id: 'd2' })
-  it('keeps valid picks and drops invented values', () => {
-    expect(cleanChoices('lead', keep, remove, { name: 'Rahim U', email: 'evil@x.com', stage_id: 's2', owner_id: null, deal_id: 'd9' }))
-      .toEqual({ name: 'Rahim U', stage_id: 's2', owner_id: null })
+  it('takes edited text, but stage, owner and deal only from the two records', () => {
+    expect(cleanChoices('lead', keep, remove, { name: '  Rahim Uddin ', email: 'New@X.com', stage_id: 's2', owner_id: null, deal_id: 'd9' }))
+      .toEqual({ name: 'Rahim Uddin', email: 'new@x.com', stage_id: 's2', owner_id: null })
+  })
+  it('drops phones and emails that are not real', () => {
+    expect(cleanChoices('contact', keep, remove, { phone: 'call me', email: 'nope', secondary_phone: '+880 1812-345678' }))
+      .toEqual({ secondary_phone: '+880 1812-345678' })
   })
   it('contacts never take lead choices', () => {
     expect(cleanChoices('contact', keep, remove, { stage_id: 's2', company: null })).toEqual({ company: null })

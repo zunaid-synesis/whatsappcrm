@@ -38,9 +38,9 @@ export async function POST(request: Request) {
     const out = await plannedFromBody(db, ctx, body)
     if ('error' in out) return NextResponse.json({ error: out.error }, { status: 400 })
     if (!out.planned.some((p) => p.status === 'queued')) return NextResponse.json({ error: 'Nobody on this list can be emailed.' }, { status: 400 })
-    const id = await createCampaign(db, { accountId: ctx.accountId, userId: ctx.userId, subject: input.subject, body: input.body, planned: out.planned })
-    const { data: campaign } = await db.from('email_campaigns').select('id, account_id, created_by, subject, body').eq('id', id).single()
-    if (campaign) after(() => sendCampaignBatch(db, campaign as { id: string; account_id: string; created_by: string | null; subject: string; body: string }, Date.now() + 45_000).then(() => undefined))
+    const id = await createCampaign(db, { accountId: ctx.accountId, userId: ctx.userId, subject: input.subject, body: input.body, html: input.html, templateId: input.template_id, planned: out.planned })
+    const { data: campaign } = await db.from('email_campaigns').select('id, account_id, created_by, subject, body, body_html').eq('id', id).single()
+    if (campaign) after(() => sendCampaignBatch(db, campaign as { id: string; account_id: string; created_by: string | null; subject: string; body: string; body_html: string | null }, Date.now() + 45_000).then(() => undefined))
     return NextResponse.json({ id })
   } catch (err) {
     return toErrorResponse(err)

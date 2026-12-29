@@ -23,7 +23,21 @@ export interface MixpanelAppConfig {
   recording_property: string
   transcript_property: string
   lookback_days: number
+  /** Mixpanel project time zone (IANA). Times without a zone, like $last_seen, are in it. '' = from the account's country. */
+  timezone: string
+  /** 'all': keep every event except skip_events; 'picked': only `events`. */
+  events_mode: 'all' | 'picked'
+  skip_events: string[]
+  /** Where the sign-up time comes from; with events, the earliest of signup_events wins. */
+  signup_source: 'property' | 'events' | 'both'
+  signup_events: string[]
+  /** Days of events kept in the CRM. */
+  keep_days: number
 }
+
+/** Busy, low-value events left out when keeping all events (editable). */
+export const DEFAULT_SKIP_EVENTS = ['$identify', '$ae_session', '$ae_crashed', '$mp_web_page_view', 'Open Page', 'Sign In Pageview', 'Sign Up Pageview', 'Mic Toggled', 'Webinar Scrolled', '$session_start', '$session_end']
+export const DEFAULT_SIGNUP_EVENTS = ['Sign up completed', 'Account created']
 
 export const MIXPANEL_APP_DEFAULTS: MixpanelAppConfig = {
   enabled: false,
@@ -37,6 +51,12 @@ export const MIXPANEL_APP_DEFAULTS: MixpanelAppConfig = {
   recording_property: '',
   transcript_property: '',
   lookback_days: 30,
+  timezone: '',
+  events_mode: 'all',
+  skip_events: DEFAULT_SKIP_EVENTS,
+  signup_source: 'both',
+  signup_events: DEFAULT_SIGNUP_EVENTS,
+  keep_days: 180,
 }
 
 const prop = (v: unknown, fallback: string) => (typeof v === 'string' ? v.trim().slice(0, 100) : fallback)
@@ -57,7 +77,66 @@ export function normalizeMixpanelApp(raw: Record<string, unknown> | null | undef
     recording_property: prop(r.recording_property, ''),
     transcript_property: prop(r.transcript_property, ''),
     lookback_days: Number.isInteger(lookback) && lookback >= 1 && lookback <= 365 ? lookback : 30,
+    timezone: typeof r.timezone === 'string' && isTimeZone(r.timezone.trim()) ? r.timezone.trim() : '',
+    events_mode: r.events_mode === 'picked' ? 'picked' : 'all',
+    skip_events: Array.isArray(r.skip_events) ? names(r.skip_events, 100) : DEFAULT_SKIP_EVENTS,
+    signup_source: r.signup_source === 'property' || r.signup_source === 'events' ? r.signup_source : 'both',
+    signup_events: Array.isArray(r.signup_events) ? names(r.signup_events, 10) : DEFAULT_SIGNUP_EVENTS,
+    keep_days: Number.isInteger(Number(r.keep_days)) && Number(r.keep_days) >= 30 && Number(r.keep_days) <= 400 ? Number(r.keep_days) : 180,
   }
+}
+
+function names(v: unknown[], max: number): string[] {
+  return [...new Set(v.filter((e): e is string => typeof e === 'string').map((e) => e.trim().slice(0, 200)).filter(Boolean))].slice(0, max)
+}
+
+// ------------------------------------------------------------
+// Time zones (Mixpanel profile times have none)
+// ------------------------------------------------------------
+
+export function isTimeZone(tz: string): boolean {
+  if (!tz || tz.length > 64) return false
+  try {
+    new Intl.DateTimeFormat('en-US', { timeZone: tz })
+    return true
+  } catch {
+    return false
+  }
+}
+
+/** How far `tz` is ahead of UTC at that moment, in ms (Asia/Dhaka: +6h). */
+export function tzOffsetMs(tz: string, utcMs: number): number {
+  if (!tz || tz === 'UTC') return 0
+  const parts = new Intl.DateTimeFormat('en-US', { timeZone: tz, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' }).formatToParts(new Date(utcMs))
+  const n = (t: string) => Number(parts.find((p) => p.type === t)?.value)
+  const asUtc = Date.UTC(n('year'), n('month') - 1, n('day'), n('hour'), n('minute'), n('second'))
+  return asUtc - Math.floor(utcMs / 1000) * 1000
+}
+
+/** "2026-12-29T15:31:00" read as a wall-clock time in `tz` → the real moment (ms). */
+export function zonedToUtc(wallMs: number, tz: string): number {
+  let t = wallMs - tzOffsetMs(tz, wallMs)
+  t = wallMs - tzOffsetMs(tz, t)
+  return t
+}
+
+/** The zone to read Mixpanel times in: the setting, else the account's country, else UTC. */
+export function mixpanelZone(cfg: Pick<MixpanelAppConfig, 'timezone'>, country: string | null): string {
+  if (cfg.timezone) return cfg.timezone
+  return (country && COUNTRY_ZONE[country]) || 'UTC'
+}
+const COUNTRY_ZONE: Record<string, string> = { BD: 'Asia/Dhaka', IN: 'Asia/Kolkata', PK: 'Asia/Karachi', US: 'America/New_York', GB: 'Europe/London', AE: 'Asia/Dubai', SG: 'Asia/Singapore', MY: 'Asia/Kuala_Lumpur', BR: 'America/Sao_Paulo', ES: 'Europe/Madrid', PT: 'Europe/Lisbon', KR: 'Asia/Seoul' }
+
+/**
+ * Old Mixpanel projects export event times shifted into the project's zone. Compare each event's time with when
+ * Mixpanel processed it (always real time): if most are about one zone offset ahead, return that offset to take off.
+ */
+export function exportShiftMs(samples: { timeMs: number; processedMs: number | null }[], tz: string): number {
+  const diffs = samples.filter((s) => s.processedMs).map((s) => s.timeMs - (s.processedMs as number)).sort((a, b) => a - b)
+  if (diffs.length < 5) return 0
+  const median = diffs[Math.floor(diffs.length / 2)]
+  const off = tzOffsetMs(tz, samples[0].timeMs)
+  return off !== 0 && Math.abs(median - off) < 45 * 60_000 ? off : 0
 }
 
 // ------------------------------------------------------------
@@ -179,15 +258,19 @@ export interface AppEventInput {
 }
 
 /** A date from a Date, an ISO string, or seconds / milliseconds since 1970. */
-export function toIso(v: unknown): string | null {
+/** A time from Mixpanel or a database. A text time with no zone ("2026-12-29T15:31:00") is read in `tz` (default UTC). */
+export function toIso(v: unknown, tz = 'UTC'): string | null {
   if (v === null || v === undefined || v === '') return null
   let d: Date
   if (v instanceof Date) d = v
   else if (typeof v === 'number' || (typeof v === 'string' && /^\d{9,13}(\.\d+)?$/.test(v.trim()))) {
     const n = Number(v)
     d = new Date(n < 1e11 ? n * 1000 : n)
-  } else if (typeof v === 'string') d = new Date(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?$/.test(v.trim()) ? `${v.trim()}Z` : v.trim())
-  else return null
+  } else if (typeof v === 'string') {
+    const s = v.trim()
+    const naive = /^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(:\d{2}(\.\d+)?)?$/.test(s)
+    d = naive ? new Date(zonedToUtc(Date.parse(`${s.replace(' ', 'T')}Z`), tz)) : new Date(s)
+  } else return null
   const t = d.getTime()
   if (!Number.isFinite(t) || t < Date.UTC(1990, 0, 1) || t > Date.now() + 366 * 86_400_000) return null
   return d.toISOString()
@@ -226,7 +309,7 @@ export function slimProperties(p: Record<string, unknown>, skip: Set<string>): R
   return out
 }
 
-export function profileToAppUser(p: { distinct_id: string; properties: Record<string, unknown> }, cfg: MixpanelAppConfig): AppUserInput {
+export function profileToAppUser(p: { distinct_id: string; properties: Record<string, unknown> }, cfg: MixpanelAppConfig, tz = 'UTC'): AppUserInput {
   const pr = p.properties
   const first = text(pr.$first_name, 100)
   const last = text(pr.$last_name, 100)
@@ -237,8 +320,8 @@ export function profileToAppUser(p: { distinct_id: string; properties: Record<st
     name,
     email: text(pr[cfg.email_property], 320)?.toLowerCase() ?? null,
     phone: text(pr[cfg.phone_property], 40),
-    signed_up_at: toIso(pr[cfg.created_property]),
-    last_seen_at: toIso(pr.$last_seen),
+    signed_up_at: cfg.signup_source === 'events' ? null : toIso(pr[cfg.created_property], tz),
+    last_seen_at: toIso(pr.$last_seen, tz),
     properties: slimProperties(pr, used),
   }
 }
@@ -303,8 +386,23 @@ export function mixpanelEventToApp(
     duration_seconds: cfg.duration_property ? duration(e.properties[cfg.duration_property], cfg.duration_unit) : null,
     recording_url: cfg.recording_property ? https(e.properties[cfg.recording_property]) : null,
     transcript: cfg.transcript_property ? text(e.properties[cfg.transcript_property], 200_000) : null,
-    properties: slimProperties(e.properties, used),
+    properties: eventProperties(e.properties, used),
   }
+}
+
+/** Every event property (flat values, up to 80), so any of them can be searched. */
+export function eventProperties(p: Record<string, unknown>, skip: Set<string>): Record<string, unknown> {
+  const out: Record<string, unknown> = {}
+  let n = 0
+  for (const [k, v] of Object.entries(p)) {
+    if (n >= 80) break
+    if (skip.has(k) || k.length > 100) continue
+    const s = simple(v)
+    if (s === null || s === undefined || s === '') continue
+    out[k] = s
+    n++
+  }
+  return out
 }
 
 const EVENT_COLUMNS = new Set(['id', 'user_id', 'name', 'occurred_at', 'duration_seconds', 'recording_url', 'transcript'])

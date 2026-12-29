@@ -21,6 +21,7 @@ export const PERMISSIONS = [
   "email.bulk",
   "leaderboard.view",
   "app_users.view",
+  "email_templates.manage",
 ] as const;
 
 export type Permission = (typeof PERMISSIONS)[number];
@@ -29,7 +30,7 @@ export type Permission = (typeof PERMISSIONS)[number];
 export const PERMISSION_GROUPS: { key: "leads" | "calls" | "team"; permissions: Permission[] }[] = [
   { key: "leads", permissions: ["leads.view_all", "leads.assign", "leads.filter", "leads.export"] },
   { key: "calls", permissions: ["calls.view_all", "calls.qa", "phone.manage_others"] },
-  { key: "team", permissions: ["tasks.view_team", "email.bulk", "leaderboard.view", "app_users.view"] },
+  { key: "team", permissions: ["tasks.view_team", "email.bulk", "leaderboard.view", "app_users.view", "email_templates.manage"] },
 ];
 
 export const BASE_ROLES: readonly Exclude<AccountRole, "owner">[] = ["admin", "agent", "viewer"];

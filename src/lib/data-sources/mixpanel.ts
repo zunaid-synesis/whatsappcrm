@@ -85,7 +85,7 @@ export async function engage(
 export async function exportEvents(
   cfg: MixpanelConfig,
   secret: string,
-  q: { from: string; to: string; events: string[] },
+  q: { from: string; to: string; events?: string[] },
   onEvent: (e: AppEvent) => void,
   fetcher: typeof fetch = fetch,
 ): Promise<{ complete: boolean; lines: number }> {
@@ -93,7 +93,8 @@ export async function exportEvents(
   url.searchParams.set('project_id', cfg.project_id)
   url.searchParams.set('from_date', q.from)
   url.searchParams.set('to_date', q.to)
-  url.searchParams.set('event', JSON.stringify(q.events))
+  // No list = every event (CC15 follow-up: keep all events so any of them can be searched).
+  if (q.events?.length) url.searchParams.set('event', JSON.stringify(q.events))
   const res = await fetcher(url, { headers: { Authorization: auth(cfg, secret), Accept: 'text/plain' }, signal: AbortSignal.timeout(30_000) })
   if (!res.ok) await fail(res)
   if (!res.body) return { complete: true, lines: 0 }

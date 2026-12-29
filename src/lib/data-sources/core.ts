@@ -214,16 +214,19 @@ export interface AppEvent {
   occurred_at: string
   distinct_ids: string[]
   properties: Record<string, unknown>
+  /** When Mixpanel processed it (real UTC ms), if sent. */
+  processed_ms?: number | null
 }
 
-const KEEP_PROPS = 30
+const KEEP_PROPS = 80
+const SKIP_PROPS = new Set(['time', 'distinct_id', '$insert_id', 'mp_lib', 'mp_processing_time_ms', '$mp_api_endpoint', '$mp_api_timestamp_ms', '$lib_version', 'mp_sent_by_lib_version', '$distinct_id_before_identity', '$mp_replay_id'])
 
 /** Keep a small, flat copy of event properties (no Mixpanel $ internals). */
 function slimProps(p: Record<string, unknown>): Record<string, unknown> {
   const out: Record<string, unknown> = {}
   for (const [k, v] of Object.entries(p)) {
     if (Object.keys(out).length >= KEEP_PROPS) break
-    if (k === 'time' || k === 'distinct_id' || k === '$insert_id' || k === 'mp_lib' || k === 'mp_processing_time_ms') continue
+    if (SKIP_PROPS.has(k)) continue
     if (v === null || typeof v === 'number' || typeof v === 'boolean') out[k] = v
     else if (typeof v === 'string') out[k] = v.slice(0, 300)
   }
@@ -249,7 +252,8 @@ export function parseExportLine(line: string): AppEvent | null {
   const ids = [p.distinct_id, p.$user_id].filter((v): v is string | number => typeof v === 'string' || typeof v === 'number').map(String)
   if (!ids.length) return null
   const insert = typeof p.$insert_id === 'string' && p.$insert_id ? p.$insert_id : `${name}|${ms}|${ids[0]}`
-  return { external_id: insert.slice(0, 300), name: name.slice(0, 200), occurred_at: new Date(ms).toISOString(), distinct_ids: [...new Set(ids)], properties: slimProps(p) }
+  const processed = Number(p.mp_processing_time_ms)
+  return { external_id: insert.slice(0, 300), name: name.slice(0, 200), occurred_at: new Date(ms).toISOString(), distinct_ids: [...new Set(ids)], properties: slimProps(p), processed_ms: Number.isFinite(processed) && processed > 0 ? processed : null }
 }
 
 /** yyyy-mm-dd in UTC. */
@@ -258,13 +262,13 @@ export function ymd(d: Date): string {
 }
 
 /** The next window of days to export: from the cursor (or lookback) up to 7 days, never past today. */
-export function exportWindow(cursor: string | null, lookbackDays: number, now: Date): { from: string; to: string; next: string } {
+export function exportWindow(cursor: string | null, lookbackDays: number, now: Date, days = 7): { from: string; to: string; next: string } {
   const today = ymd(now)
   const start = cursor ? new Date(`${cursor}T00:00:00Z`) : new Date(now.getTime() - lookbackDays * 86_400_000)
   // Always re-read yesterday: late events and the project's time zone.
   const yesterday = new Date(`${today}T00:00:00Z`).getTime() - 86_400_000
   const from = new Date(Math.min(start.getTime(), yesterday))
-  const end = new Date(Math.min(from.getTime() + 6 * 86_400_000, new Date(`${today}T00:00:00Z`).getTime()))
+  const end = new Date(Math.min(from.getTime() + (Math.max(1, days) - 1) * 86_400_000, new Date(`${today}T00:00:00Z`).getTime()))
   const to = ymd(end)
   // The cursor moves to the day after `to`, but never beyond today (so today is read again next time).
   const nextDay = new Date(end.getTime() + 86_400_000)

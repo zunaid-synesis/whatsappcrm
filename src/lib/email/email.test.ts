@@ -100,7 +100,7 @@ describe('input checks', () => {
     expect(cleanEmailSettings({ api_key: 'SG.abcdefghijkl.mnopqrstuvwxyz', from_email: 'A@B.co', reply_to: 'bad' }, false)).toHaveProperty('error')
   })
   it('send needs contact, subject and text', () => {
-    expect(cleanSendInput({ contact_id: UUID, subject: ' Hi ', text: ' Body ' })).toEqual({ input: { contact_id: UUID, lead_id: null, subject: 'Hi', text: 'Body', reply_to_id: null } })
+    expect(cleanSendInput({ contact_id: UUID, subject: ' Hi ', text: ' Body ' })).toEqual({ input: { contact_id: UUID, lead_id: null, subject: 'Hi', text: 'Body', html: null, reply_to_id: null } })
     expect(cleanSendInput({ contact_id: 'x', subject: 'Hi', text: 'B' })).toHaveProperty('error')
     expect(cleanSendInput({ contact_id: UUID, subject: '', text: 'B' })).toHaveProperty('error')
   })

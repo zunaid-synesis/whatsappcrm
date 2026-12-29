@@ -195,6 +195,14 @@ export function fillPlaceholders(template: string, v: PlaceholderValues): string
   })
 }
 
+/** The same placeholders inside HTML: each value is escaped. */
+export function fillPlaceholdersHtml(html: string, v: PlaceholderValues): string {
+  return html.replace(/\{\{\s*([\w.]+)\s*(?:\|([^}]{0,100}))?\}\}/g, (_, key: string, fallback?: string) => {
+    const value = placeholderValue(key, v)
+    return value.trim() ? escapeHtml(value) : (fallback ?? '').trim()
+  })
+}
+
 function placeholderValue(key: string, v: PlaceholderValues): string {
   {
     const [ns, prop] = key.split('.')
@@ -265,6 +273,8 @@ export interface SendInput {
   subject: string
   text: string
   reply_to_id: string | null
+  /** CC15: designed HTML from a template (sanitised when sent). */
+  html: string | null
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -275,12 +285,14 @@ export function cleanSendInput(body: Record<string, unknown> | null): { input: S
   const subject = typeof body.subject === 'string' ? body.subject.trim() : ''
   if (!subject) return { error: 'Add a subject.' }
   if (subject.length > MAX_SUBJECT) return { error: 'The subject is too long.' }
+  const html = typeof body.html === 'string' && body.html.trim() ? body.html : null
+  if (html && html.length > 500_000) return { error: 'The email is too long.' }
   const text = typeof body.text === 'string' ? body.text.trim() : ''
-  if (!text) return { error: 'Write a message.' }
+  if (!text && !html) return { error: 'Write a message.' }
   if (text.length > MAX_BODY) return { error: 'The message is too long.' }
   const lead = typeof body.lead_id === 'string' && UUID.test(body.lead_id) ? body.lead_id : null
   const replyTo = typeof body.reply_to_id === 'string' && UUID.test(body.reply_to_id) ? body.reply_to_id : null
-  return { input: { contact_id: body.contact_id, lead_id: lead, subject, text, reply_to_id: replyTo } }
+  return { input: { contact_id: body.contact_id, lead_id: lead, subject, text, html, reply_to_id: replyTo } }
 }
 
 /** "SG.abc…wxyz": enough of a saved key to recognise it. */

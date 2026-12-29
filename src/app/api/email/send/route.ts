@@ -22,6 +22,7 @@ export async function POST(request: Request) {
         leadId: i.lead_id,
         subject: i.subject,
         text: i.text,
+        html: i.html,
         replyToId: i.reply_to_id,
       })
       return NextResponse.json({ email }, { status: 201 })

@@ -1033,14 +1033,23 @@ async function runStep(step: AutomationStep, args: ExecuteArgs): Promise<string>
     }
 
     case 'send_email': {
-      const cfg = step.step_config as { subject?: string; body?: string }
+      const cfg = step.step_config as { subject?: string; body?: string; template_id?: string }
       if (!args.contactId) throw new Error(tErr('needsContact', { step: 'send_email' }))
       // Only {{message.text}} here: sendEmail fills {{contact.*}} and {{vars.*}}
       // (the engine's interpolate would blank the contact ones).
       const messageText = (v: string) => v.replace(/\{\{\s*message\.text\s*\}\}/g, String(args.context.message_text ?? ''))
-      const subject = messageText(cfg.subject ?? '')
+      let subject = messageText(cfg.subject ?? '')
       const body = messageText(cfg.body ?? '')
-      if (!subject.trim() || !body.trim()) throw new Error('Add a subject and a message to the email step')
+      let html: string | null = null
+      if (cfg.template_id) {
+        // CC15: the template as it is now (later edits apply to later sends).
+        const { loadTemplate, templateSendHtml } = await import('@/lib/email-templates/server')
+        const tpl = await loadTemplate(db, args.automation.account_id, cfg.template_id)
+        if (!tpl) throw new Error('The email template for this step was deleted')
+        html = templateSendHtml(tpl)
+        if (!subject.trim()) subject = messageText(tpl.subject)
+      }
+      if (!subject.trim() || (!html && !body.trim())) throw new Error('Add a subject and a message to the email step')
       const { sendEmail } = await import('@/lib/email/server')
       const sent = await sendEmail(db, {
         accountId: args.automation.account_id,
@@ -1049,6 +1058,7 @@ async function runStep(step: AutomationStep, args: ExecuteArgs): Promise<string>
         leadId: args.context?.lead_id ?? null,
         subject,
         text: body,
+        html,
         automated: true,
         vars: args.context?.vars as Record<string, string | undefined> | undefined,
       })

@@ -163,8 +163,9 @@ function validateOne(step: StepLike, path: string, issues: ValidationIssue[]): v
       if (!nonEmpty(c.stage_id)) issues.push({ path: `${path}.stage_id`, message: t('leadStageRequired') })
       break
     case 'send_email':
-      if (!nonEmpty(c.subject)) issues.push({ path: `${path}.subject`, message: t('emailSubjectRequired') })
-      if (!nonEmpty(c.body)) issues.push({ path: `${path}.body`, message: t('emailBodyRequired') })
+      // CC15: a template brings its own body (and subject, if the step leaves it empty).
+      if (!nonEmpty(c.subject) && !nonEmpty(c.template_id)) issues.push({ path: `${path}.subject`, message: t('emailSubjectRequired') })
+      if (!nonEmpty(c.body) && !nonEmpty(c.template_id)) issues.push({ path: `${path}.body`, message: t('emailBodyRequired') })
       break
     default:
       issues.push({ path, message: t('unknownStepType', { type: step.step_type }) })

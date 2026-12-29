@@ -49,7 +49,8 @@ async function leadBriefs(db: SupabaseClient, accountId: string, ids: string[]):
 export async function loadAppUserList(db: SupabaseClient, accountId: string, q: ListQuery) {
   const now = Date.now()
   let query = db.from('app_users').select(USER_COLUMNS, { count: 'exact' }).eq('account_id', accountId)
-  if (q.q) query = query.or(`name.ilike.%${q.q}%,email.ilike.%${q.q}%,phone.ilike.%${q.q}%,external_id.eq.${q.q}`)
+  // Any field: name, email, phone, id, profile properties, event names and event properties (migration 109).
+  if (q.q) query = query.ilike('search_text', `%${q.q.toLowerCase()}%`)
   if (q.source) query = query.eq('source', q.source)
   if (q.linked === 'yes') query = query.not('lead_id', 'is', null)
   if (q.linked === 'no') query = query.is('lead_id', null)

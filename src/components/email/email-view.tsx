@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { formatDistanceToNow } from 'date-fns';
-import { ArrowLeft, Loader2, Mail, Send, Settings2 } from 'lucide-react';
+import { ArrowLeft, Loader2, Mail, Send, Settings2, LayoutTemplate } from 'lucide-react';
 import { usePermissions } from '@/hooks/use-permissions';
 import { toast } from 'sonner';
 import { useLocale, useTranslations } from 'next-intl';
@@ -87,6 +87,9 @@ export function EmailView() {
           <p className="text-sm text-muted-foreground">{setup?.configured ? t('subtitle', { from: setup.from_email ?? '' }) : t('subtitleOff')}</p>
         </div>
         <div className="flex gap-2">
+        <Link href="/email/templates" className={buttonVariants({ variant: 'outline', size: 'sm' })}>
+          <LayoutTemplate className="size-4" /> {t('templates')}
+        </Link>
         {canBulk && (
           <Link href="/email/bulk" className={buttonVariants({ variant: 'outline', size: 'sm' })}>
             <Send className="size-4" /> {t('bulk')}

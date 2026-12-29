@@ -9,7 +9,31 @@ Versions follow [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Pre-1.0, `MINOR` bumps cover new modules; `PATCH` bumps cover bug fixes
 and polish.
 
-## [Unreleased] — App users fixes
+## [Unreleased] — Email templates, Mixpanel sync fixes, duplicates merge
+
+**Migration required: 108, 109, 110.** New package: `sanitize-html`.
+
+### Added
+- Email templates (CC15): design view (drag and drop blocks), HTML view,
+  preview, test send, fields, starters. Use them in single, bulk and
+  automation emails. New permission "Manage email templates".
+- App users: search any field, including every profile property, event
+  name and event property (migration 109, `pg_trgm`).
+- App users: sign-up time from events, and a one-time import of past
+  sign-ups over a date range.
+- Duplicates: edit or copy values before merging; a second phone keeps the
+  number not used as the main one (migration 110).
+
+### Fixed
+- Mixpanel events were only read after every profile had been read; they
+  are now read on every sync.
+- Mixpanel times without a time zone ($last_seen, $created) were read as
+  UTC, so "Last seen" could show a time in the future. They are now read in
+  the project's time zone; stored values are corrected by the next sync.
+- Merging a duplicate into a WhatsApp contact with another phone chosen
+  failed with "The phone must stay the WhatsApp chat's number".
+
+## [Earlier] — App users fixes
 
 **Migration required:** `107_app_user_matching.sql`.
 

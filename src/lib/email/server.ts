@@ -12,6 +12,7 @@ import {
   MAX_BODY,
   addressList,
   fillPlaceholders,
+  fillPlaceholdersHtml,
   headerValue,
   htmlToText,
   isEmail,
@@ -24,6 +25,8 @@ import {
 } from './core'
 import { SendGridError, sendGridMail } from './sendgrid'
 import { checkRecord } from '@/lib/duplicates/server'
+import { sanitizeEmailHtml } from '@/lib/email-templates/sanitize'
+import { addHtmlFooter, emailHtmlToText, unsubscribeHtml } from '@/lib/email-templates/core'
 
 export class EmailError extends Error {
   constructor(
@@ -86,6 +89,8 @@ export interface SendEmailArgs {
   leadId?: string | null
   subject: string
   text: string
+  /** CC15: designed HTML (a template). Sanitised and filled here; the text version is made from it. */
+  html?: string | null
   /** The email this answers (threads the reply in the customer's mail app). */
   replyToId?: string | null
   automated?: boolean
@@ -120,9 +125,22 @@ export async function sendEmail(db: SupabaseClient, a: SendEmailArgs): Promise<E
 
   const values = { name: contact.name, email: contact.email, phone: contact.phone, company: contact.company, vars: a.vars }
   const subject = fillPlaceholders(a.subject, values).trim().slice(0, 500)
-  const body = fillPlaceholders(a.text, values).trim().slice(0, MAX_BODY)
-  if (!subject || !body) throw new EmailError('Add a subject and a message.', 400, 'empty')
-  const text = withSignature(body, config.signature) + (a.unsubscribeUrl ? unsubscribeFooter(a.unsubscribeUrl) : '')
+  let html: string
+  let text: string
+  if (a.html?.trim()) {
+    // A designed email: values escaped, then cleaned; its own footer replaces the signature.
+    let designed = sanitizeEmailHtml(fillPlaceholdersHtml(a.html, values))
+    if (a.unsubscribeUrl) designed = addHtmlFooter(designed, unsubscribeHtml(a.unsubscribeUrl))
+    html = designed.slice(0, 500_000)
+    const plain = emailHtmlToText(html).slice(0, MAX_BODY)
+    if (!subject || !plain.trim()) throw new EmailError('Add a subject and a message.', 400, 'empty')
+    text = plain
+  } else {
+    const body = fillPlaceholders(a.text, values).trim().slice(0, MAX_BODY)
+    if (!subject || !body) throw new EmailError('Add a subject and a message.', 400, 'empty')
+    text = withSignature(body, config.signature) + (a.unsubscribeUrl ? unsubscribeFooter(a.unsubscribeUrl) : '')
+    html = textToHtml(text)
+  }
 
   // Thread under the email being answered (or the customer's latest one).
   const headers: Record<string, string> = {}
@@ -165,6 +183,7 @@ export async function sendEmail(db: SupabaseClient, a: SendEmailArgs): Promise<E
     to_email: to,
     subject,
     body_text: text,
+    ...(a.html?.trim() ? { body_html: html } : {}),
     in_reply_to: inReplyTo,
     automated: !!a.automated,
     ...(a.campaignId ? { campaign_id: a.campaignId } : {}),
@@ -179,7 +198,7 @@ export async function sendEmail(db: SupabaseClient, a: SendEmailArgs): Promise<E
       replyTo: config.reply_to,
       subject,
       text,
-      html: textToHtml(text),
+      html,
       headers,
       customArgs: { account: a.accountId },
       fetchImpl: a.fetchImpl,

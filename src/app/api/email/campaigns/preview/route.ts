@@ -1,9 +1,10 @@
+import { emailHtmlToText } from '@/lib/email-templates/core'
 import { NextResponse } from 'next/server'
 import { toErrorResponse } from '@/lib/auth/account'
 import { supabaseAdmin } from '@/lib/ai/admin-client'
 import { requirePermission } from '@/lib/auth/permissions-server'
 import { checkRateLimit, rateLimitResponse } from '@/lib/rate-limit'
-import { fillPlaceholders } from '@/lib/email/core'
+import { fillPlaceholders, fillPlaceholdersHtml } from '@/lib/email/core'
 import { loadEmailConfig } from '@/lib/email/server'
 import { summarize } from '@/lib/bulk-email/core'
 import { plannedFromBody, sendingRoom } from '@/lib/bulk-email/request'
@@ -20,13 +21,14 @@ export async function POST(request: Request) {
     if ('error' in out) return NextResponse.json({ error: out.error }, { status: 400 })
     const config = await loadEmailConfig(db, ctx.accountId)
     const subject = typeof body?.subject === 'string' ? body.subject : ''
-    const text = typeof body?.body === 'string' ? body.body : ''
+    const html = typeof body?.html === 'string' && body.html.trim() ? body.html : null
+    const text = html ? '' : typeof body?.body === 'string' ? body.body : ''
     const contacts = out.planned.filter((p) => p.status === 'queued').slice(0, 3)
     const { data: people } = contacts.length ? await db.from('contacts').select('id, name, email, phone, company').eq('account_id', ctx.accountId).in('id', contacts.map((c) => c.contact_id as string)) : { data: [] }
     const samples = contacts.map((c) => {
       const p = (people ?? []).find((x) => x.id === c.contact_id) as { name: string | null; email: string | null; phone: string | null; company: string | null } | undefined
       const v = { name: p?.name ?? c.name, email: c.email, phone: p?.phone ?? null, company: p?.company ?? null }
-      return { to: c.email, name: v.name, subject: fillPlaceholders(subject, v), body: fillPlaceholders(text, v) }
+      return { to: c.email, name: v.name, subject: fillPlaceholders(subject, v), body: html ? emailHtmlToText(fillPlaceholdersHtml(html, v)).slice(0, 4000) : fillPlaceholders(text, v) }
     })
     return NextResponse.json({ ...summarize(out.planned), samples, emailReady: !!config, from: config ? { email: config.from_email, name: config.from_name } : null, ...(await sendingRoom(db, ctx.accountId)) })
   } catch (err) {

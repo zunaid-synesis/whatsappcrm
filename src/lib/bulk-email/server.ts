@@ -33,11 +33,11 @@ export async function planFromLeads(db: SupabaseClient, accountId: string, rows:
   return planRecipients(candidates, suppressed)
 }
 
-export async function createCampaign(db: SupabaseClient, a: { accountId: string; userId: string; subject: string; body: string; planned: PlannedRecipient[] }): Promise<string> {
+export async function createCampaign(db: SupabaseClient, a: { accountId: string; userId: string; subject: string; body: string; html?: string | null; templateId?: string | null; planned: PlannedRecipient[] }): Promise<string> {
   const queued = a.planned.filter((p) => p.status === 'queued').length
   const { data, error } = await db
     .from('email_campaigns')
-    .insert({ account_id: a.accountId, created_by: a.userId, subject: a.subject, body: a.body, status: queued ? 'sending' : 'done', total: a.planned.length, skipped: a.planned.length - queued, finished_at: queued ? null : new Date().toISOString() })
+    .insert({ account_id: a.accountId, created_by: a.userId, subject: a.subject, body: a.body, body_html: a.html ?? null, template_id: a.templateId ?? null, status: queued ? 'sending' : 'done', total: a.planned.length, skipped: a.planned.length - queued, finished_at: queued ? null : new Date().toISOString() })
     .select('id')
     .single()
   if (error) throw error
@@ -64,7 +64,7 @@ async function recount(db: SupabaseClient, campaignId: string): Promise<{ queued
 }
 
 /** Send the next batch of one campaign, within the workspace's daily limit. Returns emails sent. */
-export async function sendCampaignBatch(db: SupabaseClient, campaign: { id: string; account_id: string; created_by: string | null; subject: string; body: string }, deadline: number): Promise<number> {
+export async function sendCampaignBatch(db: SupabaseClient, campaign: { id: string; account_id: string; created_by: string | null; subject: string; body: string; body_html?: string | null }, deadline: number): Promise<number> {
   const config = await loadEmailConfig(db, campaign.account_id)
   if (!config) {
     await db.from('email_campaigns').update({ status: 'failed', error: 'Email is not set up (Settings → Email).', finished_at: new Date().toISOString() }).eq('id', campaign.id)
@@ -111,6 +111,7 @@ export async function sendCampaignBatch(db: SupabaseClient, campaign: { id: stri
         leadId: r.lead_id,
         subject: campaign.subject,
         text: campaign.body,
+        html: campaign.body_html ?? null,
         automated: true,
         campaignId: campaign.id,
         unsubscribeUrl: `${origin}/api/email/unsubscribe?t=${signUnsubscribe(campaign.account_id, r.email)}`,
@@ -138,8 +139,8 @@ export async function runEmailCampaigns(opts: { db?: SupabaseClient; budgetMs?: 
   const deadline = Date.now() + (opts.budgetMs ?? 25_000)
   let sent = 0
   try {
-    const { data } = await db.from('email_campaigns').select('id, account_id, created_by, subject, body').eq('status', 'sending').order('created_at').limit(10)
-    for (const c of (data ?? []) as { id: string; account_id: string; created_by: string | null; subject: string; body: string }[]) {
+    const { data } = await db.from('email_campaigns').select('id, account_id, created_by, subject, body, body_html').eq('status', 'sending').order('created_at').limit(10)
+    for (const c of (data ?? []) as { id: string; account_id: string; created_by: string | null; subject: string; body: string; body_html?: string | null }[]) {
       if (Date.now() > deadline) break
       sent += await sendCampaignBatch(db, c, deadline)
     }

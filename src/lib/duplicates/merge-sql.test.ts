@@ -12,6 +12,7 @@ import { PGlite } from '@electric-sql/pglite'
 import { beforeEach, describe, expect, it } from 'vitest'
 
 const MIGRATION = readFileSync(join(process.cwd(), 'supabase/migrations/093_duplicates.sql'), 'utf8')
+const SECOND_PHONE = readFileSync(join(process.cwd(), 'supabase/migrations/110_merge_second_phone.sql'), 'utf8')
 
 const STUB = `
 CREATE ROLE anon; CREATE ROLE authenticated; CREATE ROLE service_role;
@@ -92,6 +93,7 @@ beforeEach(async () => {
   db = new PGlite()
   await db.exec(STUB)
   await db.exec(MIGRATION)
+  await db.exec(SECOND_PHONE)
   acc = (await one<{ id: string }>(`INSERT INTO accounts (name) VALUES ('t') RETURNING id`)).id
 })
 
@@ -177,11 +179,21 @@ describe('merge_contacts', () => {
     await expect(mergeContacts(a, b)).rejects.toThrow(/merge_two_messenger/)
   })
 
-  it('keeps a WhatsApp chat tied to its number', async () => {
+  it('keeps a WhatsApp chat on its number and the chosen number as the second phone', async () => {
     const a = await contact({ phone: '+8801712345678' })
     const b = await contact({ phone: '+8801812345678' })
     await conversation(a)
-    await expect(mergeContacts(a, b, { phone: '+8801812345678' })).rejects.toThrow(/merge_whatsapp_phone/)
+    await mergeContacts(a, b, { phone: '+8801812345678', name: 'Typed Name' })
+    const k = await one<Record<string, unknown>>(`SELECT phone, secondary_phone, name FROM contacts WHERE id = $1`, [a])
+    expect(k).toEqual({ phone: '+8801712345678', secondary_phone: '+8801812345678', name: 'Typed Name' })
+  })
+
+  it('keeps the other number when the removed contact has the WhatsApp chat', async () => {
+    const a = await contact({ phone: '+8801712345678' })
+    const b = await contact({ phone: '+8801812345678' })
+    await conversation(b)
+    await mergeContacts(a, b, { phone: '+8801712345678' })
+    expect(await one(`SELECT phone, secondary_phone FROM contacts WHERE id = $1`, [a])).toEqual({ phone: '+8801812345678', secondary_phone: '+8801712345678' })
   })
 
   it('rolls back everything when a step fails halfway', async () => {
@@ -252,7 +264,7 @@ describe('merge_leads', () => {
     await expect(mergeLeads(a, b, { stage_id: '00000000-0000-0000-0000-0000000000ff', owner_id: o1, deal_id: d1 })).rejects.toThrow(/merge_bad_choice/)
     await mergeLeads(a, b, { stage_id: s2, owner_id: o1, deal_id: d1 })
     const k = await one<Record<string, unknown>>(`SELECT * FROM leads WHERE id = $1`, [a])
-    expect(k).toMatchObject({ stage_id: s2, owner_id: o1, deal_id: d1, name: 'A', phone: '+8801712345678', answers: { q: '1' } })
+    expect(k).toMatchObject({ stage_id: s2, owner_id: o1, deal_id: d1, name: 'A', phone: '+8801712345678', secondary_phone: null, answers: { q: '1' } })
     expect(await count(`deals`)).toBe(2)
     expect(await count(`lead_events WHERE lead_id = $1`, [a])).toBe(2)
     expect(await count(`calls WHERE lead_id = $1`, [a])).toBe(1)

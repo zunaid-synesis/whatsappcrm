@@ -25,8 +25,15 @@ interface Last {
   error?: string | null;
 }
 interface Settings {
-  mixpanel: { connected: boolean; enabled: boolean; app: MixpanelAppConfig; last: Last | null } | null;
+  mixpanel: { connected: boolean; enabled: boolean; app: MixpanelAppConfig; last: Last | null; backfill: Backfill | null; timezone: string } | null;
   database: { enabled: boolean; config: DatabaseConfig; has_url: boolean; sync_every_minutes: number; last: Last | null } | null;
+}
+interface Backfill {
+  from: string;
+  to: string;
+  cursor: string;
+  done: boolean;
+  signups: number;
 }
 interface TestResult {
   ok: boolean;
@@ -84,7 +91,22 @@ export function AppUsersSettings() {
     }
   };
   const loadEvents = () => run('events', async () => setEventNames((await api<{ events: string[] }>('/api/app-users/settings/events')).events));
-  const toggleEvent = (e: string) => setMp((m) => ({ ...m, events: m.events.includes(e) ? m.events.filter((x) => x !== e) : [...m.events, e] }));
+  const toggleEvent = (e: string) =>
+    setMp((m) =>
+      m.events_mode === 'all'
+        ? { ...m, skip_events: m.skip_events.includes(e) ? m.skip_events.filter((x) => x !== e) : [...m.skip_events, e] }
+        : { ...m, events: m.events.includes(e) ? m.events.filter((x) => x !== e) : [...m.events, e] },
+    );
+  const chipOn = (e: string) => (mp.events_mode === 'all' ? !mp.skip_events.includes(e) : mp.events.includes(e));
+  const today = new Date().toISOString().slice(0, 10);
+  const [bfFrom, setBfFrom] = useState(() => new Date(Date.now() - 365 * 86_400_000).toISOString().slice(0, 10));
+  const [bfTo, setBfTo] = useState(today);
+  const backfill = (range: { from: string; to: string } | null) =>
+    run('bf', async () => {
+      await api('/api/app-users/settings', { method: 'PUT', body: JSON.stringify({ mixpanel: mp, backfill: range }) });
+      toast.success(t(range ? 'backfillStarted' : 'backfillStopped'));
+      load();
+    });
   const saveMp = (enabled = mp.enabled) =>
     run('mp', async () => {
       await api('/api/app-users/settings', { method: 'PUT', body: JSON.stringify({ mixpanel: { ...mp, enabled } }) });
@@ -159,22 +181,101 @@ export function AppUsersSettings() {
                       </div>
                     ))}
                   </div>
+                  {/* Sign-up time and time zone */}
+                  <div className="grid gap-2 sm:grid-cols-2">
+                    <div className="space-y-1">
+                      <Label className="text-xs">{t('signupSource')}</Label>
+                      <select className={`${selectCls} w-full`} value={mp.signup_source} onChange={(e) => setMp((m) => ({ ...m, signup_source: e.target.value as MixpanelAppConfig['signup_source'] }))}>
+                        {(['both', 'property', 'events'] as const).map((v) => (
+                          <option key={v} value={v}>
+                            {t(`signupSource_${v}`)}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div className="space-y-1">
+                      <Label className="text-xs">{t('signupEvents')}</Label>
+                      <Input
+                        value={mp.signup_events.join(', ')}
+                        disabled={mp.signup_source === 'property'}
+                        maxLength={600}
+                        onChange={(e) => setMp((m) => ({ ...m, signup_events: e.target.value.split(',').map((x) => x.trim()).filter(Boolean).slice(0, 10) }))}
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <Label className="text-xs">{t('timezone')}</Label>
+                      <Input value={mp.timezone} maxLength={64} placeholder={s.mixpanel.timezone} onChange={(e) => setMp((m) => ({ ...m, timezone: e.target.value.trim() }))} />
+                      <p className="text-[11px] text-muted-foreground">{t('timezoneHint', { zone: s.mixpanel.timezone })}</p>
+                    </div>
+                    <div className="space-y-1">
+                      <Label className="text-xs">{t('keepDays')}</Label>
+                      <select className={`${selectCls} w-full`} value={mp.keep_days} onChange={(e) => setMp((m) => ({ ...m, keep_days: Number(e.target.value) }))}>
+                        {[30, 90, 180, 365, 400].map((d) => (
+                          <option key={d} value={d}>
+                            {t('days', { count: d })}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+                  <p className="text-xs text-muted-foreground">{t('signupHint')}</p>
+
                   <div className="space-y-1">
-                    <div className="flex items-center justify-between">
-                      <Label className="text-xs">{t('eventsToKeep', { count: mp.events.length })}</Label>
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2">
+                        <Label className="text-xs">{t('eventsMode')}</Label>
+                        <select className={selectCls} value={mp.events_mode} onChange={(e) => setMp((m) => ({ ...m, events_mode: e.target.value as MixpanelAppConfig['events_mode'] }))}>
+                          <option value="all">{t('eventsMode_all', { count: mp.skip_events.length })}</option>
+                          <option value="picked">{t('eventsMode_picked', { count: mp.events.length })}</option>
+                        </select>
+                      </div>
                       <Button variant="ghost" size="sm" disabled={busy === 'events'} onClick={() => void loadEvents()}>
                         {busy === 'events' ? <Loader2 className="size-4 animate-spin" /> : <RefreshCw className="size-4" />} {t('loadEvents')}
                       </Button>
                     </div>
                     <div className="flex max-h-48 flex-wrap gap-1 overflow-y-auto rounded-md border border-border p-2">
-                      {[...new Set([...mp.events, ...(eventNames ?? [])])].map((e) => (
-                        <button key={e} type="button" onClick={() => toggleEvent(e)} aria-pressed={mp.events.includes(e)} className={mp.events.includes(e) ? 'rounded bg-primary px-2 py-0.5 text-xs text-primary-foreground' : 'rounded bg-muted px-2 py-0.5 text-xs hover:bg-muted/70'}>
+                      {[...new Set([...(mp.events_mode === 'all' ? mp.skip_events : mp.events), ...(eventNames ?? [])])].map((e) => (
+                        <button key={e} type="button" onClick={() => toggleEvent(e)} aria-pressed={chipOn(e)} className={chipOn(e) ? 'rounded bg-primary px-2 py-0.5 text-xs text-primary-foreground' : 'rounded bg-muted px-2 py-0.5 text-xs text-muted-foreground line-through hover:bg-muted/70'}>
                           {e}
                         </button>
                       ))}
-                      {!mp.events.length && !eventNames && <span className="text-xs text-muted-foreground">{t('noEventsYet')}</span>}
+                      {!(mp.events_mode === 'all' ? mp.skip_events : mp.events).length && !eventNames && <span className="text-xs text-muted-foreground">{t('noEventsYet')}</span>}
                     </div>
+                    <p className="text-[11px] text-muted-foreground">{t(mp.events_mode === 'all' ? 'eventsAllHint' : 'eventsPickedHint')}</p>
                   </div>
+
+                  {/* One-time sign-up backfill */}
+                  {mp.signup_source !== 'property' && (
+                    <div className="space-y-2 rounded-md border border-border p-3">
+                      <p className="text-xs font-medium">{t('backfillTitle')}</p>
+                      <p className="text-[11px] text-muted-foreground">{t('backfillHint', { events: mp.signup_events.join(', ') })}</p>
+                      <div className="flex flex-wrap items-end gap-2">
+                        <div className="space-y-1">
+                          <Label className="text-xs">{t('from')}</Label>
+                          <Input type="date" value={bfFrom} max={bfTo} onChange={(e) => setBfFrom(e.target.value)} className="w-40" />
+                        </div>
+                        <div className="space-y-1">
+                          <Label className="text-xs">{t('to')}</Label>
+                          <Input type="date" value={bfTo} min={bfFrom} max={today} onChange={(e) => setBfTo(e.target.value)} className="w-40" />
+                        </div>
+                        <Button size="sm" variant="outline" disabled={busy === 'bf' || !bfFrom || !bfTo} onClick={() => void backfill({ from: bfFrom, to: bfTo })}>
+                          {busy === 'bf' && <Loader2 className="size-4 animate-spin" />} {t('backfillStart')}
+                        </Button>
+                        {s.mixpanel.backfill && !s.mixpanel.backfill.done && (
+                          <Button size="sm" variant="ghost" disabled={busy === 'bf'} onClick={() => void backfill(null)}>
+                            {t('backfillStop')}
+                          </Button>
+                        )}
+                      </div>
+                      {s.mixpanel.backfill && (
+                        <p className="text-xs text-muted-foreground">
+                          {s.mixpanel.backfill.done
+                            ? t('backfillDone', { from: s.mixpanel.backfill.from, to: s.mixpanel.backfill.to, count: s.mixpanel.backfill.signups })
+                            : t('backfillRunning', { from: s.mixpanel.backfill.from, to: s.mixpanel.backfill.to, at: s.mixpanel.backfill.cursor, count: s.mixpanel.backfill.signups })}
+                        </p>
+                      )}
+                    </div>
+                  )}
                   <div className="grid gap-2 sm:grid-cols-3">
                     <div className="space-y-1">
                       <Label className="text-xs">{t('duration_property')}</Label>

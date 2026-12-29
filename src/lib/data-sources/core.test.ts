@@ -105,7 +105,7 @@ describe('matching', () => {
 describe('export lines', () => {
   it('reads an event', () => {
     const e = parseExportLine(JSON.stringify({ event: 'Meeting', properties: { time: 1766923200, distinct_id: 'u1', $user_id: 'u1', $insert_id: 'ins', plan: 'pro', mp_lib: 'web' } }))
-    expect(e).toEqual({ external_id: 'ins', name: 'Meeting', occurred_at: '2025-12-28T12:00:00.000Z', distinct_ids: ['u1'], properties: { $user_id: 'u1', plan: 'pro' } })
+    expect(e).toEqual({ external_id: 'ins', name: 'Meeting', occurred_at: '2025-12-28T12:00:00.000Z', distinct_ids: ['u1'], properties: { $user_id: 'u1', plan: 'pro' }, processed_ms: null })
   })
   it('accepts millisecond times and makes an id without $insert_id', () => {
     const e = parseExportLine(JSON.stringify({ event: 'X', properties: { time: 1766923200000, distinct_id: 7 } }))

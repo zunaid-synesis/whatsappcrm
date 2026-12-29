@@ -1,12 +1,13 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { AlertTriangle, Loader2, Sparkles } from 'lucide-react';
+import { AlertTriangle, ArrowRight, Loader2, Sparkles } from 'lucide-react';
 import { toast } from 'sonner';
 import { useFormatter, useTranslations } from 'next-intl';
 
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { api } from '@/components/leads/shared';
 import { useDefaultCountry } from '@/hooks/use-default-country';
@@ -16,6 +17,21 @@ import { cn } from '@/lib/utils';
 import { announceDuplicatesChanged, reasonKey, type Pair } from './types';
 
 type Choosable = 'name' | 'phone' | 'email' | 'company' | 'stage_id' | 'owner_id' | 'deal_id';
+/** Fields typed or copied into the merged result. */
+const TEXT = ['name', 'phone', 'email', 'company'] as const;
+type TextField = (typeof TEXT)[number] | 'secondary_phone';
+type Values = Record<TextField, string>;
+const digits = (s: string) => s.replace(/\D/g, '');
+
+/** Start the result from the kept record, filling gaps from the other; the WhatsApp number stays the phone. */
+function startValues(keep: ReviewSide, other: ReviewSide, lockedSide: ReviewSide | null): Values {
+  const v = { secondary_phone: '' } as Values;
+  for (const f of TEXT) v[f] = (keep[f] as string | null) || (other[f] as string | null) || '';
+  if (lockedSide?.phone) v.phone = lockedSide.phone;
+  const spare = [keep.phone, other.phone].find((x) => x && digits(x) !== digits(v.phone));
+  v.secondary_phone = spare ?? '';
+  return v;
+}
 
 const LABEL_OF: Record<Choosable, keyof ReviewSide> = {
   name: 'name',
@@ -59,6 +75,7 @@ export function CompareDialog({ pair, open, onClose, onDone }: { pair: Pair | nu
   const country = useDefaultCountry();
   const [keepId, setKeepId] = useState<string>('');
   const [choices, setChoices] = useState<Partial<Record<Choosable, string>>>({});
+  const [values, setValues] = useState<Values>({ name: '', phone: '', email: '', company: '', secondary_phone: '' });
   const [ai, setAi] = useState<{ reason: string | null; keep: string | null; loading: boolean }>({ reason: null, keep: null, loading: false });
   const [step, setStep] = useState<'compare' | 'confirm'>('compare');
   const [busy, setBusy] = useState<string | null>(null);
@@ -87,6 +104,8 @@ export function CompareDialog({ pair, open, onClose, onDone }: { pair: Pair | nu
       for (const f of differing(pair)) start[f] = keep;
       if (lockedPhone) start.phone = lockedPhone;
       setChoices(start);
+      const k = keep === pair.b.id ? pair.b : pair.a;
+      setValues(startValues(k, k === pair.a ? pair.b : pair.a, lockedPhone ? (lockedPhone === pair.a.id ? pair.a : pair.b) : null));
     });
     if (pair.strength === 'possible' && !pair.ai_reason) {
       queueMicrotask(() => setAi((s) => ({ ...s, loading: true })));
@@ -107,14 +126,26 @@ export function CompareDialog({ pair, open, onClose, onDone }: { pair: Pair | nu
     for (const f of diff) next[f] = id;
     if (lockedPhone) next.phone = lockedPhone;
     setChoices(next);
+    const k = id === pair.b.id ? pair.b : pair.a;
+    setValues(startValues(k, k === pair.a ? pair.b : pair.a, lockedPhone ? (lockedPhone === pair.a.id ? pair.a : pair.b) : null));
+  };
+
+  // Copy one record's value into the result. A phone that can't be the main one (WhatsApp) goes to Second phone.
+  const copy = (f: (typeof TEXT)[number], s: ReviewSide) => {
+    const v = (s[f] as string | null) ?? '';
+    if (f === 'phone' && lockedPhone && s.id !== lockedPhone) setValues((x) => ({ ...x, secondary_phone: v }));
+    else if (f === 'phone' && values.phone && digits(values.phone) !== digits(v)) setValues((x) => ({ ...x, phone: v, secondary_phone: x.phone }));
+    else setValues((x) => ({ ...x, [f]: v }));
   };
 
   const body = () => {
     const out: Record<string, string | null> = {};
     for (const f of diff) {
+      if ((TEXT as readonly string[]).includes(f)) continue;
       const side = choices[f] === pair.b.id ? pair.b : pair.a;
       out[f] = (side[f] as string | null) ?? null;
     }
+    for (const f of [...TEXT, 'secondary_phone'] as const) out[f] = values[f].trim() || null;
     return out;
   };
 
@@ -177,7 +208,7 @@ export function CompareDialog({ pair, open, onClose, onDone }: { pair: Pair | nu
 
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="sm:max-w-3xl">
+      <DialogContent className="sm:max-w-4xl">
         <DialogHeader>
           <DialogTitle className="flex flex-wrap items-center gap-2">
             {t(pair.kind === 'contact' ? 'titleContact' : 'titleLead')}
@@ -214,24 +245,36 @@ export function CompareDialog({ pair, open, onClose, onDone }: { pair: Pair | nu
                         </label>
                       </th>
                     ))}
+                    <th className="w-56 p-2 text-left font-medium">{t('mergedResult')}</th>
                   </tr>
                 </thead>
                 <tbody>
                   {rows.map((r) => {
-                    const choose = r.field && diff.includes(r.field);
+                    const text = (TEXT as readonly string[]).includes(r.key) ? (r.key as (typeof TEXT)[number]) : null;
+                    const choose = !text && r.field && diff.includes(r.field);
+                    const differs = text && diff.includes(text);
                     return (
-                      <tr key={r.key} className={cn('border-b last:border-0', choose && 'bg-amber-500/5')}>
+                      <tr key={r.key} className={cn('border-b last:border-0', (choose || differs) && 'bg-amber-500/5')}>
                         <td className="p-2 align-top text-muted-foreground">{r.label}</td>
                         {[pair.a, pair.b].map((s) => (
                           <td key={s.id} className="p-2 align-top break-all">
-                            {choose && r.field ? (
+                            {text ? (
+                              <div className="flex items-start justify-between gap-1">
+                                <span>{r.show(s)}</span>
+                                {pair.can_decide && s[text] && (
+                                  <Button type="button" variant="ghost" size="icon-sm" className="shrink-0" aria-label={t('useValue', { value: String(s[text]) })} title={t('useValue', { value: String(s[text]) })} onClick={() => copy(text, s)}>
+                                    <ArrowRight className="size-3.5" />
+                                  </Button>
+                                )}
+                              </div>
+                            ) : choose && r.field ? (
                               <label className="flex cursor-pointer items-start gap-2">
                                 <input
                                   type="radio"
                                   className="mt-1"
                                   name={`f-${r.key}`}
                                   checked={choices[r.field] === s.id}
-                                  disabled={!pair.can_decide || (r.field === 'phone' && !!lockedPhone)}
+                                  disabled={!pair.can_decide}
                                   onChange={() => setChoices((c) => ({ ...c, [r.field as Choosable]: s.id }))}
                                 />
                                 <span>{r.show(s)}</span>
@@ -241,14 +284,42 @@ export function CompareDialog({ pair, open, onClose, onDone }: { pair: Pair | nu
                             )}
                           </td>
                         ))}
+                        <td className="p-2 align-top">
+                          {text ? (
+                            <Input
+                              value={values[text]}
+                              aria-label={r.label}
+                              maxLength={text === 'email' ? 320 : text === 'phone' ? 40 : 200}
+                              disabled={!pair.can_decide}
+                              readOnly={text === 'phone' && !!lockedPhone}
+                              onChange={(e) => setValues((x) => ({ ...x, [text]: e.target.value }))}
+                              className="h-8"
+                            />
+                          ) : choose && r.field ? (
+                            <span className="text-muted-foreground">{r.show(choices[r.field] === pair.b.id ? pair.b : pair.a)}</span>
+                          ) : null}
+                          {r.key === 'phone' && (
+                            <div className="mt-1 space-y-1">
+                              <Input
+                                value={values.secondary_phone}
+                                aria-label={t('secondPhone')}
+                                placeholder={t('secondPhone')}
+                                maxLength={40}
+                                disabled={!pair.can_decide}
+                                onChange={(e) => setValues((x) => ({ ...x, secondary_phone: e.target.value }))}
+                                className="h-8"
+                              />
+                            </div>
+                          )}
+                        </td>
                       </tr>
                     );
                   })}
                 </tbody>
               </table>
             </div>
-            {diff.length > 0 && <p className="text-xs text-muted-foreground">{t('chooseHint')}</p>}
-            {lockedPhone && diff.includes('phone') && <p className="text-xs text-muted-foreground">{t('phoneLocked')}</p>}
+            <p className="text-xs text-muted-foreground">{t('editHint')}</p>
+            {lockedPhone && <p className="text-xs text-muted-foreground">{t('phoneLockedSecond')}</p>}
             {!pair.can_decide && <p className="text-xs text-muted-foreground">{t('cannotDecide')}</p>}
           </div>
         ) : (
@@ -256,11 +327,16 @@ export function CompareDialog({ pair, open, onClose, onDone }: { pair: Pair | nu
             <p>{t('confirmKeep', { keep: keep.name || keep.phone || keep.email || '—', remove: remove.name || remove.phone || remove.email || '—' })}</p>
             <p>{t(pair.kind === 'contact' ? 'confirmMovesContact' : 'confirmMovesLead')}</p>
             <ul className="list-disc pl-5 text-muted-foreground">
-              {diff.map((f) => {
+              {([...TEXT, 'secondary_phone'] as const).filter((f) => values[f].trim()).map((f) => (
+                <li key={f}>
+                  {f === 'secondary_phone' ? t('secondPhone') : t(`field.${f}`)}: {values[f].trim()}
+                </li>
+              ))}
+              {diff.filter((f) => !(TEXT as readonly string[]).includes(f)).map((f) => {
                 const side = choices[f] === pair.b.id ? pair.b : pair.a;
                 return (
                   <li key={f}>
-                    {t(`field.${f === 'stage_id' ? 'stage' : f === 'owner_id' ? 'owner' : f === 'deal_id' ? 'deal' : f}`)}: {String(side[LABEL_OF[f]] ?? (f === 'owner_id' ? t('unowned') : '—'))}
+                    {t(`field.${f === 'stage_id' ? 'stage' : f === 'owner_id' ? 'owner' : 'deal'}`)}: {String(side[LABEL_OF[f]] ?? (f === 'owner_id' ? t('unowned') : '—'))}
                   </li>
                 );
               })}

@@ -30,7 +30,7 @@ What we build on (already live):
 - App users fixes (side panel, last seen first, matching with leads by
   id/phone/email/name/your own rules) and Send buttons on the right:
   committed, waiting for go-live (107).
-- CC15 email templates: planned, not started.
+- CC15 email templates: built (migration 108), not live yet.
 
 ## Decisions (owner, 2026-12-28)
 - Agents see only leads assigned to them; no unassigned pool for agents.

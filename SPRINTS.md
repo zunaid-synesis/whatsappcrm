@@ -967,5 +967,39 @@ Built ahead of CC2–CC9 at the owner's request. Migration 095. Guide:
 - Send buttons stay on the right in dialogs on every screen size.
 - Migration 107.
 
-## Sprint 31 — Email templates (planned, see docs/call-center-plan.md CC15)
+## Sprint 31 — Email templates (CC15)
+- Email → Templates: saved templates with a drag-and-drop design view
+  (heading, text, image, button, divider, spacer, columns, social links,
+  footer, HTML), an HTML view, and a desktop/phone preview.
+- Starters: blank, welcome, follow-up, meeting reminder, newsletter.
+- Fields ({{contact.first_name|there}} and more) in subject and body;
+  "Send test" emails yourself. Image upload (png, jpeg, gif, webp, 4 MB).
+- Use a template in a single email, a bulk email and the automation
+  "Send email" step. HTML is cleaned before sending (no scripts, forms or
+  plain-http images); bulk emails keep the unsubscribe link.
+- New permission: Manage email templates (Admin and Team lead).
+- Migration 108.
 
+## Sprint 32 — Mixpanel sync and search fixes
+- Events are read on every sync, not only after all profiles are read.
+- Every event is kept (except a skip list you can edit) with all its
+  properties; App users search covers name, email, phone, id, every
+  profile property, event names and event properties.
+- Sign-up time from a profile property, events (earliest of "Sign up
+  completed" / "Account created"), or both. Matched by user id, then
+  $user_id, then the event's Email. An earlier time is never replaced by
+  a later one.
+- One-time import of past sign-ups over a chosen date range.
+- Times without a zone (like $last_seen) are read in the Mixpanel project's
+  time zone (setting; defaults from the account's country, Asia/Dhaka for
+  BD). Changing the zone re-reads all profiles so stored times are fixed.
+- Migration 109 (search; enables pg_trgm).
+
+## Sprint 33 — Duplicates merge: edit before merging
+- The merge screen has a "Merged result" column: edit name, phone, email
+  and company, or copy a value from either record with the arrow.
+- Merging into a WhatsApp chat no longer stops when another number is
+  chosen: the phone stays the chat's number and the other number is kept
+  as the new "Second phone". The number not kept is never lost.
+- Second phone shown and editable on the lead panel.
+- Migration 110.
