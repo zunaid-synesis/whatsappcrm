@@ -26,7 +26,7 @@ What we build on (already live):
 - CC9 lead distribution: live (no migration). Language match isn't used: leads and agents have no language yet.
 - CC10 app activity on the call screen and in the AI briefing: live.
 - CC11 My day and CC12 bulk email: live (migrations 103–104).
-- Left: CC13.
+- CC13 leaderboard: committed, waiting for go-live (105).
 
 ## Decisions (owner, 2026-12-28)
 - Agents see only leads assigned to them; no unassigned pool for agents.

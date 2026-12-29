@@ -56,7 +56,8 @@
     "tasksDue": "{count, plural, other {마감된 할 일 #개}}",
     "calls": "통화",
     "filters": "필터",
-    "myDay": "나의 하루"
+    "myDay": "나의 하루",
+    "leaderboard": "리더보드"
   },
   "Header": {
     "dashboard": "대시보드",
@@ -80,7 +81,8 @@
     "tasks": "할 일",
     "calls": "통화",
     "filters": "필터",
-    "myDay": "나의 하루"
+    "myDay": "나의 하루",
+    "leaderboard": "리더보드"
   },
   "ModeToggle": {
     "switchMode": "{mode} 모드로 전환"
@@ -5094,5 +5096,51 @@
       "skipped": "건너뜀"
     },
     "noAccess": "대량 이메일을 보낼 권한이 없습니다."
+  },
+  "Leaderboard": {
+    "title": "리더보드",
+    "manage": "목표와 인센티브",
+    "rankBy": "순위 기준",
+    "period": {
+      "day": "오늘",
+      "week": "이번 주",
+      "month": "이번 달"
+    },
+    "metric": {
+      "won": "성사",
+      "value": "매출액",
+      "calls": "통화",
+      "connected": "연결됨",
+      "win_rate": "성사율"
+    },
+    "myTargets": "내 목표",
+    "noAgents": "아직 상담원이 없습니다.",
+    "agent": "상담원",
+    "you": "(나)",
+    "targetTip": "목표: {target}",
+    "howCounted": "성사와 성사율은 이 기간에 성사 또는 실패 단계로 옮겨진(또는 거래로 전환된) 리드를 담당자별로 셉니다. 매출액은 {currency}로 된 성사 리드를 더합니다. 작은 +숫자는 다른 통화로 된 성사 리드입니다.",
+    "manageDesc": "목표는 각 사람의 진행 상황으로 표시됩니다. 인센티브는 리더보드에 표시되며, CRM은 어떤 지급도 하지 않습니다.",
+    "targets": "목표",
+    "noTargets": "아직 목표가 없습니다.",
+    "targetLine": "{metric}, {period}: {who} {target}",
+    "remove": "삭제",
+    "teammate": "팀원",
+    "everyone": "각자",
+    "metricLabel": "지표",
+    "periodLabel": "기간",
+    "whoLabel": "대상",
+    "everyoneEach": "각자",
+    "targetLabel": "목표",
+    "setTarget": "목표 설정",
+    "incentives": "인센티브",
+    "incentivesHint": "예: 이달의 최고 판매자에게 보너스.",
+    "noIncentives": "아직 인센티브가 없습니다.",
+    "shown": "표시",
+    "confirmRemove": "“{title}” 인센티브를 삭제할까요?",
+    "incentiveTitle": "제목",
+    "incentiveDesc": "자세한 내용(선택)",
+    "anyMetric": "모든 지표",
+    "anyPeriod": "모든 기간",
+    "addIncentive": "인센티브 추가"
   }
 }

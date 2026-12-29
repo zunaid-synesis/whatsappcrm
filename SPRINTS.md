@@ -911,3 +911,19 @@ Built ahead of CC2–CC9 at the owner's request. Migration 095. Guide:
   don't unsubscribe anyone. The do-not-email list can be searched and
   edited by hand. Each sent copy shows in the person's email history.
 - Migrations 103, 104.
+
+## Sprint 28 — CC13: Leaderboard and incentives
+- Leaderboard (menu → Leaderboard), for every member: each agent's won
+  leads, sales value (in the workspace currency; won leads in other
+  currencies are counted beside it), calls, connected calls and win rate,
+  for today, this week (from Monday) or this month, in the viewer's time
+  zone. Rank by any of them; ties share a place; top three get medals.
+  Only names and counts are shown, never lead details.
+- Won and win rate use leads moved to a won or lost stage (or turned
+  into a deal) in the period, credited to the lead's owner.
+- Admins (Targets and incentives): targets per metric and period, for
+  each person or one person (a person's own target wins). Everyone sees
+  their own progress bars; reached targets show green in the table.
+- Incentive rules: title, details, optional metric and period, shown or
+  hidden; shown as cards at the top of the board. The CRM pays nothing.
+- Migration 105.

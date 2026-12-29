@@ -56,7 +56,8 @@
     "tasksDue": "{count, plural, one {# task due} other {# tasks due}}",
     "calls": "Calls",
     "filters": "Filters",
-    "myDay": "My day"
+    "myDay": "My day",
+    "leaderboard": "Leaderboard"
   },
   "Header": {
     "dashboard": "Dashboard",
@@ -80,7 +81,8 @@
     "tasks": "Tasks",
     "calls": "Calls",
     "filters": "Filters",
-    "myDay": "My day"
+    "myDay": "My day",
+    "leaderboard": "Leaderboard"
   },
   "ModeToggle": {
     "switchMode": "Switch to {mode} mode"
@@ -5094,5 +5096,51 @@
       "skipped": "Skipped"
     },
     "noAccess": "You don't have permission to send bulk email."
+  },
+  "Leaderboard": {
+    "title": "Leaderboard",
+    "manage": "Targets and incentives",
+    "rankBy": "Rank by",
+    "period": {
+      "day": "Today",
+      "week": "This week",
+      "month": "This month"
+    },
+    "metric": {
+      "won": "Won",
+      "value": "Sales value",
+      "calls": "Calls",
+      "connected": "Connected",
+      "win_rate": "Win rate"
+    },
+    "myTargets": "My targets",
+    "noAgents": "No agents yet.",
+    "agent": "Agent",
+    "you": "(you)",
+    "targetTip": "Target: {target}",
+    "howCounted": "Won and win rate count leads moved to a won or lost stage (or turned into a deal) in this period, by owner. Sales value adds won leads in {currency}; a small +number means won leads in other currencies.",
+    "manageDesc": "Targets show as progress for each person. Incentives are shown on the board; the CRM never pays anything out.",
+    "targets": "Targets",
+    "noTargets": "No targets yet.",
+    "targetLine": "{metric}, {period}: {target} for {who}",
+    "remove": "Remove",
+    "teammate": "Teammate",
+    "everyone": "each person",
+    "metricLabel": "Metric",
+    "periodLabel": "Period",
+    "whoLabel": "Who",
+    "everyoneEach": "Each person",
+    "targetLabel": "Target",
+    "setTarget": "Set target",
+    "incentives": "Incentives",
+    "incentivesHint": "For example: Top seller of the month gets a bonus.",
+    "noIncentives": "No incentives yet.",
+    "shown": "Shown",
+    "confirmRemove": "Remove the incentive “{title}”?",
+    "incentiveTitle": "Title",
+    "incentiveDesc": "Details (optional)",
+    "anyMetric": "Any metric",
+    "anyPeriod": "Any period",
+    "addIncentive": "Add incentive"
   }
 }

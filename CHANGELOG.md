@@ -9,6 +9,15 @@ Versions follow [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Pre-1.0, `MINOR` bumps cover new modules; `PATCH` bumps cover bug fixes
 and polish.
 
+## [Unreleased] — Leaderboard (CC13)
+
+**Migration required:** `105_leaderboard.sql`.
+
+- Leaderboard menu: agents ranked by won leads, sales value, calls,
+  connected calls or win rate, for today, this week or this month.
+- Admins set targets (for everyone or one person; shown as progress)
+  and incentive rules shown on the board. No payouts are made.
+
 ## [Unreleased] — My day and bulk email (CC10–CC12)
 
 **Migration required:** `103_my_day.sql`, `104_bulk_email.sql`.

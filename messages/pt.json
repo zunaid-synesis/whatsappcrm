@@ -56,7 +56,8 @@
     "tasksDue": "{count, plural, one {# tarefa vencendo} other {# tarefas vencendo}}",
     "calls": "Ligações",
     "filters": "Filtros",
-    "myDay": "Meu dia"
+    "myDay": "Meu dia",
+    "leaderboard": "Ranking"
   },
   "Header": {
     "dashboard": "Painel",
@@ -80,7 +81,8 @@
     "tasks": "Tarefas",
     "calls": "Ligações",
     "filters": "Filtros",
-    "myDay": "Meu dia"
+    "myDay": "Meu dia",
+    "leaderboard": "Ranking"
   },
   "ModeToggle": {
     "switchMode": "Mudar para o modo {mode}"
@@ -5094,5 +5096,51 @@
       "skipped": "Pulado"
     },
     "noAccess": "Você não tem permissão para enviar email em massa."
+  },
+  "Leaderboard": {
+    "title": "Ranking",
+    "manage": "Metas e incentivos",
+    "rankBy": "Ordenar por",
+    "period": {
+      "day": "Hoje",
+      "week": "Esta semana",
+      "month": "Este mês"
+    },
+    "metric": {
+      "won": "Ganhos",
+      "value": "Valor de vendas",
+      "calls": "Ligações",
+      "connected": "Atendidas",
+      "win_rate": "Taxa de sucesso"
+    },
+    "myTargets": "Minhas metas",
+    "noAgents": "Ainda não há agentes.",
+    "agent": "Agente",
+    "you": "(você)",
+    "targetTip": "Meta: {target}",
+    "howCounted": "Ganhos e taxa de sucesso contam leads movidos para uma etapa ganha ou perdida (ou convertidos em negócio) neste período, por responsável. O valor de vendas soma leads ganhos em {currency}; um pequeno +número indica leads ganhos em outras moedas.",
+    "manageDesc": "As metas aparecem como progresso para cada pessoa. Os incentivos aparecem no ranking; o CRM nunca paga nada.",
+    "targets": "Metas",
+    "noTargets": "Ainda não há metas.",
+    "targetLine": "{metric}, {period}: {target} para {who}",
+    "remove": "Remover",
+    "teammate": "Colega",
+    "everyone": "cada pessoa",
+    "metricLabel": "Métrica",
+    "periodLabel": "Período",
+    "whoLabel": "Quem",
+    "everyoneEach": "Cada pessoa",
+    "targetLabel": "Meta",
+    "setTarget": "Definir meta",
+    "incentives": "Incentivos",
+    "incentivesHint": "Por exemplo: o melhor vendedor do mês ganha um bônus.",
+    "noIncentives": "Ainda não há incentivos.",
+    "shown": "Visível",
+    "confirmRemove": "Remover o incentivo “{title}”?",
+    "incentiveTitle": "Título",
+    "incentiveDesc": "Detalhes (opcional)",
+    "anyMetric": "Qualquer métrica",
+    "anyPeriod": "Qualquer período",
+    "addIncentive": "Adicionar incentivo"
   }
 }

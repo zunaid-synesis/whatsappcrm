@@ -30,6 +30,8 @@ const tablesWithoutDomainData = new Set([
   "email_suppressions",
   "email_campaigns",
   "email_campaign_recipients",
+  "leaderboard_targets",
+  "leaderboard_incentives",
   "member_presence",
   "pending_message_statuses",
   // Cosmetic only (name, logo, colors): fine to drop with an empty
