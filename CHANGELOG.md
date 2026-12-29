@@ -9,6 +9,11 @@ Versions follow [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Pre-1.0, `MINOR` bumps cover new modules; `PATCH` bumps cover bug fixes
 and polish.
 
+## [Unreleased] — All currencies
+
+- Deal currency and the default currency now offer the Bangladeshi Taka
+  (BDT) and every other currency in circulation. No migration.
+
 ## [Unreleased] — Tasks (CC4)
 
 **Migration required:** `099_tasks.sql`.

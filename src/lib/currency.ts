@@ -28,15 +28,16 @@ export interface CurrencyOption {
 const t = getT("Currency");
 
 /**
- * The currencies offered in pickers. Codes must be valid ISO-4217 so
- * `Intl.NumberFormat` renders the right symbol/grouping. Extend this
- * list to offer more — nothing else needs to change.
+ * The most used currencies, shown first in pickers with translated names.
+ * Codes must be valid ISO-4217 so `Intl.NumberFormat` renders the right
+ * symbol/grouping.
  */
-export const CURRENCIES: CurrencyOption[] = [
+const MAIN_CURRENCIES: CurrencyOption[] = [
   { code: "USD", label: t("USD"), symbol: "$" },
   { code: "EUR", label: t("EUR"), symbol: "€" },
   { code: "GBP", label: t("GBP"), symbol: "£" },
   { code: "INR", label: t("INR"), symbol: "₹" },
+  { code: "BDT", label: t("BDT"), symbol: "৳" },
   { code: "AUD", label: t("AUD"), symbol: "A$" },
   { code: "CAD", label: t("CAD"), symbol: "C$" },
   { code: "BRL", label: t("BRL"), symbol: "R$" },
@@ -48,6 +49,43 @@ export const CURRENCIES: CurrencyOption[] = [
   { code: "SGD", label: t("SGD"), symbol: "S$" },
   { code: "MXN", label: t("MXN"), symbol: "$" },
   { code: "COP", label: t("COP"), symbol: "$" },
+];
+
+/**
+ * Every other currency in circulation (ISO 4217, December 2026: no funds,
+ * metals, test codes or withdrawn currencies such as BGN, HRK, ANG, SLL
+ * or ZWL). Names and symbols come from Intl in the app's language.
+ */
+const OTHER_CODES =
+  "AFN ALL AMD AOA ARS AWG AZN BAM BBD BHD BIF BMD BND BOB BSD BTN BWP BYN BZD CDF CHF CLP CRC CUP CVE CZK DJF DKK DOP DZD EGP ERN ETB FJD FKP GEL GHS GIP GMD GNF GTQ GYD HKD HNL HTG HUF IDR ILS IQD IRR ISK JMD JOD KES KGS KHR KMF KPW KRW KWD KYD KZT LAK LBP LKR LRD LSL LYD MAD MDL MGA MKD MMK MNT MOP MRU MUR MVR MWK MYR MZN NAD NIO NOK NPR NZD OMR PAB PEN PGK PHP PKR PLN PYG QAR RON RSD RUB RWF SAR SBD SCR SDG SEK SHP SLE SOS SRD SSP STN SVC SYP SZL THB TJS TMT TND TOP TRY TTD TWD TZS UAH UGX UYU UZS VES VND VUV WST XAF XCD XCG XOF XPF YER ZMW ZWG".split(" ");
+
+function intlName(code: string): string {
+  try {
+    return new Intl.DisplayNames(APP_FORMAT_LOCALE ?? "en", { type: "currency" }).of(code) ?? code;
+  } catch {
+    return code;
+  }
+}
+
+function intlSymbol(code: string): string {
+  try {
+    const part = new Intl.NumberFormat(APP_FORMAT_LOCALE ?? "en", { style: "currency", currency: code, currencyDisplay: "narrowSymbol" })
+      .formatToParts(0)
+      .find((p) => p.type === "currency")?.value;
+    return part && part !== code ? part : `${code} `;
+  } catch {
+    return `${code} `;
+  }
+}
+
+/**
+ * The currencies offered in pickers: the main ones first, then every
+ * other currency in circulation by code. Stored verbatim in the DB, which
+ * checks only for three capital letters.
+ */
+export const CURRENCIES: CurrencyOption[] = [
+  ...MAIN_CURRENCIES,
+  ...OTHER_CODES.filter((code) => !MAIN_CURRENCIES.some((c) => c.code === code)).map((code) => ({ code, label: intlName(code), symbol: intlSymbol(code) })),
 ];
 
 /**

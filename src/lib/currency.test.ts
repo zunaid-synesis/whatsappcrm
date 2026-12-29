@@ -63,3 +63,20 @@ describe("formatCurrencyShort", () => {
     expect(formatCurrencyShort(1_000, "ZZZ")).toBe("ZZZ 1.0k");
   });
 });
+
+describe("CURRENCIES", () => {
+  it("offers BDT and every currency in circulation, once each", () => {
+    const codes = CURRENCIES.map((c) => c.code);
+    expect(codes).toContain("BDT");
+    expect(codes.length).toBeGreaterThan(150);
+    expect(new Set(codes).size).toBe(codes.length);
+    for (const c of codes) expect(c).toMatch(/^[A-Z]{3}$/);
+  });
+
+  it("keeps the main currencies first and names the rest", () => {
+    expect(CURRENCIES[0].code).toBe("USD");
+    const chf = CURRENCIES.find((c) => c.code === "CHF");
+    expect(chf?.label).toMatch(/Swiss Franc/i);
+    expect(formatCurrencyShort(1_000, "BDT")).toBe("৳1.0k");
+  });
+});

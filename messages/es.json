@@ -2665,7 +2665,8 @@
     "NGN": "Naira nigeriana",
     "SGD": "Dólar de Singapur",
     "MXN": "Peso mexicano",
-    "COP": "Peso colombiano"
+    "COP": "Peso colombiano",
+    "BDT": "Taka bangladesí"
   },
   "TemplateStatus": {
     "DRAFT": "Borrador",
