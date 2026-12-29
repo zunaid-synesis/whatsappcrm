@@ -9,6 +9,14 @@ Versions follow [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Pre-1.0, `MINOR` bumps cover new modules; `PATCH` bumps cover bug fixes
 and polish.
 
+## [Unreleased] — Lead distribution (CC9)
+
+No migration.
+
+- Share out leads evenly, by workload, by hand, or with an AI-suggested
+  split the team lead confirms. Pull leads back from agents and
+  unassign or reshare them. Agents are alerted; every move is logged.
+
 ## [Unreleased] — Filters menu (CC8)
 
 **Migration required:** `102_saved_filters.sql`.

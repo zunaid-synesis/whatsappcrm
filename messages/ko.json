@@ -3850,7 +3850,16 @@
         "add": "추가"
       }
     },
-    "callScreen": "통화 화면"
+    "callScreen": "통화 화면",
+    "shareOutSelected": "{count}개 분배",
+    "pullBack": "회수",
+    "evHow": {
+      "shared_manual": "직접 분배",
+      "shared_even": "균등 분배",
+      "shared_balance": "업무량 기준 분배",
+      "shared_ai": "AI 제안으로 분배",
+      "pulled_back": "회수됨"
+    }
   },
   "LeadStages": {
     "title": "리드 단계",
@@ -4910,6 +4919,48 @@
       "followUp": "후속 연락",
       "activity": "마지막 활동"
     },
-    "noAccess": "내 역할로는 필터 메뉴를 쓸 수 없습니다. 관리자에게 \"필터 메뉴 사용\" 권한을 요청하세요."
+    "noAccess": "내 역할로는 필터 메뉴를 쓸 수 없습니다. 관리자에게 \"필터 메뉴 사용\" 권한을 요청하세요.",
+    "shareOut": "분배"
+  },
+  "Distribute": {
+    "title": "리드 분배",
+    "desc": "{count, plural, other {리드 #개}}를 팀에 나눕니다.",
+    "pullTitle": "리드 회수",
+    "pullDesc": "담당자에게서 리드를 가져온 뒤 배정을 해제하거나 다른 사람에게 나눕니다.",
+    "takeFrom": "리드를 가져올 사람",
+    "openOnly": "진행 중 단계의 리드만",
+    "thenShare": "다른 사람에게 분배",
+    "thenUnassign": "배정 해제",
+    "shareWith": "분배 대상",
+    "pickEveryone": "모두 선택",
+    "agentStats": "진행 {open} · 마감 {due} · 성공률 {rate}",
+    "howMany": "{name}에게 줄 개수",
+    "teammate": "팀원",
+    "how": "방식",
+    "mode": {
+      "even": "균등",
+      "balance": "업무량 맞추기",
+      "ai": "AI 제안",
+      "manual": "직접"
+    },
+    "modeHint": {
+      "even": "모두 같은 개수.",
+      "balance": "진행 중 리드가 적은 사람에게 더 많이.",
+      "ai": "AI가 업무량, 성과, 출처 적합도를 따집니다. 확인은 직접 합니다.",
+      "manual": "각자 받을 개수를 정합니다."
+    },
+    "aiNotSetUp": "먼저 설정 → AI에서 AI를 설정하세요.",
+    "manualSum": "{total}개 중 {sum}개 선택. 남는 리드는 그대로 둡니다.",
+    "preview": "미리 보기",
+    "suggest": "분배 제안 받기",
+    "back": "뒤로",
+    "confirm": "확인하고 배정",
+    "previewTitle": "{count, plural, other {리드 #개}}를 받을 사람",
+    "previewUnassign": "{count, plural, other {리드 #개}}의 배정이 해제됩니다.",
+    "leadCount": "{count, plural, other {#개}}",
+    "leftOver": "{count, plural, other {리드 #개}}는 그대로 둡니다.",
+    "confirmHint": "확인하기 전에는 아무것도 바뀌지 않습니다. 리드를 받는 사람에게 알림이 가고, 각 리드의 기록에 변경이 남습니다.",
+    "aiFallback": "AI 답변을 쓸 수 없어 업무량과 성과만으로 나눴습니다.",
+    "done": "{count, plural, other {리드 #개를 옮겼습니다}}"
   }
 }

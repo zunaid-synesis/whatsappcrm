@@ -3850,7 +3850,16 @@
         "add": "Add"
       }
     },
-    "callScreen": "Call screen"
+    "callScreen": "Call screen",
+    "shareOutSelected": "Share out {count}",
+    "pullBack": "Pull back",
+    "evHow": {
+      "shared_manual": "shared out by hand",
+      "shared_even": "shared out evenly",
+      "shared_balance": "shared out by workload",
+      "shared_ai": "shared out with AI suggestion",
+      "pulled_back": "pulled back"
+    }
   },
   "LeadStages": {
     "title": "Lead stages",
@@ -4910,6 +4919,48 @@
       "followUp": "Follow-up",
       "activity": "Last activity"
     },
-    "noAccess": "Your role can't use the Filters menu. Ask an admin for \"Use the Filters menu\"."
+    "noAccess": "Your role can't use the Filters menu. Ask an admin for \"Use the Filters menu\".",
+    "shareOut": "Share out"
+  },
+  "Distribute": {
+    "title": "Share out leads",
+    "desc": "{count, plural, one {# lead} other {# leads}} to share among your team.",
+    "pullTitle": "Pull back leads",
+    "pullDesc": "Take leads away from people, then unassign them or share them with others.",
+    "takeFrom": "Take leads from",
+    "openOnly": "Only leads still in an open stage",
+    "thenShare": "Share with others",
+    "thenUnassign": "Unassign them",
+    "shareWith": "Share with",
+    "pickEveryone": "Pick everyone",
+    "agentStats": "{open} open · {due} due · wins {rate}",
+    "howMany": "How many for {name}",
+    "teammate": "Teammate",
+    "how": "How",
+    "mode": {
+      "even": "Evenly",
+      "balance": "Even out workload",
+      "ai": "AI suggestion",
+      "manual": "By hand"
+    },
+    "modeHint": {
+      "even": "Same number for everyone.",
+      "balance": "More to people with fewer open leads.",
+      "ai": "AI weighs workload, results and source fit. You confirm.",
+      "manual": "You set how many each person gets."
+    },
+    "aiNotSetUp": "Set up AI in Settings → AI first.",
+    "manualSum": "{sum} of {total} picked. Any left over stay as they are.",
+    "preview": "Preview",
+    "suggest": "Suggest a split",
+    "back": "Back",
+    "confirm": "Confirm and assign",
+    "previewTitle": "Who gets the {count, plural, one {# lead} other {# leads}}",
+    "previewUnassign": "{count, plural, one {# lead} other {# leads}} will be unassigned.",
+    "leadCount": "{count, plural, one {# lead} other {# leads}}",
+    "leftOver": "{count, plural, one {# lead stays} other {# leads stay}} as {count, plural, one {it is} other {they are}}.",
+    "confirmHint": "Nothing changes until you confirm. Everyone who gets leads is notified, and each lead's history records the move.",
+    "aiFallback": "The AI's answer couldn't be used, so this split is from workload and results alone.",
+    "done": "{count, plural, one {# lead moved} other {# leads moved}}"
   }
 }

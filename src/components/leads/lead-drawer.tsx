@@ -187,8 +187,12 @@ function Body({ id, stages, members, onChanged, onClose }: { id: string; stages:
         return t('evCreated', { source: t(`sources.${(e.to_value ?? 'manual') as 'manual'}`) });
       case 'stage':
         return t('evStage', { from: stageName(e.from_value), to: stageName(e.to_value) });
-      case 'owner':
-        return e.to_value ? t('evOwner', { name: who(e.to_value) }) : t('evReleased');
+      case 'owner': {
+        const base = e.to_value ? t('evOwner', { name: who(e.to_value) }) : t('evReleased');
+        // CC9: how it happened, for bulk sharing and pull-backs.
+        const how = e.body && ['shared_manual', 'shared_even', 'shared_balance', 'shared_ai', 'pulled_back'].includes(e.body) ? t(`evHow.${e.body as 'shared_even'}`) : null;
+        return how ? `${base} (${how})` : base;
+      }
       case 'converted':
         return t('evConverted');
       case 'repeat':

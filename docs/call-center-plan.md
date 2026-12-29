@@ -24,7 +24,8 @@ What we build on (already live):
 - Softphone connection per person: live. CC4 tasks: live.
 - CC5 call screen: committed, waiting for go-live (100).
 - CC6 calls menu and CC7 recordings / QA: committed, waiting for go-live (101).
-- CC8 filters menu: committed, waiting for go-live (102). Email from a result comes with CC12.
+- CC5–CC8: live (migrations 100–102).
+- CC9 lead distribution: committed, waiting for go-live (no migration). Language match isn't used: leads and agents have no language yet.
 
 ## Decisions (owner, 2026-12-28)
 - Agents see only leads assigned to them; no unassigned pool for agents.

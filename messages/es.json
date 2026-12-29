@@ -3850,7 +3850,16 @@
         "add": "Añadir"
       }
     },
-    "callScreen": "Pantalla de llamada"
+    "callScreen": "Pantalla de llamada",
+    "shareOutSelected": "Repartir {count}",
+    "pullBack": "Retirar",
+    "evHow": {
+      "shared_manual": "repartido a mano",
+      "shared_even": "repartido por igual",
+      "shared_balance": "repartido según carga",
+      "shared_ai": "repartido con sugerencia de IA",
+      "pulled_back": "retirado"
+    }
   },
   "LeadStages": {
     "title": "Etapas de leads",
@@ -4910,6 +4919,48 @@
       "followUp": "Seguimiento",
       "activity": "Última actividad"
     },
-    "noAccess": "Tu rol no puede usar el menú Filtros. Pide a un administrador \"Usar el menú Filtros\"."
+    "noAccess": "Tu rol no puede usar el menú Filtros. Pide a un administrador \"Usar el menú Filtros\".",
+    "shareOut": "Repartir"
+  },
+  "Distribute": {
+    "title": "Repartir leads",
+    "desc": "{count, plural, one {# lead} other {# leads}} para repartir en tu equipo.",
+    "pullTitle": "Retirar leads",
+    "pullDesc": "Quita leads a algunas personas y luego déjalos sin asignar o repártelos entre otras.",
+    "takeFrom": "Quitar leads a",
+    "openOnly": "Solo leads en una etapa abierta",
+    "thenShare": "Repartir entre otros",
+    "thenUnassign": "Dejarlos sin asignar",
+    "shareWith": "Repartir entre",
+    "pickEveryone": "Elegir a todos",
+    "agentStats": "{open} abiertos · {due} vencidos · éxito {rate}",
+    "howMany": "Cuántos para {name}",
+    "teammate": "Compañero",
+    "how": "Cómo",
+    "mode": {
+      "even": "Por igual",
+      "balance": "Igualar carga",
+      "ai": "Sugerencia de IA",
+      "manual": "A mano"
+    },
+    "modeHint": {
+      "even": "El mismo número para todos.",
+      "balance": "Más para quien tiene menos leads abiertos.",
+      "ai": "La IA pondera carga, resultados y origen. Tú confirmas.",
+      "manual": "Tú decides cuántos recibe cada uno."
+    },
+    "aiNotSetUp": "Primero configura la IA en Ajustes → IA.",
+    "manualSum": "{sum} de {total} elegidos. Los que sobren se quedan como están.",
+    "preview": "Vista previa",
+    "suggest": "Sugerir reparto",
+    "back": "Atrás",
+    "confirm": "Confirmar y asignar",
+    "previewTitle": "Quién recibe {count, plural, one {el lead} other {los # leads}}",
+    "previewUnassign": "{count, plural, one {# lead quedará} other {# leads quedarán}} sin asignar.",
+    "leadCount": "{count, plural, one {# lead} other {# leads}}",
+    "leftOver": "{count, plural, one {# lead se queda} other {# leads se quedan}} como {count, plural, one {está} other {están}}.",
+    "confirmHint": "No cambia nada hasta que confirmes. Quien reciba leads recibe un aviso y el historial de cada lead registra el cambio.",
+    "aiFallback": "No se pudo usar la respuesta de la IA, así que este reparto se basa solo en carga y resultados.",
+    "done": "{count, plural, one {# lead movido} other {# leads movidos}}"
   }
 }

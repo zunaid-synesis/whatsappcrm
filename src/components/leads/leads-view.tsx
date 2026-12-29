@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { formatDistanceToNow } from 'date-fns';
-import { AlarmClock, BarChart3, Columns3, Hand, List, Loader2, PhoneCall, Plus, Search, Settings2, Target, Upload } from 'lucide-react';
+import { AlarmClock, BarChart3, Columns3, Hand, List, Loader2, PhoneCall, Plus, Search, Settings2, Share2, Target, Undo2, Upload } from 'lucide-react';
 import { toast } from 'sonner';
 import { useLocale, useTranslations } from 'next-intl';
 
@@ -18,6 +18,7 @@ import { cn } from '@/lib/utils';
 import { LEAD_SOURCES, leadLabel } from '@/lib/leads/core';
 import { AddLeadDialog } from './add-lead-dialog';
 import { ImportLeadsDialog } from './import-leads-dialog';
+import { DistributeDialog, type DistributeSource } from '@/components/distribution/distribute-dialog';
 import { LeadDrawer } from './lead-drawer';
 import { useStageReasonPrompt } from './stage-reason';
 import { CallQueueBar, loadQueue, saveQueue, type Queue, type QueueItem } from './call-queue';
@@ -72,6 +73,7 @@ export function LeadsView() {
   const [openId, setOpenId] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
   const [importing, setImporting] = useState(false);
+  const [distributing, setDistributing] = useState<DistributeSource | null>(null);
   const [loadingMore, setLoadingMore] = useState(false);
   const [queue, setQueueState] = useState<Queue | null>(null);
   const [startingQueue, setStartingQueue] = useState(false);
@@ -327,6 +329,18 @@ export function LeadsView() {
                 {startingQueue ? <Loader2 className="size-4 animate-spin" /> : <PhoneCall className="size-4" />}{' '}
                 {selected.size ? tc('callSelected', { count: selected.size }) : tc('startCalling')}
               </Button>
+              {perms.can('leads.assign') && (
+                <>
+                  {selected.size > 0 && (
+                    <Button variant="outline" size="sm" onClick={() => setDistributing({ kind: 'leads', ids: [...selected], count: selected.size })}>
+                      <Share2 className="size-4" /> {t('shareOutSelected', { count: selected.size })}
+                    </Button>
+                  )}
+                  <Button variant="outline" size="sm" onClick={() => setDistributing({ kind: 'pull' })}>
+                    <Undo2 className="size-4" /> {t('pullBack')}
+                  </Button>
+                </>
+              )}
               <Button variant="outline" size="sm" onClick={() => setImporting(true)}>
                 <Upload className="size-4" /> {t('importButton')}
               </Button>
@@ -540,6 +554,17 @@ export function LeadsView() {
           setOpenId(id);
         }}
       />
+      {distributing && (
+        <DistributeDialog
+          open
+          onOpenChange={(o) => !o && setDistributing(null)}
+          source={distributing}
+          onDone={() => {
+            setSelected(new Set());
+            reloadAll();
+          }}
+        />
+      )}
       <ImportLeadsDialog
         open={importing}
         stages={stages}

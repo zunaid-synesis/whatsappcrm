@@ -871,3 +871,18 @@ Built ahead of CC2–CC9 at the owner's request. Migration 095. Guide:
   them all (or the picked ones) to a teammate ("Assign and pull back
   leads"), or export a CSV ("Export leads").
 - Migration 102.
+
+## Sprint 26 — CC9: Lead distribution
+- For roles with "Assign and pull back leads": share out a filter
+  result (Filters → Share out) or picked leads (Leads → Share out) among
+  chosen agents: evenly, evening out workload, by hand (set how many
+  each person gets), or with an AI suggestion.
+- AI suggestion: the app works out each agent's open leads, follow-ups
+  due and 90-day win rate (overall and by source); the AI proposes a
+  split with a reason per person; the team lead sees it and confirms.
+  The AI never assigns on its own; if its answer can't be used, a split
+  from workload and results is shown instead, marked as such.
+- Pull back (Leads → Pull back): take open leads from one or more
+  agents, then unassign them or share them out again.
+- Everyone who gets leads gets an alert and a push; each lead's history
+  says how it moved. Up to 2,000 leads at a time. No migration.

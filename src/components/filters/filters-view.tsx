@@ -19,6 +19,7 @@ import { getDateLocale } from '@/i18n/date-locale';
 import { EMPTY_DEFINITION, ruleCount, type FilterDefinition, type SavedFilter } from '@/lib/filters/core';
 import { cn } from '@/lib/utils';
 import { FilterBuilder, type FilterOptions } from './filter-builder';
+import { DistributeDialog } from '@/components/distribution/distribute-dialog';
 
 interface ResultLead {
   id: string;
@@ -67,6 +68,7 @@ export function FiltersView() {
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [busy, setBusy] = useState<string | null>(null);
   const [assignTo, setAssignTo] = useState('');
+  const [sharing, setSharing] = useState(false);
 
   const allowed = can('leads.filter');
   useEffect(() => {
@@ -315,6 +317,11 @@ export function FiltersView() {
                   </Button>
                 </span>
               )}
+              {options.canAssign && (
+                <Button size="sm" variant="outline" disabled={!targetCount} onClick={() => setSharing(true)}>
+                  <Share2 className="size-4" /> {t('shareOut')}
+                </Button>
+              )}
               {options.canExport && (
                 <Button size="sm" variant="outline" disabled={!targetCount || busy === 'export'} onClick={() => void exportCsv()}>
                   {busy === 'export' ? <Loader2 className="size-4 animate-spin" /> : <Download className="size-4" />} {t('export')}
@@ -381,6 +388,12 @@ export function FiltersView() {
                 </table>
               )}
             </div>
+            <DistributeDialog
+              open={sharing}
+              onOpenChange={setSharing}
+              source={{ kind: 'leads', definition: ranDef ?? def, ids: picked.size ? [...picked] : undefined, count: targetCount }}
+              onDone={() => ranDef && void run(ranDef)}
+            />
             {result.next !== null && (
               <Button variant="outline" size="sm" disabled={busy === 'more'} onClick={() => ranDef && void run(ranDef, result.next ?? 0)}>
                 {busy === 'more' && <Loader2 className="size-4 animate-spin" />} {t('loadMore')}
