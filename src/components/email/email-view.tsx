@@ -4,7 +4,8 @@ import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { formatDistanceToNow } from 'date-fns';
-import { ArrowLeft, Loader2, Mail, Settings2 } from 'lucide-react';
+import { ArrowLeft, Loader2, Mail, Send, Settings2 } from 'lucide-react';
+import { usePermissions } from '@/hooks/use-permissions';
 import { toast } from 'sonner';
 import { useLocale, useTranslations } from 'next-intl';
 
@@ -37,6 +38,7 @@ export function EmailView() {
   const open = params.get('c');
   const setup = useEmailSetup();
   const canAdmin = useCan('edit-settings');
+  const canBulk = usePermissions().can('email.bulk');
   const [threads, setThreads] = useState<Thread[] | null>(null);
   const [next, setNext] = useState<number | null>(null);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -84,11 +86,18 @@ export function EmailView() {
           <h1 className="text-2xl font-bold tracking-tight">{t('title')}</h1>
           <p className="text-sm text-muted-foreground">{setup?.configured ? t('subtitle', { from: setup.from_email ?? '' }) : t('subtitleOff')}</p>
         </div>
+        <div className="flex gap-2">
+        {canBulk && (
+          <Link href="/email/bulk" className={buttonVariants({ variant: 'outline', size: 'sm' })}>
+            <Send className="size-4" /> {t('bulk')}
+          </Link>
+        )}
         {canAdmin && (
           <Link href="/settings?tab=email" className={buttonVariants({ variant: 'outline', size: 'sm' })}>
             <Settings2 className="size-4" /> {t('settings')}
           </Link>
         )}
+        </div>
       </div>
 
       <div className="grid min-h-0 flex-1 overflow-hidden rounded-lg border border-border bg-card md:grid-cols-[320px_minmax(0,1fr)]">

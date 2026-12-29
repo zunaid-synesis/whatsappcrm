@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildBriefingPrompt, cleanBriefing, cleanNoteText, hasBriefingFacts, messageGroups, preview, sortNotes, sortTimeline, type BriefingFacts } from './core'
+import { appActivityText, buildBriefingPrompt, cleanBriefing, cleanNoteText, hasBriefingFacts, messageGroups, preview, sortNotes, sortTimeline, type BriefingFacts } from './core'
 import { triggerMatches } from '@/lib/automations/engine'
 import type { Automation } from '@/types'
 
@@ -91,5 +91,16 @@ describe('lead triggers', () => {
   })
   it('fires lead_created always', () => {
     expect(triggerMatches(auto('lead_created', {}), { lead_id: 'l1' })).toBe(true)
+  })
+})
+
+describe('app activity in the briefing', () => {
+  const v = { value_bool: null, value_num: null, value_time: null, value_text: null }
+  it('turns values into short lines and skips empty ones', () => {
+    expect(appActivityText('Signed up', 'happened', { ...v, value_bool: true, value_time: '2026-12-01T10:00:00Z' })).toBe('Signed up: yes (first 2026-12-01)')
+    expect(appActivityText('Logins', 'count', { ...v, value_num: 4 })).toBe('Logins: 4')
+    expect(appActivityText('Last seen', 'last_time', { ...v, value_time: '2026-12-20T08:15:00Z' })).toBe('Last seen: 2026-12-20 08:15')
+    expect(appActivityText('Plan', 'text', v)).toBeNull()
+    expect(appActivityText('Plan', 'text', null)).toBeNull()
   })
 })

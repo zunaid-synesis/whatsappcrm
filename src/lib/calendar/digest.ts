@@ -324,8 +324,16 @@ export function morningPush(
   meetings: Pick<DigestMeeting, 'starts_at' | 'contact_name' | 'company' | 'title'>[],
   followUps: string[],
   tz: string,
+  /** CC11: other things waiting today (tasks beyond follow-ups, new leads). */
+  extra: { tasks?: number; newLeads?: number } = {},
 ): { title: string; body: string } | null {
-  if (!meetings.length && !followUps.length) return null
+  const tasks = extra.tasks ?? 0
+  const newLeads = extra.newLeads ?? 0
+  if (!meetings.length && !followUps.length) {
+    if (!tasks && !newLeads) return null
+    const bits = [tasks ? (tasks === 1 ? '1 task' : `${tasks} tasks`) : '', newLeads ? (newLeads === 1 ? '1 new lead' : `${newLeads} new leads`) : ''].filter(Boolean)
+    return { title: `${bits.join(' and ')} today`, body: 'Open My day for who to call first.' }
+  }
   const m = meetings.length === 1 ? '1 meeting' : `${meetings.length} meetings`
   const f = followUps.length === 1 ? '1 follow-up' : `${followUps.length} follow-ups`
   const title = meetings.length && followUps.length ? `${m} and ${f} today` : meetings.length ? `${m} today` : `${f} today`
@@ -335,6 +343,7 @@ export function morningPush(
     const names = followUps.slice(0, 4).join(', ') + (followUps.length > 4 ? ` +${followUps.length - 4}` : '')
     parts.push(`Follow up: ${names}`)
   }
+  if (newLeads) parts.push(newLeads === 1 ? '1 new lead' : `${newLeads} new leads`)
   return { title, body: clip(parts.join(' · '), 240) }
 }
 

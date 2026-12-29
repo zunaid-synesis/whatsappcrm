@@ -1,3 +1,4 @@
+import { unsubscribeFooter } from '@/lib/bulk-email/core'
 import { randomBytes } from 'node:crypto'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { decrypt } from '@/lib/whatsapp/encryption'
@@ -90,6 +91,9 @@ export interface SendEmailArgs {
   automated?: boolean
   /** Fill {{contact.*}} / {{vars.*}} placeholders. */
   vars?: Record<string, string | undefined>
+  /** CC12: part of a bulk send. Not threaded under past emails; carries an unsubscribe link. */
+  campaignId?: string | null
+  unsubscribeUrl?: string | null
   fetchImpl?: typeof fetch
 }
 
@@ -118,12 +122,16 @@ export async function sendEmail(db: SupabaseClient, a: SendEmailArgs): Promise<E
   const subject = fillPlaceholders(a.subject, values).trim().slice(0, 500)
   const body = fillPlaceholders(a.text, values).trim().slice(0, MAX_BODY)
   if (!subject || !body) throw new EmailError('Add a subject and a message.', 400, 'empty')
-  const text = withSignature(body, config.signature)
+  const text = withSignature(body, config.signature) + (a.unsubscribeUrl ? unsubscribeFooter(a.unsubscribeUrl) : '')
 
   // Thread under the email being answered (or the customer's latest one).
   const headers: Record<string, string> = {}
   let parentId = a.replyToId ?? null
-  if (!parentId) {
+  if (a.unsubscribeUrl) {
+    headers['List-Unsubscribe'] = `<${a.unsubscribeUrl}>`
+    headers['List-Unsubscribe-Post'] = 'List-Unsubscribe=One-Click'
+  }
+  if (!parentId && !a.campaignId) {
     const { data: last } = await db
       .from('emails')
       .select('id')
@@ -159,6 +167,7 @@ export async function sendEmail(db: SupabaseClient, a: SendEmailArgs): Promise<E
     body_text: text,
     in_reply_to: inReplyTo,
     automated: !!a.automated,
+    ...(a.campaignId ? { campaign_id: a.campaignId } : {}),
   }
 
   let providerId: string | null = null

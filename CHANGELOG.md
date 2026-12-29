@@ -9,6 +9,21 @@ Versions follow [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Pre-1.0, `MINOR` bumps cover new modules; `PATCH` bumps cover bug fixes
 and polish.
 
+## [Unreleased] — My day and bulk email (CC10–CC12)
+
+**Migration required:** `103_my_day.sql`, `104_bulk_email.sql`.
+
+- My day: each agent's meetings, tasks due, new leads and a ranked
+  "call these first" list with reasons, plus an AI-written plan when AI
+  is set up. The morning push now opens My day and counts tasks and new
+  leads too.
+- Bulk email: email a filter result or picked leads, with placeholders
+  (and fallbacks like `{{contact.first_name|there}}`), a preview of who
+  gets it and who is skipped, sending in batches within a daily limit,
+  progress, stop, and a do-not-email list. Each email carries a working
+  unsubscribe link (also one-click in mail apps).
+- The AI customer briefing now uses app activity (CC10).
+
 ## [Unreleased] — Lead distribution (CC9)
 
 No migration.

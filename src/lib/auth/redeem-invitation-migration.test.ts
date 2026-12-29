@@ -26,6 +26,10 @@ const tablesWithoutDomainData = new Set([
   "qa_criteria",
   "call_reviews",
   "saved_filters",
+  "my_day",
+  "email_suppressions",
+  "email_campaigns",
+  "email_campaign_recipients",
   "member_presence",
   "pending_message_statuses",
   // Cosmetic only (name, logo, colors): fine to drop with an empty

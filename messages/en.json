@@ -55,7 +55,8 @@
     "tasks": "Tasks",
     "tasksDue": "{count, plural, one {# task due} other {# tasks due}}",
     "calls": "Calls",
-    "filters": "Filters"
+    "filters": "Filters",
+    "myDay": "My day"
   },
   "Header": {
     "dashboard": "Dashboard",
@@ -78,7 +79,8 @@
     "duplicates": "Duplicates",
     "tasks": "Tasks",
     "calls": "Calls",
-    "filters": "Filters"
+    "filters": "Filters",
+    "myDay": "My day"
   },
   "ModeToggle": {
     "switchMode": "Switch to {mode} mode"
@@ -3859,7 +3861,8 @@
       "shared_balance": "shared out by workload",
       "shared_ai": "shared out with AI suggestion",
       "pulled_back": "pulled back"
-    }
+    },
+    "emailSelected": "Email {count}"
   },
   "LeadStages": {
     "title": "Lead stages",
@@ -4170,7 +4173,8 @@
       "cancel": "Cancel",
       "send": "Send",
       "sent": "Email sent to {to}"
-    }
+    },
+    "bulk": "Bulk email"
   },
   "EmailSettings": {
     "title": "Email",
@@ -4920,7 +4924,8 @@
       "activity": "Last activity"
     },
     "noAccess": "Your role can't use the Filters menu. Ask an admin for \"Use the Filters menu\".",
-    "shareOut": "Share out"
+    "shareOut": "Share out",
+    "emailThem": "Email"
   },
   "Distribute": {
     "title": "Share out leads",
@@ -4962,5 +4967,132 @@
     "confirmHint": "Nothing changes until you confirm. Everyone who gets leads is notified, and each lead's history records the move.",
     "aiFallback": "The AI's answer couldn't be used, so this split is from workload and results alone.",
     "done": "{count, plural, one {# lead moved} other {# leads moved}}"
+  },
+  "MyDay": {
+    "title": "My day",
+    "statMeetings": "Meetings",
+    "statTasks": "Tasks due",
+    "statNew": "New leads today",
+    "statPending": "Never called",
+    "overdueCount": "{count} overdue",
+    "ofOpen": "of {count} open",
+    "plan": "Your plan for today",
+    "rewrite": "Rewrite",
+    "writePlan": "Write my plan",
+    "writing": "Writing your plan…",
+    "quietDay": "Nothing pressing today.",
+    "noAi": "Set up AI in Settings → AI to get a written plan. The lists below work without it.",
+    "callFirst": "Call these first",
+    "callInOrder": "Call {count, plural, one {# lead} other {# leads}} in order",
+    "nobodyToCall": "Nobody needs a call right now.",
+    "unnamed": "Unnamed lead",
+    "meetings": "Meetings today",
+    "noMeetings": "No meetings today.",
+    "openCalendar": "Open calendar",
+    "tasks": "Tasks due",
+    "noTasks": "No tasks due today.",
+    "task": "Task",
+    "overdue": "Overdue",
+    "openTasks": "Open tasks",
+    "newLeads": "New leads today",
+    "reason": {
+      "overdue": "Follow-up overdue",
+      "due_today": "Due today",
+      "new_today": "New",
+      "never_called": "Never called",
+      "retry": "Try again",
+      "stale": "Quiet a week",
+      "valuable": "High value",
+      "called_today": "Called today"
+    }
+  },
+  "Unsubscribe": {
+    "title": "Unsubscribe",
+    "question": "Stop emails like this to {email}?",
+    "confirm": "Unsubscribe",
+    "done": "You're unsubscribed. You won't get these emails again.",
+    "failed": "Something went wrong. Try again.",
+    "invalid": "This unsubscribe link is not valid or has been changed."
+  },
+  "BulkEmail": {
+    "title": "Email these leads",
+    "desc": "One email to {count, plural, one {# lead} other {# leads}}. Each person gets their own copy.",
+    "subject": "Subject",
+    "body": "Message",
+    "bodyPlaceholder": "Write your message…",
+    "insert": "Insert:",
+    "composeHint": "A bar gives a fallback when the value is empty. Your signature and an unsubscribe link are added at the end.",
+    "preview": "Check who gets it",
+    "edit": "Edit",
+    "send": "Send to {count}",
+    "close": "Close",
+    "confirmSend": "Send this email to {count, plural, one {# person} other {# people}}? This can't be undone.",
+    "willSend": "{count, plural, =0 {Nobody can be emailed} one {Goes to # person} other {Goes to # people}}",
+    "fromLine": "from {from}",
+    "skip": {
+      "no_email": "{count} without an email address",
+      "no_contact": "{count} not linked to a contact",
+      "duplicate": "{count} with the same address as someone else",
+      "suppressed": "{count} unsubscribed or on the do-not-email list",
+      "cancelled": "{count} cancelled"
+    },
+    "overLimit": "Only {room} more can go in the next 24 hours (limit {limit}). The rest go out after that.",
+    "to": "To {to}",
+    "footerNote": "+ your signature and an unsubscribe link",
+    "notSetUp": "Email is not set up yet.",
+    "openSettings": "Open email settings",
+    "started": "Sending has started.",
+    "startedHint": "Emails go out in batches. You can close this window.",
+    "seeProgress": "See progress",
+    "pageTitle": "Bulk email",
+    "pageSubtitle": "Emails sent to lists of leads, and who has asked not to be emailed.",
+    "backToEmail": "Email",
+    "newFromFilters": "New bulk email from Filters",
+    "room": "{sent} of {limit} sent in the last 24 hours",
+    "dailyLimit": "Daily limit",
+    "saveLimit": "Save limit",
+    "limitSaved": "Daily limit saved",
+    "tab_sent": "Sent",
+    "tab_blocked": "Do not email",
+    "noneYet": "No bulk emails yet. Pick leads in Filters or the leads list, then choose Email.",
+    "counts": "{sent} sent · {failed} failed · {skipped} skipped",
+    "progress": "Sending {done}/{total}",
+    "status": {
+      "sending": "Sending",
+      "done": "Done",
+      "cancelled": "Stopped",
+      "failed": "Failed"
+    },
+    "loading": "Loading…",
+    "stopSending": "Stop sending",
+    "confirmCancel": "Stop sending? People not emailed yet will be skipped.",
+    "searchBlocked": "Search addresses",
+    "blockPlaceholder": "Add addresses, separated by commas",
+    "block": "Add",
+    "blockedAdded": "{count, plural, one {# address added} other {# addresses added}}",
+    "noneBlocked": "Nobody on the do-not-email list.",
+    "unblock": "Remove from list",
+    "confirmUnblock": "Remove {email} from the do-not-email list? Only do this if they asked to get emails again.",
+    "moreBlocked": "{count} more. Search to find them.",
+    "reason": {
+      "unsubscribed": "Unsubscribed",
+      "bounced": "Bounced",
+      "manual": "Added by hand"
+    },
+    "skipShort": {
+      "no_email": "No email",
+      "no_contact": "No contact",
+      "duplicate": "Duplicate",
+      "suppressed": "Unsubscribed",
+      "cancelled": "Cancelled"
+    },
+    "rstatus": {
+      "queued": "Waiting",
+      "sending": "Sending",
+      "sent": "Sent",
+      "failed": "Failed",
+      "skipped": "Skipped"
+    },
+    "noAccess": "You don't have permission to send bulk email."
   }
 }

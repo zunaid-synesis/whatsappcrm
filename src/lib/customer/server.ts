@@ -1,3 +1,4 @@
+import { leadActivity } from '@/lib/data-sources/server'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { LEAD_COLUMNS, type Lead, type LeadStage } from '@/lib/leads/core'
 import { loadStages } from '@/lib/leads/server'
@@ -10,6 +11,7 @@ import {
   messageGroups,
   preview,
   sortNotes,
+  appActivityText,
   sortTimeline,
   type BriefingFacts,
   type CustomerNote,
@@ -122,12 +124,15 @@ export async function loadBriefingFacts(db: SupabaseClient, accountId: string, c
       ? db.from('messages').select('sender_type, content_type, content_text, created_at').in('conversation_id', convIds).order('created_at', { ascending: false }).limit(40)
       : Promise.resolve({ data: [] }),
   ])
+  // CC10: app activity (Mixpanel / webhook) joins the overview.
+  const app = lead ? (await leadActivity(db, accountId, lead.id).catch(() => ({ items: [] }))).items.map((i) => appActivityText(i.label, i.kind, i.value)).filter((s): s is string => !!s) : []
   let owner: string | null = null
   if (lead?.owner_id) {
     const { data: p } = await db.from('profiles').select('full_name').eq('user_id', lead.owner_id).maybeSingle()
     owner = (p?.full_name as string | null) ?? null
   }
   return {
+    app,
     name: contact.name || contact.phone || contact.email || 'Unknown',
     company: contact.company,
     phone: contact.phone,

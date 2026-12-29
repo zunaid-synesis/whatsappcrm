@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { formatDistanceToNow } from 'date-fns';
-import { AlarmClock, BarChart3, Columns3, Hand, List, Loader2, PhoneCall, Plus, Search, Settings2, Share2, Target, Undo2, Upload } from 'lucide-react';
+import { AlarmClock, BarChart3, Columns3, Hand, List, Loader2, Mail, PhoneCall, Plus, Search, Settings2, Share2, Target, Undo2, Upload } from 'lucide-react';
 import { toast } from 'sonner';
 import { useLocale, useTranslations } from 'next-intl';
 
@@ -19,6 +19,7 @@ import { LEAD_SOURCES, leadLabel } from '@/lib/leads/core';
 import { AddLeadDialog } from './add-lead-dialog';
 import { ImportLeadsDialog } from './import-leads-dialog';
 import { DistributeDialog, type DistributeSource } from '@/components/distribution/distribute-dialog';
+import { BulkEmailDialog } from '@/components/bulk-email/bulk-email-dialog';
 import { LeadDrawer } from './lead-drawer';
 import { useStageReasonPrompt } from './stage-reason';
 import { CallQueueBar, loadQueue, saveQueue, type Queue, type QueueItem } from './call-queue';
@@ -74,6 +75,7 @@ export function LeadsView() {
   const [adding, setAdding] = useState(false);
   const [importing, setImporting] = useState(false);
   const [distributing, setDistributing] = useState<DistributeSource | null>(null);
+  const [emailing, setEmailing] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   const [queue, setQueueState] = useState<Queue | null>(null);
   const [startingQueue, setStartingQueue] = useState(false);
@@ -329,6 +331,11 @@ export function LeadsView() {
                 {startingQueue ? <Loader2 className="size-4 animate-spin" /> : <PhoneCall className="size-4" />}{' '}
                 {selected.size ? tc('callSelected', { count: selected.size }) : tc('startCalling')}
               </Button>
+              {perms.can('email.bulk') && selected.size > 0 && (
+                <Button variant="outline" size="sm" onClick={() => setEmailing(true)}>
+                  <Mail className="size-4" /> {t('emailSelected', { count: selected.size })}
+                </Button>
+              )}
               {perms.can('leads.assign') && (
                 <>
                   {selected.size > 0 && (
@@ -554,6 +561,7 @@ export function LeadsView() {
           setOpenId(id);
         }}
       />
+      <BulkEmailDialog open={emailing} onOpenChange={setEmailing} ids={[...selected]} count={selected.size} />
       {distributing && (
         <DistributeDialog
           open

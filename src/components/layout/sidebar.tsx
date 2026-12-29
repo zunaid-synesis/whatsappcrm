@@ -43,6 +43,7 @@ import {
   ListChecks,
   PhoneCall,
   ListFilter,
+  Sun,
 } from "lucide-react";
 import type { AccountRole } from "@/lib/auth/roles";
 
@@ -111,6 +112,7 @@ interface NavItem {
 
 const navItems: NavItem[] = [
   { href: "/dashboard", labelKey: "dashboard", icon: LayoutDashboard },
+  { href: "/my-day", labelKey: "myDay", icon: Sun },
   { href: "/inbox", labelKey: "inbox", icon: MessageSquare },
   { href: "/leads", labelKey: "leads", icon: Target },
   { href: "/tasks", labelKey: "tasks", icon: ListChecks },

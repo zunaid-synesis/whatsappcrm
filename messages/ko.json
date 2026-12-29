@@ -55,7 +55,8 @@
     "tasks": "할 일",
     "tasksDue": "{count, plural, other {마감된 할 일 #개}}",
     "calls": "통화",
-    "filters": "필터"
+    "filters": "필터",
+    "myDay": "나의 하루"
   },
   "Header": {
     "dashboard": "대시보드",
@@ -78,7 +79,8 @@
     "duplicates": "중복",
     "tasks": "할 일",
     "calls": "통화",
-    "filters": "필터"
+    "filters": "필터",
+    "myDay": "나의 하루"
   },
   "ModeToggle": {
     "switchMode": "{mode} 모드로 전환"
@@ -3859,7 +3861,8 @@
       "shared_balance": "업무량 기준 분배",
       "shared_ai": "AI 제안으로 분배",
       "pulled_back": "회수됨"
-    }
+    },
+    "emailSelected": "{count}명에게 이메일"
   },
   "LeadStages": {
     "title": "리드 단계",
@@ -4170,7 +4173,8 @@
       "cancel": "취소",
       "send": "보내기",
       "sent": "{to}에게 이메일을 보냈습니다"
-    }
+    },
+    "bulk": "대량 이메일"
   },
   "EmailSettings": {
     "title": "이메일",
@@ -4920,7 +4924,8 @@
       "activity": "마지막 활동"
     },
     "noAccess": "내 역할로는 필터 메뉴를 쓸 수 없습니다. 관리자에게 \"필터 메뉴 사용\" 권한을 요청하세요.",
-    "shareOut": "분배"
+    "shareOut": "분배",
+    "emailThem": "이메일"
   },
   "Distribute": {
     "title": "리드 분배",
@@ -4962,5 +4967,132 @@
     "confirmHint": "확인하기 전에는 아무것도 바뀌지 않습니다. 리드를 받는 사람에게 알림이 가고, 각 리드의 기록에 변경이 남습니다.",
     "aiFallback": "AI 답변을 쓸 수 없어 업무량과 성과만으로 나눴습니다.",
     "done": "{count, plural, other {리드 #개를 옮겼습니다}}"
+  },
+  "MyDay": {
+    "title": "나의 하루",
+    "statMeetings": "미팅",
+    "statTasks": "오늘 할 일",
+    "statNew": "오늘 새 리드",
+    "statPending": "전화한 적 없음",
+    "overdueCount": "{count}개 지남",
+    "ofOpen": "진행 중 {count}개 중",
+    "plan": "오늘의 계획",
+    "rewrite": "다시 쓰기",
+    "writePlan": "계획 쓰기",
+    "writing": "계획을 쓰는 중…",
+    "quietDay": "오늘은 급한 일이 없습니다.",
+    "noAi": "설정 → AI에서 AI를 설정하면 계획을 글로 받아볼 수 있습니다. 아래 목록은 AI 없이도 작동합니다.",
+    "callFirst": "먼저 전화할 사람",
+    "callInOrder": "리드 {count}명에게 순서대로 전화",
+    "nobodyToCall": "지금 전화가 필요한 사람이 없습니다.",
+    "unnamed": "이름 없는 리드",
+    "meetings": "오늘 미팅",
+    "noMeetings": "오늘 미팅이 없습니다.",
+    "openCalendar": "캘린더 열기",
+    "tasks": "오늘 할 일",
+    "noTasks": "오늘 할 일이 없습니다.",
+    "task": "할 일",
+    "overdue": "기한 지남",
+    "openTasks": "할 일 열기",
+    "newLeads": "오늘 새 리드",
+    "reason": {
+      "overdue": "후속 연락 지남",
+      "due_today": "오늘까지",
+      "new_today": "신규",
+      "never_called": "전화한 적 없음",
+      "retry": "다시 시도",
+      "stale": "일주일 조용함",
+      "valuable": "고가치",
+      "called_today": "오늘 통화함"
+    }
+  },
+  "Unsubscribe": {
+    "title": "수신 거부",
+    "question": "{email}(으)로 이런 이메일을 그만 보낼까요?",
+    "confirm": "수신 거부",
+    "done": "수신 거부되었습니다. 이런 이메일을 더 이상 받지 않습니다.",
+    "failed": "문제가 생겼습니다. 다시 시도하세요.",
+    "invalid": "이 수신 거부 링크가 올바르지 않거나 변경되었습니다."
+  },
+  "BulkEmail": {
+    "title": "이 리드들에게 이메일 보내기",
+    "desc": "리드 {count}명에게 이메일 한 통. 각자 자신의 사본을 받습니다.",
+    "subject": "제목",
+    "body": "내용",
+    "bodyPlaceholder": "메시지를 쓰세요…",
+    "insert": "넣기:",
+    "composeHint": "세로선 뒤의 값은 데이터가 비어 있을 때 대신 쓰입니다. 서명과 수신 거부 링크가 끝에 붙습니다.",
+    "preview": "받는 사람 확인",
+    "edit": "수정",
+    "send": "{count}명에게 보내기",
+    "close": "닫기",
+    "confirmSend": "이 이메일을 {count}명에게 보낼까요? 되돌릴 수 없습니다.",
+    "willSend": "{count, plural, =0 {보낼 수 있는 사람이 없습니다} other {#명에게 보냅니다}}",
+    "fromLine": "보내는 사람 {from}",
+    "skip": {
+      "no_email": "이메일 주소 없음 {count}명",
+      "no_contact": "연락처와 연결 안 됨 {count}명",
+      "duplicate": "다른 사람과 같은 주소 {count}명",
+      "suppressed": "수신 거부 또는 발송 금지 목록 {count}명",
+      "cancelled": "취소됨 {count}명"
+    },
+    "overLimit": "앞으로 24시간 동안 {room}통만 더 보낼 수 있습니다(한도 {limit}). 나머지는 그 뒤에 나갑니다.",
+    "to": "받는 사람 {to}",
+    "footerNote": "+ 서명과 수신 거부 링크",
+    "notSetUp": "이메일이 아직 설정되지 않았습니다.",
+    "openSettings": "이메일 설정 열기",
+    "started": "발송을 시작했습니다.",
+    "startedHint": "이메일은 나눠서 나갑니다. 이 창을 닫아도 됩니다.",
+    "seeProgress": "진행 상황 보기",
+    "pageTitle": "대량 이메일",
+    "pageSubtitle": "리드 목록에 보낸 이메일과 수신을 원하지 않는 사람.",
+    "backToEmail": "이메일",
+    "newFromFilters": "필터에서 새 대량 이메일",
+    "room": "지난 24시간 동안 {limit}통 중 {sent}통 발송",
+    "dailyLimit": "하루 한도",
+    "saveLimit": "한도 저장",
+    "limitSaved": "하루 한도를 저장했습니다",
+    "tab_sent": "보낸 이메일",
+    "tab_blocked": "발송 금지",
+    "noneYet": "아직 대량 이메일이 없습니다. 필터나 리드 목록에서 리드를 고른 뒤 이메일을 누르세요.",
+    "counts": "보냄 {sent} · 실패 {failed} · 건너뜀 {skipped}",
+    "progress": "보내는 중 {done}/{total}",
+    "status": {
+      "sending": "보내는 중",
+      "done": "완료",
+      "cancelled": "중지됨",
+      "failed": "실패"
+    },
+    "loading": "불러오는 중…",
+    "stopSending": "발송 중지",
+    "confirmCancel": "발송을 중지할까요? 아직 받지 않은 사람은 건너뜁니다.",
+    "searchBlocked": "주소 검색",
+    "blockPlaceholder": "쉼표로 구분해 주소 추가",
+    "block": "추가",
+    "blockedAdded": "주소 {count}개 추가됨",
+    "noneBlocked": "발송 금지 목록에 아무도 없습니다.",
+    "unblock": "목록에서 빼기",
+    "confirmUnblock": "{email}을(를) 발송 금지 목록에서 뺄까요? 다시 받고 싶다고 요청한 경우에만 하세요.",
+    "moreBlocked": "{count}개 더 있습니다. 검색해서 찾으세요.",
+    "reason": {
+      "unsubscribed": "수신 거부",
+      "bounced": "반송됨",
+      "manual": "직접 추가"
+    },
+    "skipShort": {
+      "no_email": "이메일 없음",
+      "no_contact": "연락처 없음",
+      "duplicate": "중복",
+      "suppressed": "수신 거부",
+      "cancelled": "취소됨"
+    },
+    "rstatus": {
+      "queued": "대기 중",
+      "sending": "보내는 중",
+      "sent": "보냄",
+      "failed": "실패",
+      "skipped": "건너뜀"
+    },
+    "noAccess": "대량 이메일을 보낼 권한이 없습니다."
   }
 }

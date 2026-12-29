@@ -13,6 +13,7 @@ import { runCalendarSync } from '@/lib/calendar/sync/run'
 import { runMorningDigests } from '@/lib/calendar/morning'
 import { runLeadSourceSync } from '@/lib/leads/sources/run'
 import { runTaskReminders } from '@/lib/tasks/server'
+import { runEmailCampaigns } from '@/lib/bulk-email/server'
 
 // Room for the calendar sync pass (it stops starting work after ~25s).
 export const maxDuration = 60
@@ -59,6 +60,8 @@ export async function GET(request: Request) {
   const leadSources = await runLeadSourceSync()
   // CC4: due tasks (a lead's follow-up is a task) remind their person.
   const followUps = await runTaskReminders({ db: supabaseAdmin() })
+  // CC12: next batch of any bulk email being sent.
+  const bulkEmails = await runEmailCampaigns({ budgetMs: 20_000 })
   const requeued = await requeueStalledExecutions()
 
   const admin = supabaseAdmin()
@@ -71,7 +74,7 @@ export async function GET(request: Request) {
     .limit(50)
 
   if (error) return NextResponse.json({ error: error.message }, { status: 500 })
-  if (!due || due.length === 0) return NextResponse.json({ processed: 0, expired, requeued, reminders, calendars, digests, leadSources, followUps })
+  if (!due || due.length === 0) return NextResponse.json({ processed: 0, expired, requeued, reminders, calendars, digests, leadSources, followUps, bulkEmails })
 
   let processed = 0
   for (const row of due) {
@@ -95,5 +98,5 @@ export async function GET(request: Request) {
     processed++
   }
 
-  return NextResponse.json({ processed, expired, requeued, reminders, calendars, digests, leadSources, followUps })
+  return NextResponse.json({ processed, expired, requeued, reminders, calendars, digests, leadSources, followUps, bulkEmails })
 }

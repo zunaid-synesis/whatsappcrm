@@ -132,6 +132,17 @@ export interface BriefingFacts {
   deals: { title: string; value: string; stage: string | null; status: string | null }[]
   /** Newest last. */
   messages: { at: string; from: 'customer' | 'us'; text: string }[]
+  /** CC10: the lead's app activity, as "label: value" lines. */
+  app?: string[]
+}
+
+/** One app activity value as text for AI prompts; null when there is none. */
+export function appActivityText(label: string, kind: string, v: { value_bool: boolean | null; value_num: number | null; value_time: string | null; value_text: string | null } | null): string | null {
+  if (!v) return null
+  if (kind === 'happened') return v.value_bool === null ? null : `${label}: ${v.value_bool ? 'yes' : 'no'}${v.value_time ? ` (first ${v.value_time.slice(0, 10)})` : ''}`
+  if (kind === 'count') return v.value_num === null ? null : `${label}: ${v.value_num}`
+  if (kind === 'first_time' || kind === 'last_time') return v.value_time ? `${label}: ${v.value_time.slice(0, 16).replace('T', ' ')}` : null
+  return v.value_text ? `${label}: ${v.value_text.slice(0, 200)}` : null
 }
 
 const clip = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1)}…` : s)
@@ -150,6 +161,7 @@ export function buildBriefingPrompt(f: BriefingFacts, language: string, now: Dat
     const ans = Object.entries(l.answers).slice(0, 15)
     if (ans.length) lines.push(`Form answers:\n${ans.map(([k, v]) => `- ${clip(k, 80)}: ${clip(v, 200)}`).join('\n')}`)
   }
+  if (f.app?.length) lines.push(`App activity:\n${f.app.slice(0, 20).map((a) => `- ${a}`).join('\n')}`)
   if (f.deals.length) lines.push(`Deals:\n${f.deals.map((d) => `- ${d.title}: ${d.value}${d.stage ? `, ${d.stage}` : ''}${d.status ? `, ${d.status}` : ''}`).join('\n')}`)
   if (f.notes.length) lines.push(`Team notes (newest first):\n${f.notes.slice(0, 15).map((n) => `- ${n.at.slice(0, 10)}${n.pinned ? ' [pinned]' : ''}: ${clip(n.text, 400)}`).join('\n')}`)
   if (f.calls.length) lines.push(`Calls (newest first):\n${f.calls.slice(0, 10).map((c) => `- ${c.at.slice(0, 16).replace('T', ' ')}: ${c.outcome ?? 'not logged'}${c.note ? ` — ${clip(c.note, 200)}` : ''}`).join('\n')}`)
@@ -181,5 +193,5 @@ export function cleanBriefing(text: string): string {
 
 /** Is there anything to brief on beyond a name? */
 export function hasBriefingFacts(f: BriefingFacts): boolean {
-  return Boolean(f.lead || f.notes.length || f.calls.length || f.meetings.length || f.deals.length || f.messages.length)
+  return Boolean(f.lead || f.app?.length || f.notes.length || f.calls.length || f.meetings.length || f.deals.length || f.messages.length)
 }

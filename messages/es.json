@@ -55,7 +55,8 @@
     "tasks": "Tareas",
     "tasksDue": "{count, plural, one {# tarea pendiente} other {# tareas pendientes}}",
     "calls": "Llamadas",
-    "filters": "Filtros"
+    "filters": "Filtros",
+    "myDay": "Mi día"
   },
   "Header": {
     "dashboard": "Panel",
@@ -78,7 +79,8 @@
     "duplicates": "Duplicados",
     "tasks": "Tareas",
     "calls": "Llamadas",
-    "filters": "Filtros"
+    "filters": "Filtros",
+    "myDay": "Mi día"
   },
   "ModeToggle": {
     "switchMode": "Cambiar al modo {mode}"
@@ -3859,7 +3861,8 @@
       "shared_balance": "repartido según carga",
       "shared_ai": "repartido con sugerencia de IA",
       "pulled_back": "retirado"
-    }
+    },
+    "emailSelected": "Enviar email a {count}"
   },
   "LeadStages": {
     "title": "Etapas de leads",
@@ -4170,7 +4173,8 @@
       "cancel": "Cancelar",
       "send": "Enviar",
       "sent": "Correo enviado a {to}"
-    }
+    },
+    "bulk": "Email masivo"
   },
   "EmailSettings": {
     "title": "Correo",
@@ -4920,7 +4924,8 @@
       "activity": "Última actividad"
     },
     "noAccess": "Tu rol no puede usar el menú Filtros. Pide a un administrador \"Usar el menú Filtros\".",
-    "shareOut": "Repartir"
+    "shareOut": "Repartir",
+    "emailThem": "Enviar email"
   },
   "Distribute": {
     "title": "Repartir leads",
@@ -4962,5 +4967,132 @@
     "confirmHint": "No cambia nada hasta que confirmes. Quien reciba leads recibe un aviso y el historial de cada lead registra el cambio.",
     "aiFallback": "No se pudo usar la respuesta de la IA, así que este reparto se basa solo en carga y resultados.",
     "done": "{count, plural, one {# lead movido} other {# leads movidos}}"
+  },
+  "MyDay": {
+    "title": "Mi día",
+    "statMeetings": "Reuniones",
+    "statTasks": "Tareas pendientes",
+    "statNew": "Leads nuevos hoy",
+    "statPending": "Nunca llamados",
+    "overdueCount": "{count} vencidas",
+    "ofOpen": "de {count} abiertos",
+    "plan": "Tu plan para hoy",
+    "rewrite": "Reescribir",
+    "writePlan": "Escribir mi plan",
+    "writing": "Escribiendo tu plan…",
+    "quietDay": "Nada urgente hoy.",
+    "noAi": "Configura la IA en Ajustes → IA para recibir un plan escrito. Las listas de abajo funcionan sin ella.",
+    "callFirst": "Llama primero a estos",
+    "callInOrder": "Llamar a {count, plural, one {# lead} other {# leads}} en orden",
+    "nobodyToCall": "Nadie necesita una llamada ahora.",
+    "unnamed": "Lead sin nombre",
+    "meetings": "Reuniones de hoy",
+    "noMeetings": "No hay reuniones hoy.",
+    "openCalendar": "Abrir calendario",
+    "tasks": "Tareas pendientes",
+    "noTasks": "No hay tareas para hoy.",
+    "task": "Tarea",
+    "overdue": "Vencida",
+    "openTasks": "Abrir tareas",
+    "newLeads": "Leads nuevos hoy",
+    "reason": {
+      "overdue": "Seguimiento vencido",
+      "due_today": "Para hoy",
+      "new_today": "Nuevo",
+      "never_called": "Nunca llamado",
+      "retry": "Reintentar",
+      "stale": "Una semana sin actividad",
+      "valuable": "Alto valor",
+      "called_today": "Llamado hoy"
+    }
+  },
+  "Unsubscribe": {
+    "title": "Darse de baja",
+    "question": "¿Dejar de enviar emails como este a {email}?",
+    "confirm": "Darse de baja",
+    "done": "Te has dado de baja. No volverás a recibir estos emails.",
+    "failed": "Algo salió mal. Inténtalo de nuevo.",
+    "invalid": "Este enlace de baja no es válido o ha sido modificado."
+  },
+  "BulkEmail": {
+    "title": "Enviar email a estos leads",
+    "desc": "Un email para {count, plural, one {# lead} other {# leads}}. Cada persona recibe su propia copia.",
+    "subject": "Asunto",
+    "body": "Mensaje",
+    "bodyPlaceholder": "Escribe tu mensaje…",
+    "insert": "Insertar:",
+    "composeHint": "Una barra da un valor alternativo cuando el dato está vacío. Tu firma y un enlace de baja se añaden al final.",
+    "preview": "Ver quién lo recibe",
+    "edit": "Editar",
+    "send": "Enviar a {count}",
+    "close": "Cerrar",
+    "confirmSend": "¿Enviar este email a {count, plural, one {# persona} other {# personas}}? No se puede deshacer.",
+    "willSend": "{count, plural, =0 {No se puede enviar a nadie} one {Va a # persona} other {Va a # personas}}",
+    "fromLine": "desde {from}",
+    "skip": {
+      "no_email": "{count} sin dirección de email",
+      "no_contact": "{count} sin contacto vinculado",
+      "duplicate": "{count} con la misma dirección que otra persona",
+      "suppressed": "{count} dados de baja o en la lista de no enviar",
+      "cancelled": "{count} cancelados"
+    },
+    "overLimit": "Solo {room} más pueden enviarse en las próximas 24 horas (límite {limit}). El resto sale después.",
+    "to": "Para {to}",
+    "footerNote": "+ tu firma y un enlace de baja",
+    "notSetUp": "El email aún no está configurado.",
+    "openSettings": "Abrir ajustes de email",
+    "started": "El envío ha comenzado.",
+    "startedHint": "Los emails salen por lotes. Puedes cerrar esta ventana.",
+    "seeProgress": "Ver progreso",
+    "pageTitle": "Email masivo",
+    "pageSubtitle": "Emails enviados a listas de leads y quién ha pedido no recibirlos.",
+    "backToEmail": "Email",
+    "newFromFilters": "Nuevo email masivo desde Filtros",
+    "room": "{sent} de {limit} enviados en las últimas 24 horas",
+    "dailyLimit": "Límite diario",
+    "saveLimit": "Guardar límite",
+    "limitSaved": "Límite diario guardado",
+    "tab_sent": "Enviados",
+    "tab_blocked": "No enviar",
+    "noneYet": "Aún no hay emails masivos. Elige leads en Filtros o en la lista de leads y pulsa Enviar email.",
+    "counts": "{sent} enviados · {failed} fallidos · {skipped} omitidos",
+    "progress": "Enviando {done}/{total}",
+    "status": {
+      "sending": "Enviando",
+      "done": "Terminado",
+      "cancelled": "Detenido",
+      "failed": "Fallido"
+    },
+    "loading": "Cargando…",
+    "stopSending": "Detener envío",
+    "confirmCancel": "¿Detener el envío? Las personas que aún no lo recibieron se omitirán.",
+    "searchBlocked": "Buscar direcciones",
+    "blockPlaceholder": "Añade direcciones separadas por comas",
+    "block": "Añadir",
+    "blockedAdded": "{count, plural, one {# dirección añadida} other {# direcciones añadidas}}",
+    "noneBlocked": "Nadie en la lista de no enviar.",
+    "unblock": "Quitar de la lista",
+    "confirmUnblock": "¿Quitar {email} de la lista de no enviar? Hazlo solo si pidió volver a recibir emails.",
+    "moreBlocked": "{count} más. Busca para encontrarlos.",
+    "reason": {
+      "unsubscribed": "Dado de baja",
+      "bounced": "Rebotado",
+      "manual": "Añadido a mano"
+    },
+    "skipShort": {
+      "no_email": "Sin email",
+      "no_contact": "Sin contacto",
+      "duplicate": "Duplicado",
+      "suppressed": "Dado de baja",
+      "cancelled": "Cancelado"
+    },
+    "rstatus": {
+      "queued": "En espera",
+      "sending": "Enviando",
+      "sent": "Enviado",
+      "failed": "Fallido",
+      "skipped": "Omitido"
+    },
+    "noAccess": "No tienes permiso para enviar emails masivos."
   }
 }

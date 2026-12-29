@@ -886,3 +886,28 @@ Built ahead of CC2–CC9 at the owner's request. Migration 095. Guide:
   agents, then unassign them or share them out again.
 - Everyone who gets leads gets an alert and a push; each lead's history
   says how it moved. Up to 2,000 leads at a time. No migration.
+
+## Sprint 27 — CC10 finish, CC11 My day, CC12 bulk email
+- CC10: app activity (from Mixpanel or other sources) now feeds the AI
+  "What we know" briefing as well as the call screen.
+- CC11 My day (menu → My day): today's meetings, tasks due (overdue
+  marked), leads assigned today, how many open leads were never called,
+  and "Call these first": up to 10 leads ranked by code (overdue
+  follow-up, due today, new and not called, never called, last call
+  missed, quiet a week, high value), each with its reasons, and one
+  button to call them in order. With AI set up, a short written plan
+  for the day (cached per person per day, rewrite on demand). The AI
+  gets facts only, no phone numbers or emails.
+- The morning push (per person, Settings → notifications) also counts
+  tasks and new leads and opens My day.
+- CC12 bulk email (needs "Send bulk email"): Filters → Email, or pick
+  leads → Email. Write subject and message with placeholders; preview
+  shows who gets it, who is skipped (no address, duplicate, unsubscribed)
+  and sample copies. Sending runs in batches (now, then each cron run)
+  within the workspace's daily limit (default 300, admins change it on
+  Email → Bulk email). Progress, per-person result, stop sending.
+- Every bulk email has an unsubscribe link and List-Unsubscribe headers
+  (one-click). Unsubscribing asks for a confirm click, so link scanners
+  don't unsubscribe anyone. The do-not-email list can be searched and
+  edited by hand. Each sent copy shows in the person's email history.
+- Migrations 103, 104.

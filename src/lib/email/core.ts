@@ -184,9 +184,19 @@ export interface PlaceholderValues {
   vars?: Record<string, string | undefined>
 }
 
-/** {{contact.name}}, {{contact.first_name}}, {{contact.email}}, {{contact.phone}}, {{contact.company}}, {{vars.x}}. */
+/**
+ * {{contact.name}}, {{contact.first_name}}, {{contact.email}}, {{contact.phone}}, {{contact.company}}, {{vars.x}}.
+ * A fallback after a bar is used when the value is empty: {{contact.first_name|there}}.
+ */
 export function fillPlaceholders(template: string, v: PlaceholderValues): string {
-  return template.replace(/\{\{\s*([\w.]+)\s*\}\}/g, (_, key: string) => {
+  return template.replace(/\{\{\s*([\w.]+)\s*(?:\|([^}]{0,100}))?\}\}/g, (_, key: string, fallback?: string) => {
+    const value = placeholderValue(key, v)
+    return value.trim() ? value : (fallback ?? '').trim()
+  })
+}
+
+function placeholderValue(key: string, v: PlaceholderValues): string {
+  {
     const [ns, prop] = key.split('.')
     if (ns === 'contact') {
       if (prop === 'name') return v.name ?? ''
@@ -197,7 +207,7 @@ export function fillPlaceholders(template: string, v: PlaceholderValues): string
     }
     if (ns === 'vars' && prop) return v.vars?.[prop] ?? ''
     return ''
-  })
+  }
 }
 
 export function withSignature(body: string, signature: string | null | undefined): string {

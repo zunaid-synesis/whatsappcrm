@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Download, ListFilter, Loader2, PhoneCall, Play, Save, Share2, Trash2, UserPlus } from 'lucide-react';
+import { Download, ListFilter, Loader2, Mail, PhoneCall, Play, Save, Share2, Trash2, UserPlus } from 'lucide-react';
 import { toast } from 'sonner';
 import { useLocale, useTranslations } from 'next-intl';
 import { format } from 'date-fns';
@@ -20,6 +20,7 @@ import { EMPTY_DEFINITION, ruleCount, type FilterDefinition, type SavedFilter } 
 import { cn } from '@/lib/utils';
 import { FilterBuilder, type FilterOptions } from './filter-builder';
 import { DistributeDialog } from '@/components/distribution/distribute-dialog';
+import { BulkEmailDialog } from '@/components/bulk-email/bulk-email-dialog';
 
 interface ResultLead {
   id: string;
@@ -69,6 +70,7 @@ export function FiltersView() {
   const [busy, setBusy] = useState<string | null>(null);
   const [assignTo, setAssignTo] = useState('');
   const [sharing, setSharing] = useState(false);
+  const [emailing, setEmailing] = useState(false);
 
   const allowed = can('leads.filter');
   useEffect(() => {
@@ -322,6 +324,11 @@ export function FiltersView() {
                   <Share2 className="size-4" /> {t('shareOut')}
                 </Button>
               )}
+              {can('email.bulk') && (
+                <Button size="sm" variant="outline" disabled={!targetCount} onClick={() => setEmailing(true)}>
+                  <Mail className="size-4" /> {t('emailThem')}
+                </Button>
+              )}
               {options.canExport && (
                 <Button size="sm" variant="outline" disabled={!targetCount || busy === 'export'} onClick={() => void exportCsv()}>
                   {busy === 'export' ? <Loader2 className="size-4 animate-spin" /> : <Download className="size-4" />} {t('export')}
@@ -394,6 +401,7 @@ export function FiltersView() {
               source={{ kind: 'leads', definition: ranDef ?? def, ids: picked.size ? [...picked] : undefined, count: targetCount }}
               onDone={() => ranDef && void run(ranDef)}
             />
+            <BulkEmailDialog open={emailing} onOpenChange={setEmailing} definition={picked.size ? undefined : (ranDef ?? def)} ids={picked.size ? [...picked] : undefined} count={targetCount} />
             {result.next !== null && (
               <Button variant="outline" size="sm" disabled={busy === 'more'} onClick={() => ranDef && void run(ranDef, result.next ?? 0)}>
                 {busy === 'more' && <Loader2 className="size-4 animate-spin" />} {t('loadMore')}

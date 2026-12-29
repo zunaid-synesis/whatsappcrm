@@ -44,14 +44,22 @@ export async function runMorningDigests(opts: { db?: SupabaseClient; now?: Date 
         .order('follow_up_at', { ascending: true })
         .limit(50)
       const followUps = ((due ?? []) as { name: string | null; phone: string | null; email: string | null }[]).map(leadLabel)
-      const push = morningPush(meetings, followUps, tz)
+      // CC11: other open tasks due today and leads assigned since midnight.
+      const dayStart = new Date(zonedToUtc(day, '00:00', tz)).toISOString()
+      const dayEnd = new Date(zonedToUtc(addDays(day, 1), '00:00', tz)).toISOString()
+      const [{ count: tasks }, { count: newLeads }] = await Promise.all([
+        db.from('tasks').select('id', { count: 'exact', head: true }).eq('assignee_id', p.user_id).eq('status', 'open').neq('source', 'follow_up').lt('due_at', dayEnd),
+        db.from('leads').select('id', { count: 'exact', head: true }).eq('owner_id', p.user_id).gte('claimed_at', dayStart),
+      ])
+      const push = morningPush(meetings, followUps, tz, { tasks: tasks ?? 0, newLeads: newLeads ?? 0 })
       if (!push) continue
       sent += await notifyUserPush({
         db,
         userId: p.user_id,
         kind: 'digest',
         now,
-        payload: { ...push, tag: `digest-${day}`, url: meetings.length ? '/calendar' : '/leads?owner=me&follow=today' },
+        // CC11: the morning push opens My day.
+        payload: { ...push, tag: `digest-${day}`, url: '/my-day' },
       })
     }
   } catch (err) {
