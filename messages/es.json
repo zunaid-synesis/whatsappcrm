@@ -4332,7 +4332,8 @@
       "calls_qa": "Escuchar grabaciones y hacer QA",
       "tasks_view_team": "Ver las tareas del equipo",
       "email_bulk": "Enviar correos masivos",
-      "leaderboard_view": "Ver la clasificación"
+      "leaderboard_view": "Ver la clasificación",
+      "phone_manage_others": "Gestionar el softphone de otros"
     },
     "permHint": {
       "leads_view_all": "Sin él, un miembro solo ve los leads asignados a él.",
@@ -4343,7 +4344,8 @@
       "calls_qa": "Reproducir grabaciones y puntuarlas.",
       "tasks_view_team": "Las tareas de todos los agentes, no solo las suyas.",
       "email_bulk": "Enviar un correo a muchos contactos desde una lista filtrada.",
-      "leaderboard_view": "Clasificación por ventas y llamadas."
+      "leaderboard_view": "Clasificación por ventas y llamadas.",
+      "phone_manage_others": "Configurar, cambiar o quitar las conexiones de softphone de otras personas."
     },
     "cancel": "Cancelar",
     "save": "Guardar",
@@ -4460,5 +4462,41 @@
     "no": "No",
     "updated": "Actualizado {when}",
     "notYet": "Aún sin sincronizar"
+  },
+  "Softphone": {
+    "myTitle": "Tu conexión de softphone",
+    "myDesc": "Tu acceso propio a la centralita, para que tus llamadas cuenten como tuyas. La clave se guarda cifrada y no se vuelve a mostrar.",
+    "myDescLocked": "Tu jefe de equipo configura tu conexión de softphone.",
+    "provider": "Centralita",
+    "providerPlaceholder": "p. ej. 3CX, Twilio",
+    "userId": "ID de usuario / extensión",
+    "apiKey": "Clave API",
+    "apiKeyPlaceholder": "Pega tu clave API",
+    "savedKey": "Guardada ({hint}). Escribe para cambiarla",
+    "apiSecret": "Secreto API",
+    "savedSecret": "Guardado. Escribe para cambiarlo",
+    "optional": "Opcional",
+    "keyNote": "Deja vacía una clave para mantener la guardada.",
+    "enabled": "Usar esta conexión",
+    "removeKey": "Quitar clave",
+    "remove": "Quitar conexión",
+    "save": "Guardar",
+    "saved": "Conexión de softphone guardada",
+    "removed": "Conexión de softphone quitada",
+    "connected": "Conectado",
+    "paused": "En pausa",
+    "notSetUp": "Sin configurar",
+    "teamTitle": "Softphones del equipo",
+    "teamDesc": "El acceso de cada persona a la centralita. Las llamadas y grabaciones se asignan a quien tenga ese ID de usuario.",
+    "selfSetup": "Cada uno configura el suyo",
+    "selfSetupHint": "Desactivado: solo quien puede gestionar el softphone de otros puede configurarlo.",
+    "person": "Persona",
+    "status": "Estado",
+    "lastEvent": "Último evento de llamada",
+    "teammate": "Compañero",
+    "editFor": "Softphone de {name}",
+    "editDesc": "Las claves guardadas no se muestran. Escribe una nueva para cambiarla.",
+    "eventsUrl": "URL de eventos de llamada para tu centralita",
+    "eventsHint": "La centralita envía aquí los eventos de llamada, firmados con el secreto de integración. Ver docs/softphone.md."
   }
 }

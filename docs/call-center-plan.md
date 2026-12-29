@@ -91,8 +91,9 @@ What we build on (already live):
   (`phone.manage_others`; owner and admin always have it). Keys are stored
   encrypted and never shown again after saving; agents see only whether
   theirs is connected. Calls and recordings from the phone system are tied
-  to the agent whose connection they came from. Waiting on the choice of
-  phone system before building.
+  to the agent whose connection they came from. Built (provider-neutral,
+  migration 098, docs/softphone.md); a provider-specific adapter comes once
+  the phone system is chosen.
 
 ## CC7 — Call recordings and QA
 - The phone system tells the CRM when a call starts, is answered and

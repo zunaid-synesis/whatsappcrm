@@ -4332,7 +4332,8 @@
       "calls_qa": "녹음 듣기 및 QA",
       "tasks_view_team": "팀 작업 보기",
       "email_bulk": "대량 이메일 보내기",
-      "leaderboard_view": "리더보드 보기"
+      "leaderboard_view": "리더보드 보기",
+      "phone_manage_others": "다른 사람의 소프트폰 설정 관리"
     },
     "permHint": {
       "leads_view_all": "이 권한이 없으면 자신에게 배정된 리드만 봅니다.",
@@ -4343,7 +4344,8 @@
       "calls_qa": "통화 녹음을 재생하고 평가합니다.",
       "tasks_view_team": "자신뿐 아니라 모든 상담원의 작업.",
       "email_bulk": "필터된 목록의 여러 연락처에 한 번에 이메일을 보냅니다.",
-      "leaderboard_view": "판매와 통화 순위."
+      "leaderboard_view": "판매와 통화 순위.",
+      "phone_manage_others": "다른 사람의 소프트폰 연결을 설정, 변경 또는 삭제합니다."
     },
     "cancel": "취소",
     "save": "저장",
@@ -4460,5 +4462,41 @@
     "no": "아니요",
     "updated": "{when} 업데이트",
     "notYet": "아직 동기화되지 않음"
+  },
+  "Softphone": {
+    "myTitle": "내 소프트폰 연결",
+    "myDesc": "전화 시스템의 내 로그인 정보로, 통화가 내 통화로 기록됩니다. 키는 암호화되어 저장되며 다시 표시되지 않습니다.",
+    "myDescLocked": "팀 리더가 소프트폰 연결을 설정합니다.",
+    "provider": "전화 시스템",
+    "providerPlaceholder": "예: 3CX, Twilio",
+    "userId": "사용자 ID / 내선",
+    "apiKey": "API 키",
+    "apiKeyPlaceholder": "API 키 붙여넣기",
+    "savedKey": "저장됨 ({hint}). 바꾸려면 입력",
+    "apiSecret": "API 시크릿",
+    "savedSecret": "저장됨. 바꾸려면 입력",
+    "optional": "선택",
+    "keyNote": "키 칸을 비워 두면 저장된 키를 유지합니다.",
+    "enabled": "이 연결 사용",
+    "removeKey": "키 삭제",
+    "remove": "연결 삭제",
+    "save": "저장",
+    "saved": "소프트폰 연결을 저장했습니다",
+    "removed": "소프트폰 연결을 삭제했습니다",
+    "connected": "연결됨",
+    "paused": "일시 중지",
+    "notSetUp": "미설정",
+    "teamTitle": "팀 소프트폰 연결",
+    "teamDesc": "각 사람의 전화 시스템 로그인 정보입니다. 통화와 녹음은 해당 사용자 ID를 가진 사람에게 연결됩니다.",
+    "selfSetup": "각자 직접 설정",
+    "selfSetupHint": "꺼짐: 다른 사람의 소프트폰을 관리할 수 있는 사람만 설정합니다.",
+    "person": "사람",
+    "status": "상태",
+    "lastEvent": "마지막 통화 이벤트",
+    "teammate": "팀원",
+    "editFor": "{name}의 소프트폰",
+    "editDesc": "저장된 키는 표시되지 않습니다. 바꾸려면 새 키를 입력하세요.",
+    "eventsUrl": "전화 시스템용 통화 이벤트 URL",
+    "eventsHint": "전화 시스템이 통합 시크릿으로 서명해 통화 이벤트를 보냅니다. docs/softphone.md 참고."
   }
 }

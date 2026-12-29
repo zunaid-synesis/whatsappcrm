@@ -9,6 +9,16 @@ Versions follow [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Pre-1.0, `MINOR` bumps cover new modules; `PATCH` bumps cover bug fixes
 and polish.
 
+## [Unreleased] — Softphone connection per person
+
+**Migration required:** `098_phone_connections.sql`.
+
+- Settings → Calling: each person's own softphone connection, set up by
+  them or by a team lead / admin. New permission in Roles: Manage others'
+  softphone settings.
+- Phone systems can send call events (answered, ended, length, recording)
+  to the CRM; see docs/softphone.md.
+
 ## [Unreleased] — Stage-change reasons
 
 **Migration required:** `097_stage_reasons.sql`.

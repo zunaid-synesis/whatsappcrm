@@ -16,6 +16,7 @@ export const PERMISSIONS = [
   "leads.export",
   "calls.view_all",
   "calls.qa",
+  "phone.manage_others",
   "tasks.view_team",
   "email.bulk",
   "leaderboard.view",
@@ -26,7 +27,7 @@ export type Permission = (typeof PERMISSIONS)[number];
 /** Groups for the Settings → Roles screen. */
 export const PERMISSION_GROUPS: { key: "leads" | "calls" | "team"; permissions: Permission[] }[] = [
   { key: "leads", permissions: ["leads.view_all", "leads.assign", "leads.filter", "leads.export"] },
-  { key: "calls", permissions: ["calls.view_all", "calls.qa"] },
+  { key: "calls", permissions: ["calls.view_all", "calls.qa", "phone.manage_others"] },
   { key: "team", permissions: ["tasks.view_team", "email.bulk", "leaderboard.view"] },
 ];
 

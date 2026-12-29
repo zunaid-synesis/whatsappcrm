@@ -6,6 +6,7 @@ import { DEFAULT_CALLING, formatNumber, hasCallableNumber } from '@/lib/calling/
 import { sendCallRequest } from '@/lib/calling/integration'
 import { decrypt } from '@/lib/whatsapp/encryption'
 import { leadForContact } from '@/lib/calls/server'
+import { credentialsFor } from '@/lib/phone-connections/server'
 
 // An agent clicked "Call". The softphone link itself opens in the
 // browser; this route (1) asks the phone-system integration to place
@@ -56,6 +57,8 @@ export async function POST(request: Request) {
     const s = { ...DEFAULT_CALLING, ...(settings ?? {}) }
     if (!s.enabled) return NextResponse.json({ error: 'Calling is turned off for this workspace' }, { status: 403 })
 
+    // The call's id is fixed now so the phone system can send it back with its call events.
+    const callId = crypto.randomUUID()
     let integration: { ok: boolean; error?: string } | null = null
     if (method === 'integration') {
       if (!settings?.integration_enabled || !settings.integration_url || !settings.integration_secret) {
@@ -69,6 +72,7 @@ export async function POST(request: Request) {
       }
       const result = await sendCallRequest(settings.integration_url, secret, {
         event: 'call.requested',
+        crm_call_id: callId,
         requested_at: new Date().toISOString(),
         number: formatNumber(contact.phone, s),
         contact: { id: contact.id, name: contact.name ?? null },
@@ -77,6 +81,7 @@ export async function POST(request: Request) {
           name: me?.full_name ?? null,
           email: me?.email ?? null,
           extension: me?.phone_extension ?? null,
+          connection: await credentialsFor(db, accountId, userId),
         },
         conversation_id: conversationId as string | null,
       })
@@ -96,9 +101,8 @@ export async function POST(request: Request) {
       leadId = (lead?.id as string | undefined) ?? null
     }
     leadId ??= await leadForContact(db, accountId, contact.id)
-    const { data: call, error: callError } = await db
-      .from('calls')
-      .insert({
+    const row = {
+        id: callId,
         account_id: accountId,
         user_id: userId,
         contact_id: contact.id,
@@ -106,9 +110,15 @@ export async function POST(request: Request) {
         conversation_id: conversationId as string | null,
         method,
         number: formatNumber(contact.phone, s).slice(0, 40),
-      })
-      .select('id')
-      .single()
+    }
+    let { data: call, error: callError } = await db.from('calls').insert(row).select('id').single()
+    // A call event from the phone system got here first and made the row: fill in the rest.
+    if (callError?.code === '23505') {
+      const rest: Partial<typeof row> = { ...row }
+      delete rest.id
+      delete rest.account_id
+      ;({ data: call, error: callError } = await db.from('calls').update(rest).eq('id', callId).eq('account_id', accountId).select('id').single())
+    }
     if (callError) console.warn('[calls] could not record call:', callError.message)
     return NextResponse.json({ ok: true, call_id: call?.id ?? null, lead_id: leadId, contact_name: contact.name ?? null })
   } catch (err) {

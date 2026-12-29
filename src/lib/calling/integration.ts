@@ -12,10 +12,19 @@ import { pinnedFetch } from '@/lib/webhooks/pinned-fetch'
 
 export interface CallRequestPayload {
   event: 'call.requested'
+  /** Send this back as crm_call_id in call events. */
+  crm_call_id?: string
   requested_at: string
   number: string
   contact: { id: string; name: string | null }
-  agent: { id: string; name: string | null; email: string | null; extension: string | null }
+  agent: {
+    id: string
+    name: string | null
+    email: string | null
+    extension: string | null
+    /** The agent's own softphone connection, when set up (Settings → Calling). */
+    connection?: { provider: string | null; user_id: string | null; api_key: string | null; api_secret: string | null } | null
+  }
   conversation_id: string | null
 }
 

@@ -4332,7 +4332,8 @@
       "calls_qa": "Ouvir gravações e fazer QA",
       "tasks_view_team": "Ver as tarefas da equipe",
       "email_bulk": "Enviar e-mails em massa",
-      "leaderboard_view": "Ver o ranking"
+      "leaderboard_view": "Ver o ranking",
+      "phone_manage_others": "Gerenciar softphone de outros"
     },
     "permHint": {
       "leads_view_all": "Sem ela, o membro vê só os leads atribuídos a ele.",
@@ -4343,7 +4344,8 @@
       "calls_qa": "Reproduzir gravações e avaliá-las.",
       "tasks_view_team": "As tarefas de todos os agentes, não só as próprias.",
       "email_bulk": "Enviar e-mail para muitos contatos de uma lista filtrada.",
-      "leaderboard_view": "Ranking por vendas e chamadas."
+      "leaderboard_view": "Ranking por vendas e chamadas.",
+      "phone_manage_others": "Configurar, alterar ou remover as conexões de softphone de outras pessoas."
     },
     "cancel": "Cancelar",
     "save": "Salvar",
@@ -4460,5 +4462,41 @@
     "no": "Não",
     "updated": "Atualizado {when}",
     "notYet": "Ainda não sincronizado"
+  },
+  "Softphone": {
+    "myTitle": "Sua conexão de softphone",
+    "myDesc": "Seu acesso próprio ao sistema telefônico, para que suas ligações contem como suas. A chave fica criptografada e não é mostrada de novo.",
+    "myDescLocked": "Seu líder de equipe configura sua conexão de softphone.",
+    "provider": "Sistema telefônico",
+    "providerPlaceholder": "ex. 3CX, Twilio",
+    "userId": "ID de usuário / ramal",
+    "apiKey": "Chave de API",
+    "apiKeyPlaceholder": "Cole sua chave de API",
+    "savedKey": "Salva ({hint}). Digite para trocar",
+    "apiSecret": "Segredo de API",
+    "savedSecret": "Salvo. Digite para trocar",
+    "optional": "Opcional",
+    "keyNote": "Deixe a chave vazia para manter a salva.",
+    "enabled": "Usar esta conexão",
+    "removeKey": "Remover chave",
+    "remove": "Remover conexão",
+    "save": "Salvar",
+    "saved": "Conexão de softphone salva",
+    "removed": "Conexão de softphone removida",
+    "connected": "Conectado",
+    "paused": "Pausado",
+    "notSetUp": "Não configurado",
+    "teamTitle": "Softphones da equipe",
+    "teamDesc": "O acesso de cada pessoa ao sistema telefônico. Ligações e gravações ficam com quem tem aquele ID de usuário.",
+    "selfSetup": "Cada um configura o seu",
+    "selfSetupHint": "Desligado: só quem pode gerenciar o softphone de outros pode configurar.",
+    "person": "Pessoa",
+    "status": "Status",
+    "lastEvent": "Último evento de ligação",
+    "teammate": "Colega",
+    "editFor": "Softphone de {name}",
+    "editDesc": "Chaves salvas nunca são mostradas. Digite uma nova para trocar.",
+    "eventsUrl": "URL de eventos de ligação para o seu sistema telefônico",
+    "eventsHint": "O sistema telefônico envia aqui os eventos, assinados com o segredo de integração. Veja docs/softphone.md."
   }
 }

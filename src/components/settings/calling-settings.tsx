@@ -14,6 +14,7 @@ import { useAuth } from '@/hooks/use-auth';
 import { refreshCalling } from '@/hooks/use-calling';
 import { canEditSettings, hasMinRole } from '@/lib/auth/roles';
 import { CallOutcomesSettings } from './call-outcomes-settings';
+import { MySoftphoneCard, TeamSoftphonesCard } from './softphone-settings';
 import {
   buildCallLink,
   CALL_PROVIDERS,
@@ -43,8 +44,6 @@ export function CallingSettingsPanel() {
   const [savedUrl, setSavedUrl] = useState('');
   const [hasSecret, setHasSecret] = useState(false);
   const [secret, setSecret] = useState<string | null>(null);
-  const [extension, setExtension] = useState('');
-  const [savedExtension, setSavedExtension] = useState('');
 
   useEffect(() => {
     let alive = true;
@@ -58,8 +57,6 @@ export function CallingSettingsPanel() {
         setUrl(j.integration?.url ?? '');
         setSavedUrl(j.integration?.url ?? '');
         setHasSecret(!!j.integration?.has_secret);
-        setExtension(j.extension ?? '');
-        setSavedExtension(j.extension ?? '');
       })
       .catch(() => toast.error(t('loadFailed')))
       .finally(() => alive && setLoading(false));
@@ -101,18 +98,6 @@ export function CallingSettingsPanel() {
     }
   };
 
-  const saveExtension = async () => {
-    const res = await fetch('/api/calling/extension', {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ extension }),
-    });
-    const j = await res.json().catch(() => ({}));
-    if (!res.ok) return toast.error(j.error ?? t('saveFailed'));
-    setSavedExtension(j.extension ?? '');
-    refreshCalling();
-    toast.success(t('extensionSaved'));
-  };
 
   if (loading) {
     return (
@@ -339,28 +324,9 @@ X-Wacrm-Signature: t=<unix time>,v1=<HMAC-SHA256 hex of "<t>.<body>">
         </div>
       )}
 
-      {isAgent && (
-        <Card>
-          <CardHeader>
-            <CardTitle>{t('extensionTitle')}</CardTitle>
-            <CardDescription>{t('extensionDesc')}</CardDescription>
-          </CardHeader>
-          <CardContent className="flex flex-col gap-2 sm:flex-row sm:items-end">
-            <div className="grid flex-1 gap-2">
-              <Label>{t('extensionLabel')}</Label>
-              <Input value={extension} placeholder="201" onChange={(e) => setExtension(e.target.value)} />
-            </div>
-            <Button
-              type="button"
-              variant="outline"
-              disabled={extension === savedExtension}
-              onClick={() => void saveExtension()}
-            >
-              {t('extensionSave')}
-            </Button>
-          </CardContent>
-        </Card>
-      )}
+      {isAgent && <MySoftphoneCard />}
+
+      <TeamSoftphonesCard />
 
       <CallOutcomesSettings canEdit={isAdmin} />
     </section>

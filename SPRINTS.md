@@ -802,3 +802,15 @@ Built ahead of CC2–CC9 at the owner's request. Migration 095. Guide:
 - Saved with the move in the lead's history and the contact timeline; the
   label is kept even if the reason is later renamed or deleted.
 - Migration 097.
+
+## Sprint 21 — Softphone connection per person
+- Each person has their own phone-system connection (user id / extension,
+  API key and secret, stored encrypted; only the last 4 characters shown).
+- Set up by the person (while "People set up their own" is on) or by anyone
+  with the new **Manage others' softphone settings** permission (Admin and
+  Team lead), in Settings → Calling.
+- Call requests carry the agent's own connection and the CRM call id.
+- Call events from the phone system (`/api/phone/events`, signed with the
+  integration secret) update the call or record a new one for the person
+  whose user id they carry, with length and recording link.
+- Migration 098. Guide: docs/softphone.md.

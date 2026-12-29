@@ -4332,7 +4332,8 @@
       "calls_qa": "Listen to recordings and do QA",
       "tasks_view_team": "See the team's tasks",
       "email_bulk": "Send bulk emails",
-      "leaderboard_view": "See the leaderboard"
+      "leaderboard_view": "See the leaderboard",
+      "phone_manage_others": "Manage others' softphone settings"
     },
     "permHint": {
       "leads_view_all": "Without it, a member sees only leads assigned to them.",
@@ -4343,7 +4344,8 @@
       "calls_qa": "Play call recordings and score them.",
       "tasks_view_team": "Every agent's tasks, not only their own.",
       "email_bulk": "Email many contacts at once from a filtered list.",
-      "leaderboard_view": "Rankings by sales and calls."
+      "leaderboard_view": "Rankings by sales and calls.",
+      "phone_manage_others": "Set up, change or remove other people's softphone connections."
     },
     "cancel": "Cancel",
     "save": "Save",
@@ -4460,5 +4462,41 @@
     "no": "No",
     "updated": "Updated {when}",
     "notYet": "Not synced yet"
+  },
+  "Softphone": {
+    "myTitle": "Your softphone connection",
+    "myDesc": "Your own login on the phone system, so your calls are tracked as yours. The key is stored encrypted and never shown again after saving.",
+    "myDescLocked": "Your team lead sets up your softphone connection.",
+    "provider": "Phone system",
+    "providerPlaceholder": "e.g. 3CX, Twilio",
+    "userId": "User id / extension",
+    "apiKey": "API key",
+    "apiKeyPlaceholder": "Paste your API key",
+    "savedKey": "Saved ({hint}). Type to replace",
+    "apiSecret": "API secret",
+    "savedSecret": "Saved. Type to replace",
+    "optional": "Optional",
+    "keyNote": "Leave a key box empty to keep the saved one.",
+    "enabled": "Use this connection",
+    "removeKey": "Remove key",
+    "remove": "Remove connection",
+    "save": "Save",
+    "saved": "Softphone connection saved",
+    "removed": "Softphone connection removed",
+    "connected": "Connected",
+    "paused": "Paused",
+    "notSetUp": "Not set up",
+    "teamTitle": "Team softphone connections",
+    "teamDesc": "Each person's own phone-system login. Calls and recordings from the phone system are tied to the person whose user id they carry.",
+    "selfSetup": "People set up their own",
+    "selfSetupHint": "Off: only people allowed to manage others' softphone settings can set them up.",
+    "person": "Person",
+    "status": "Status",
+    "lastEvent": "Last call event",
+    "teammate": "Teammate",
+    "editFor": "Softphone for {name}",
+    "editDesc": "Saved keys are never shown. Type a new one to replace it.",
+    "eventsUrl": "Call events URL for your phone system",
+    "eventsHint": "The phone system posts call events here, signed with the integration secret above. See docs/softphone.md."
   }
 }
