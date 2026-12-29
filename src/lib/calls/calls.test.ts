@@ -10,9 +10,9 @@ describe('call outcomes', () => {
     expect(cleanOutcomes(Array.from({ length: 13 }, (_, i) => ({ label: `O${i}` })))).toEqual({ error: expect.any(String) })
     expect(cleanOutcomes([{ key: 'no_answer', label: 'No answer' }, { label: 'Demo booked!', connected: true, positive: true }, { key: 'no_answer', label: 'Again' }])).toEqual({
       outcomes: [
-        { key: 'no_answer', label: 'No answer', connected: false, positive: false },
-        { key: 'demo_booked', label: 'Demo booked!', connected: true, positive: true },
-        { key: 'again', label: 'Again', connected: false, positive: false },
+        { key: 'no_answer', label: 'No answer', connected: false, positive: false, unreachable: true },
+        { key: 'demo_booked', label: 'Demo booked!', connected: true, positive: true, unreachable: false },
+        { key: 'again', label: 'Again', connected: false, positive: false, unreachable: true },
       ],
     })
     expect(outcomeKey('Busy', new Set(['busy', 'busy_2']))).toBe('busy_3')
@@ -22,9 +22,9 @@ describe('call outcomes', () => {
   it('falls back to the defaults', () => {
     const o = storedOutcomes(null, { no_answer: 'No contesta' })
     expect(o).toHaveLength(6)
-    expect(o[0]).toEqual({ key: 'no_answer', label: 'No contesta', connected: false, positive: false })
+    expect(o[0]).toEqual({ key: 'no_answer', label: 'No contesta', connected: false, positive: false, unreachable: true })
     expect(o.find((x) => x.key === 'interested')).toMatchObject({ connected: true, positive: true })
-    expect(storedOutcomes([{ label: 'Only one' }], {})).toEqual([{ key: 'only_one', label: 'Only one', connected: false, positive: false }])
+    expect(storedOutcomes([{ label: 'Only one' }], {})).toEqual([{ key: 'only_one', label: 'Only one', connected: false, positive: false, unreachable: true }])
   })
 })
 

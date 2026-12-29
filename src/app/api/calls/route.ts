@@ -32,7 +32,8 @@ export async function GET(request: Request) {
         const { data: c } = await db.from('contacts').select('name').eq('id', data.contact_id).maybeSingle()
         contactName = (c?.name as string | null) ?? null
       }
-      return NextResponse.json({ call: { ...data, contact_name: contactName } })
+      const { recording_url, recording_path, ...rest } = data as typeof data & { recording_url?: string | null; recording_path?: string | null }
+      return NextResponse.json({ call: { ...rest, contact_name: contactName, has_recording: !!(recording_url || recording_path) } })
     }
     const lead = p.get('lead_id')
     const contact = p.get('contact_id')
@@ -45,7 +46,10 @@ export async function GET(request: Request) {
     else return NextResponse.json({ error: 'lead_id or contact_id is required' }, { status: 400 })
     const { data, error } = await q.order('started_at', { ascending: false }).limit(50)
     if (error) throw error
-    return NextResponse.json({ calls: data ?? [] })
+    // Recording links go only through /api/calls/<id>/recording (agent or calls.qa).
+    return NextResponse.json({
+      calls: ((data ?? []) as { recording_url?: string | null; recording_path?: string | null }[]).map(({ recording_url, recording_path, ...c }) => ({ ...c, has_recording: !!(recording_url || recording_path) })),
+    })
   } catch (err) {
     return toErrorResponse(err)
   }

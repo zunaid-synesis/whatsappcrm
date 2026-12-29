@@ -11,18 +11,20 @@ export interface CallOutcome {
   connected: boolean
   /** A good result (counts as "interested"). */
   positive: boolean
+  /** Couldn't reach the person (counts as "unreachable", CC6). */
+  unreachable: boolean
 }
 
 export const MAX_OUTCOMES = 12
 
 /** Default buttons; labels are message keys under Calls.defaultOutcomes. */
 export const DEFAULT_OUTCOME_KEYS: Omit<CallOutcome, 'label'>[] = [
-  { key: 'no_answer', connected: false, positive: false },
-  { key: 'busy', connected: false, positive: false },
-  { key: 'interested', connected: true, positive: true },
-  { key: 'call_back', connected: true, positive: false },
-  { key: 'not_interested', connected: true, positive: false },
-  { key: 'wrong_number', connected: false, positive: false },
+  { key: 'no_answer', connected: false, positive: false, unreachable: true },
+  { key: 'busy', connected: false, positive: false, unreachable: true },
+  { key: 'interested', connected: true, positive: true, unreachable: false },
+  { key: 'call_back', connected: true, positive: false, unreachable: false },
+  { key: 'not_interested', connected: true, positive: false, unreachable: false },
+  { key: 'wrong_number', connected: false, positive: false, unreachable: true },
 ]
 
 const KEY = /^[a-z0-9_]{1,40}$/
@@ -57,7 +59,10 @@ export function cleanOutcomes(raw: unknown): { outcomes: CallOutcome[] } | { err
     let key = typeof r.key === 'string' && KEY.test(r.key) && !keys.has(r.key) ? r.key : ''
     if (!key) key = outcomeKey(label, keys)
     keys.add(key)
-    out.push({ key, label, connected: r.connected === true, positive: r.positive === true })
+    const connected = r.connected === true
+    // Saved before CC6 (no "unreachable"): every not-connected outcome counts.
+    const unreachable = typeof r.unreachable === 'boolean' ? r.unreachable && !connected : !connected
+    out.push({ key, label, connected, positive: r.positive === true, unreachable })
   }
   return { outcomes: out }
 }

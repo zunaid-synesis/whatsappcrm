@@ -9,6 +9,16 @@ Versions follow [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Pre-1.0, `MINOR` bumps cover new modules; `PATCH` bumps cover bug fixes
 and polish.
 
+## [Unreleased] — Calls menu, recordings and QA (CC6 + CC7)
+
+**Migration required:** `101_call_activity_qa.sql` (also creates the private
+`call-recordings` storage bucket).
+
+- Calls menu with activity tiles, call log, dialer, QA and My scores.
+- Outcomes can count as Unreachable; tiles and the QA scorecard are set in
+  Settings → Calling.
+- Call recordings are stored privately and played only by the agent and QA.
+
 ## [Unreleased] — Agent call screen (CC5)
 
 **Migration required:** `100_call_scripts.sql`.

@@ -1,10 +1,14 @@
-import { NextResponse } from 'next/server'
+import { after, NextResponse } from 'next/server'
 import { supabaseAdmin } from '@/lib/ai/admin-client'
 import { decrypt } from '@/lib/whatsapp/encryption'
 import { verifySignatureHeader } from '@/lib/webhooks/sign'
 import { checkRateLimit, rateLimitResponse } from '@/lib/rate-limit'
 import { cleanPhoneEvent } from '@/lib/phone-connections/core'
 import { applyPhoneEvent, ConnectionError } from '@/lib/phone-connections/server'
+import { storeRecording } from '@/lib/calls/recordings'
+
+// Room to copy a recording after answering.
+export const maxDuration = 60
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
@@ -47,6 +51,9 @@ export async function POST(request: Request) {
   if ('error' in clean) return NextResponse.json({ error: clean.error }, { status: 400 })
   try {
     const result = await applyPhoneEvent(db, account, clean.event)
+    // CC7: keep our own copy of the recording (after answering the phone system).
+    const recording = clean.event.recording_url
+    if (recording) after(() => storeRecording(db, account, result.call_id, recording).then(() => undefined))
     return NextResponse.json({ ok: true, ...result })
   } catch (err) {
     if (err instanceof ConnectionError) return NextResponse.json({ error: err.message }, { status: err.status })

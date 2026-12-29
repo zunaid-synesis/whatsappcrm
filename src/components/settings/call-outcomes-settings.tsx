@@ -46,7 +46,7 @@ export function CallOutcomesSettings({ canEdit }: { canEdit: boolean }) {
     try {
       const d = await api<{ outcomes: CallOutcome[] }>('/api/calls/outcomes', {
         method: 'PUT',
-        body: JSON.stringify({ outcomes: rows.map(({ key, label, connected, positive }) => ({ key, label, connected, positive })) }),
+        body: JSON.stringify({ outcomes: rows.map(({ key, label, connected, positive, unreachable }) => ({ key, label, connected, positive, unreachable: unreachable && !connected })) }),
       });
       setRows(d.outcomes.map((o) => ({ ...o, uid: ++uid })));
       setDirty(false);
@@ -70,14 +70,15 @@ export function CallOutcomesSettings({ canEdit }: { canEdit: boolean }) {
           <Loader2 className="size-5 animate-spin text-muted-foreground" />
         ) : (
           <>
-            <div className="hidden grid-cols-[1fr_auto_auto_auto] gap-3 px-1 text-xs text-muted-foreground sm:grid">
+            <div className="hidden grid-cols-[1fr_auto_auto_auto_auto] gap-3 px-1 text-xs text-muted-foreground sm:grid">
               <span>{t('outcomeName')}</span>
               <span>{t('outcomeConnected')}</span>
               <span>{t('outcomePositive')}</span>
+              <span>{t('outcomeUnreachable')}</span>
               <span className="w-24" />
             </div>
             {rows.map((r, i) => (
-              <div key={r.uid} className="grid grid-cols-[1fr_auto_auto_auto] items-center gap-3">
+              <div key={r.uid} className="grid grid-cols-[1fr_auto_auto_auto_auto] items-center gap-3">
                 <Input
                   value={r.label}
                   maxLength={60}
@@ -100,6 +101,15 @@ export function CallOutcomesSettings({ canEdit }: { canEdit: boolean }) {
                   disabled={!canEdit}
                   onChange={(e) => change((x) => x.map((y) => (y.uid === r.uid ? { ...y, positive: e.target.checked } : y)))}
                   aria-label={t('outcomePositive')}
+                />
+                <input
+                  type="checkbox"
+                  className="size-4 accent-amber-600"
+                  checked={r.unreachable && !r.connected}
+                  disabled={!canEdit || r.connected}
+                  title={r.connected ? t('unreachableHint') : undefined}
+                  onChange={(e) => change((x) => x.map((y) => (y.uid === r.uid ? { ...y, unreachable: e.target.checked } : y)))}
+                  aria-label={t('outcomeUnreachable')}
                 />
                 <div className="flex w-24 justify-end">
                   {canEdit && (
@@ -125,7 +135,7 @@ export function CallOutcomesSettings({ canEdit }: { canEdit: boolean }) {
                   variant="outline"
                   size="sm"
                   disabled={rows.length >= MAX_OUTCOMES}
-                  onClick={() => change((x) => [...x, { key: null, label: '', connected: true, positive: false, uid: ++uid }])}
+                  onClick={() => change((x) => [...x, { key: null, label: '', connected: true, positive: false, unreachable: false, uid: ++uid }])}
                 >
                   <Plus className="size-4" /> {t('addOutcome')}
                 </Button>

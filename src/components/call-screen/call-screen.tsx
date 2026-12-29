@@ -30,6 +30,7 @@ import { CALL_LOGGED_EVENT } from '@/lib/calls/pending';
 import { leadLabel } from '@/lib/leads/core';
 import { firstName, type ScriptValues } from '@/lib/scripts/core';
 import { cn } from '@/lib/utils';
+import { RecordingPlayer } from '@/components/calls/recording-player';
 import { ScriptPanel } from './script-panel';
 
 interface Detail {
@@ -48,7 +49,7 @@ interface CallRow {
   logged_at: string | null;
   direction: string | null;
   duration_seconds: number | null;
-  recording_url: string | null;
+  has_recording?: boolean;
 }
 
 type Tab = 'calls' | 'activity' | 'tasks' | 'notes';
@@ -364,11 +365,7 @@ export function CallScreen({ leadId }: { leadId: string }) {
                       </div>
                       <p className="text-xs text-muted-foreground">{who(c.user_id)}</p>
                       {c.note && <p className="whitespace-pre-wrap text-sm">{c.note}</p>}
-                      {c.recording_url && (hearsRecordings || c.user_id === me) && (
-                        <a href={c.recording_url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-xs text-primary hover:underline">
-                          <PlayCircle className="size-3.5" /> {t('recording')}
-                        </a>
-                      )}
+                      {c.has_recording && (hearsRecordings || c.user_id === me) && <RecordingPlayer callId={c.id} />}
                     </li>
                   ))}
                 </ul>

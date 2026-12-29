@@ -23,6 +23,7 @@ What we build on (already live):
   exists yet; when one is added it must ask for the reason too).
 - Softphone connection per person: live. CC4 tasks: live.
 - CC5 call screen: committed, waiting for go-live (100).
+- CC6 calls menu and CC7 recordings / QA: committed, waiting for go-live (101).
 
 ## Decisions (owner, 2026-12-28)
 - Agents see only leads assigned to them; no unassigned pool for agents.

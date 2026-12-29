@@ -25,7 +25,7 @@ export interface CallRow {
 }
 
 export const CALL_COLUMNS =
-  'id, account_id, user_id, contact_id, lead_id, conversation_id, method, number, outcome, outcome_label, connected, positive, note, follow_up_at, started_at, logged_at, direction, answered_at, ended_at, duration_seconds, recording_url'
+  'id, account_id, user_id, contact_id, lead_id, conversation_id, method, number, outcome, outcome_label, connected, positive, note, follow_up_at, started_at, logged_at, direction, answered_at, ended_at, duration_seconds, recording_url, recording_path'
 
 async function defaultOutcomeLabels(): Promise<Record<string, string>> {
   try {

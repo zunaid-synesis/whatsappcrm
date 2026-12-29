@@ -39,6 +39,7 @@ import {
   Target,
   Copy,
   ListChecks,
+  PhoneCall,
 } from "lucide-react";
 import type { AccountRole } from "@/lib/auth/roles";
 
@@ -108,6 +109,7 @@ const navItems: NavItem[] = [
   { href: "/inbox", labelKey: "inbox", icon: MessageSquare },
   { href: "/leads", labelKey: "leads", icon: Target },
   { href: "/tasks", labelKey: "tasks", icon: ListChecks },
+  { href: "/calls", labelKey: "calls", icon: PhoneCall },
   { href: "/email", labelKey: "email", icon: Mail },
   { href: "/duplicates", labelKey: "duplicates", icon: Copy },
   { href: "/notifications", labelKey: "notifications", icon: Bell },

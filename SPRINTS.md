@@ -842,3 +842,19 @@ Built ahead of CC2–CC9 at the owner's request. Migration 095. Guide:
 - Next lead / Skip through the calling list; with no list, "Call my
   follow-ups due" starts one.
 - Migration 100.
+
+## Sprint 24 — CC6 + CC7: Calls menu, call activity, recordings and QA
+- New **Calls** menu: Activity tiles (today / 7 / 30 days; team and per
+  agent for people with "See all calls"), the call log with filters
+  (dates, agent, outcome, direction, with recording, not logged, search),
+  a keypad dialer (finds the contact or lead for a number, or saves a new
+  contact to call), QA and My scores.
+- Settings → Calling: pick the tiles and their order; each outcome can be
+  marked Unreachable (alongside Connected and Good result); a QA
+  scorecard (criteria scored 0–n points).
+- Recordings from the phone system are copied into private storage and
+  played through short-lived links, only for the call's agent and people
+  with QA permission.
+- QA: reviewers score calls against the scorecard and leave a comment;
+  agents see their own scores and average.
+- Migration 101.

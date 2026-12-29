@@ -25,6 +25,7 @@ const pageTitles: Record<string, string> = {
   "/calendar": "calendar",
   "/leads": "leads",
   "/tasks": "tasks",
+  "/calls": "calls",
   "/duplicates": "duplicates",
   "/contacts": "contacts",
   "/pipelines": "pipelines",

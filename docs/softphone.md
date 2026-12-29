@@ -84,7 +84,7 @@ secret as the requests above, and must be under 5 minutes old.
 | `direction`, `number` | `outbound` / `inbound`; the customer's number. A call made or taken outside the CRM is tied to the contact (and their lead) with this number. |
 | times | ISO 8601, or Unix seconds / milliseconds. |
 | `duration_seconds` | Talk time. |
-| `recording_url` | An `https` link to the recording. The CRM stores the link (storing the file itself comes with call QA, CC7). |
+| `recording_url` | An `https` link to the recording (a public host; audio, up to 100 MB). The CRM downloads a copy into private storage right after answering; it is played only by the call's agent and people with "Listen to recordings and do QA". If the download fails, the reason shows on the call and the phone system's own link is used. |
 
 Answers: `200 {"ok":true,"call_id":"…","created":false}`; `401` bad or old
 signature; `400` bad body; `404` no one has that user id. A call stays with

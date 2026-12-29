@@ -15,6 +15,7 @@ import { refreshCalling } from '@/hooks/use-calling';
 import { canEditSettings, hasMinRole } from '@/lib/auth/roles';
 import { CallOutcomesSettings } from './call-outcomes-settings';
 import { CallScriptsSettings } from './call-scripts-settings';
+import { CallTilesSettings, QaScorecardSettings } from './call-activity-settings';
 import { MySoftphoneCard, TeamSoftphonesCard } from './softphone-settings';
 import {
   buildCallLink,
@@ -332,6 +333,10 @@ X-Wacrm-Signature: t=<unix time>,v1=<HMAC-SHA256 hex of "<t>.<body>">
       <CallOutcomesSettings canEdit={isAdmin} />
 
       <CallScriptsSettings canEdit={isAdmin} />
+
+      <CallTilesSettings canEdit={isAdmin} />
+
+      <QaScorecardSettings canEdit={isAdmin} />
     </section>
   );
 }
