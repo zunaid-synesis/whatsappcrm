@@ -60,38 +60,78 @@ export interface LastSync {
 // Storing
 // ------------------------------------------------------------
 
-/** Save app users (new or changed). Never touches the lead link. Returns external id → row id. */
-export async function upsertAppUsers(db: SupabaseClient, accountId: string, source: AppSource, users: AppUserInput[]): Promise<Map<string, string>> {
+/**
+ * Every app user of one source, read once per sync in plain pages. Lookups use it instead of putting
+ * Mixpanel ids or emails in request addresses (long or odd ids there get the request blocked).
+ */
+export interface UserIndex {
+  byExt: Map<string, { id: string; signed_up_at: string | null }>
+  /** email → external id, only for emails one app user has. */
+  byEmail: Map<string, string>
+}
+
+export async function loadUserIndex(db: SupabaseClient, accountId: string, source: AppSource): Promise<UserIndex> {
+  const byExt = new Map<string, { id: string; signed_up_at: string | null }>()
+  const emails = new Map<string, string | null>()
+  for (let from = 0; ; from += 1000) {
+    const { data, error } = await db.from('app_users').select('id, external_id, email, signed_up_at').eq('account_id', accountId).eq('source', source).order('id').range(from, from + 999)
+    if (error) throw error
+    const rows = (data ?? []) as { id: string; external_id: string; email: string | null; signed_up_at: string | null }[]
+    for (const r of rows) {
+      byExt.set(r.external_id, { id: r.id, signed_up_at: r.signed_up_at })
+      if (r.email) emails.set(r.email, emails.has(r.email) ? null : r.external_id)
+    }
+    if (rows.length < 1000) break
+  }
+  const byEmail = new Map<string, string>()
+  for (const [e, ext] of emails) if (ext) byEmail.set(e, ext)
+  return { byExt, byEmail }
+}
+
+/**
+ * Save app users (new or changed). Never touches the lead link. Returns external id → row id.
+ * A missing sign-up time never wipes a known one; with an index, the earliest sign-up time wins.
+ */
+export async function upsertAppUsers(db: SupabaseClient, accountId: string, source: AppSource, users: AppUserInput[], index?: UserIndex): Promise<Map<string, string>> {
   const ids = new Map<string, string>()
   const unique = [...new Map(users.map((u) => [u.external_id, u])).values()]
-  for (let i = 0; i < unique.length; i += 500) {
-    const now = new Date().toISOString()
-    // The earliest sign-up time wins; a missing one never wipes a known one.
-    const batch = unique.slice(i, i + 500)
-    // Looked up 100 at a time (a long id list makes the request too big).
-    const had = new Map<string, string | null>()
-    for (let j = 0; j < batch.length; j += 100) {
-      const { data: old, error: oldErr } = await db.from('app_users').select('external_id, signed_up_at').eq('account_id', accountId).eq('source', source).in('external_id', batch.slice(j, j + 100).map((u) => u.external_id))
-      if (oldErr) throw oldErr
-      for (const r of (old ?? []) as { external_id: string; signed_up_at: string | null }[]) had.set(r.external_id, r.signed_up_at)
+  for (const u of unique) {
+    const prev = index?.byExt.get(u.external_id)?.signed_up_at
+    if (prev && u.signed_up_at && Date.parse(prev) < Date.parse(u.signed_up_at)) u.signed_up_at = new Date(prev).toISOString()
+  }
+  // Rows without a sign-up time leave the column out, so the stored one stays.
+  const withTime = unique.filter((u) => u.signed_up_at)
+  const without = unique.filter((u) => !u.signed_up_at).map(({ signed_up_at: _s, ...rest }) => (void _s, rest))
+  for (const group of [withTime, without] as Record<string, unknown>[][]) {
+    for (let i = 0; i < group.length; i += 500) {
+      const now = new Date().toISOString()
+      const { data, error } = await db
+        .from('app_users')
+        .upsert(group.slice(i, i + 500).map((u) => ({ account_id: accountId, source, ...u, updated_at: now })), { onConflict: 'account_id,source,external_id' })
+        .select('id, external_id, email, signed_up_at')
+      if (error) throw error
+      for (const r of (data ?? []) as { id: string; external_id: string; email: string | null; signed_up_at: string | null }[]) {
+        ids.set(r.external_id, r.id)
+        if (index) {
+          index.byExt.set(r.external_id, { id: r.id, signed_up_at: r.signed_up_at })
+          if (r.email && !index.byEmail.has(r.email)) index.byEmail.set(r.email, r.external_id)
+        }
+      }
     }
-    for (const u of batch) {
-      const prev = had.get(u.external_id)
-      if (prev && (!u.signed_up_at || Date.parse(prev) < Date.parse(u.signed_up_at))) u.signed_up_at = new Date(prev).toISOString()
-    }
-    const { data, error } = await db
-      .from('app_users')
-      .upsert(unique.slice(i, i + 500).map((u) => ({ account_id: accountId, source, ...u, updated_at: now })), { onConflict: 'account_id,source,external_id' })
-      .select('id, external_id')
-    if (error) throw error
-    for (const r of data ?? []) ids.set(r.external_id as string, r.id as string)
   }
   return ids
 }
 
-async function idsFor(db: SupabaseClient, accountId: string, source: AppSource, externalIds: string[]): Promise<Map<string, string>> {
+async function idsFor(db: SupabaseClient, accountId: string, source: AppSource, externalIds: string[], index?: UserIndex): Promise<Map<string, string>> {
   const out = new Map<string, string>()
   const list = [...new Set(externalIds)]
+  if (index) {
+    for (const x of list) {
+      const hit = index.byExt.get(x)
+      if (hit) out.set(x, hit.id)
+    }
+    return out
+  }
   for (let i = 0; i < list.length; i += 100) {
     const { data, error } = await db.from('app_users').select('id, external_id').eq('account_id', accountId).eq('source', source).in('external_id', list.slice(i, i + 100))
     if (error) throw error
@@ -101,9 +141,9 @@ async function idsFor(db: SupabaseClient, accountId: string, source: AppSource, 
 }
 
 /** Save events for app users the CRM already has; events of unknown users are skipped. */
-export async function storeAppEvents(db: SupabaseClient, accountId: string, source: AppSource, events: AppEventInput[]): Promise<number> {
+export async function storeAppEvents(db: SupabaseClient, accountId: string, source: AppSource, events: AppEventInput[], index?: UserIndex): Promise<number> {
   if (!events.length) return 0
-  const ids = await idsFor(db, accountId, source, events.map((e) => e.user_external_id))
+  const ids = await idsFor(db, accountId, source, events.map((e) => e.user_external_id), index)
   const rows = new Map<string, Record<string, unknown>>()
   for (const e of events) {
     const appUserId = ids.get(e.user_external_id)
@@ -238,6 +278,8 @@ export async function syncMixpanelAppUsers(db: SupabaseClient, source: AppSource
       state.tz = tz
     }
 
+    const index = await loadUserIndex(db, source.account_id, 'mixpanel')
+
     // 1. Profiles.
     let scan = state.scan as ScanState | undefined
     if (!scan) {
@@ -263,7 +305,7 @@ export async function syncMixpanelAppUsers(db: SupabaseClient, source: AppSource
       }
       pages++
       const users = page.profiles.map((p) => profileToAppUser(p, app, tz))
-      await upsertAppUsers(db, source.account_id, 'mixpanel', users)
+      await upsertAppUsers(db, source.account_id, 'mixpanel', users, index)
       result.users += users.length
       if (page.profiles.length < page.page_size || !page.session_id) {
         finished = true
@@ -289,7 +331,7 @@ export async function syncMixpanelAppUsers(db: SupabaseClient, source: AppSource
     if ((wanted === null || wanted.length) && Date.now() < deadline - 2_000) {
       const days = Math.min(7, Math.max(1, Number(state.events_days) || 2))
       const win = exportWindow(typeof state.events_cursor === 'string' ? state.events_cursor : null, app.lookback_days, new Date(), days)
-      const out = await readEvents(db, source, cfg, secret, app, tz, state, win, wanted)
+      const out = await readEvents(db, source, cfg, secret, app, tz, state, win, wanted, index)
       result.events += out.stored
       if (out.complete) {
         state.events_cursor = win.next
@@ -305,7 +347,7 @@ export async function syncMixpanelAppUsers(db: SupabaseClient, source: AppSource
     const bf = state.backfill as Backfill | undefined
     if (bf && !bf.done && signupEventsFor(app).length && Date.now() < deadline - 2_000) {
       const to = bf.cursor > bf.to ? bf.to : addDays(bf.cursor, 13) > bf.to ? bf.to : addDays(bf.cursor, 13)
-      const out = await readEvents(db, source, cfg, secret, { ...app, events_mode: 'picked' }, tz, state, { from: bf.cursor, to, next: addDays(to, 1) }, signupEventsFor(app), true)
+      const out = await readEvents(db, source, cfg, secret, { ...app, events_mode: 'picked' }, tz, state, { from: bf.cursor, to, next: addDays(to, 1) }, signupEventsFor(app), index, true)
       bf.signups += out.signups
       if (out.complete) {
         bf.cursor = addDays(to, 1)
@@ -357,6 +399,7 @@ async function readEvents(
   state: Record<string, unknown>,
   win: { from: string; to: string; next: string },
   wanted: string[] | null,
+  index: UserIndex,
   signupsOnly = false,
 ): Promise<{ complete: boolean; read: number; stored: number; signups: number }> {
   const raw: AppEvent[] = []
@@ -373,21 +416,12 @@ async function readEvents(
   if (shift) for (const e of raw) e.occurred_at = new Date(Date.parse(e.occurred_at) - shift).toISOString()
 
   const signupNames = new Set(signupEventsFor(app))
-  const known = await idsFor(db, source.account_id, 'mixpanel', raw.flatMap((e) => e.distinct_ids))
+  const known = index.byExt
   // Sign-ups under a "$device:…" id: find the person by the event's email.
   const emailOf = (e: AppEvent) => {
     const v = e.properties.Email ?? e.properties.email ?? e.properties.$email
     return typeof v === 'string' && v.includes('@') ? v.trim().toLowerCase() : null
   }
-  const needEmail = [...new Set(raw.filter((e) => signupNames.has(e.name) && !e.distinct_ids.some((d) => known.has(d))).map(emailOf).filter((x): x is string => !!x))]
-  const byEmail = new Map<string, { id: string; external_id: string }>()
-  for (let i = 0; i < needEmail.length; i += 100) {
-    const { data } = await db.from('app_users').select('id, external_id, email').eq('account_id', source.account_id).eq('source', 'mixpanel').in('email', needEmail.slice(i, i + 100))
-    const seen = new Map<string, number>()
-    for (const r of (data ?? []) as { id: string; external_id: string; email: string }[]) seen.set(r.email, (seen.get(r.email) ?? 0) + 1)
-    for (const r of (data ?? []) as { id: string; external_id: string; email: string }[]) if (seen.get(r.email) === 1) byEmail.set(r.email, r)
-  }
-
   const skip = new Set(app.events_mode === 'all' ? app.skip_events : [])
   const keepPicked = new Set(app.events)
   const events: AppEventInput[] = []
@@ -396,8 +430,8 @@ async function readEvents(
     let who = e.distinct_ids.find((d) => known.has(d)) ?? null
     if (!who && signupNames.has(e.name)) {
       const m = emailOf(e)
-      const hit = m ? byEmail.get(m) : undefined
-      if (hit) who = hit.external_id
+      const hit = m ? index.byEmail.get(m) : undefined
+      if (hit) who = hit
     }
     if (!who) continue
     if (signupNames.has(e.name)) {
@@ -409,24 +443,24 @@ async function readEvents(
     events.push(mixpanelEventToApp(e, who, app))
   }
   // Sign-up times first, so a problem storing events never holds them back.
-  const signups = await earlierSignups(db, source.account_id, firstSignup)
-  const stored = await storeAppEvents(db, source.account_id, 'mixpanel', events)
+  const signups = await earlierSignups(db, firstSignup, index)
+  const stored = await storeAppEvents(db, source.account_id, 'mixpanel', events, index)
   return { complete, read: raw.length, stored, signups }
 }
 
-/** Move sign-up times earlier (never later). external_id → time. */
-async function earlierSignups(db: SupabaseClient, accountId: string, first: Map<string, string>): Promise<number> {
+/** Move sign-up times earlier (never later). external_id → time. Updates by row id. */
+async function earlierSignups(db: SupabaseClient, first: Map<string, string>, index: UserIndex): Promise<number> {
   let n = 0
   for (const [ext, at] of first) {
-    const { data } = await db
-      .from('app_users')
-      .update({ signed_up_at: at })
-      .eq('account_id', accountId)
-      .eq('source', 'mixpanel')
-      .eq('external_id', ext)
-      .or(`signed_up_at.is.null,signed_up_at.gt."${at}"`)
-      .select('id')
-    n += data?.length ?? 0
+    const row = index.byExt.get(ext)
+    if (!row) continue
+    if (row.signed_up_at && Date.parse(row.signed_up_at) <= Date.parse(at)) continue
+    const { data, error } = await db.from('app_users').update({ signed_up_at: at }).eq('id', row.id).or(`signed_up_at.is.null,signed_up_at.gt."${at}"`).select('id')
+    if (error) throw error
+    if (data?.length) {
+      n += data.length
+      row.signed_up_at = at
+    }
   }
   return n
 }
