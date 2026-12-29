@@ -829,3 +829,16 @@ Built ahead of CC2–CC9 at the owner's request. Migration 095. Guide:
   follow-up date (lead drawer, after-call card, new leads). Existing
   follow-up dates became tasks in the migration.
 - Migration 099.
+
+## Sprint 23 — CC5: Agent call screen
+- One screen per lead for calling (`/leads/<id>/call`), opened from the
+  lead drawer or the calling list: client details, a big Call button, stage
+  (with reason), follow-up, form answers, the briefing; the script; and
+  tabs for the lead's calls (length, outcome, note, recording link),
+  activity, tasks and notes.
+- Call scripts in Settings → Calling: shown by stage, source and campaign
+  text (most specific first), with {{first_name}}-style fields filled in
+  and fallbacks ({{first_name|there}}).
+- Next lead / Skip through the calling list; with no list, "Call my
+  follow-ups due" starts one.
+- Migration 100.

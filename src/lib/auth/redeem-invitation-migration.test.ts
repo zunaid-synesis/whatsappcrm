@@ -22,6 +22,7 @@ const tablesWithoutDomainData = new Set([
   "phone_connections",
   "task_types",
   "tasks",
+  "call_scripts",
   "member_presence",
   "pending_message_statuses",
   // Cosmetic only (name, logo, colors): fine to drop with an empty

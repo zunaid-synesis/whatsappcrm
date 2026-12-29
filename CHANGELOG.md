@@ -9,6 +9,14 @@ Versions follow [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Pre-1.0, `MINOR` bumps cover new modules; `PATCH` bumps cover bug fixes
 and polish.
 
+## [Unreleased] — Agent call screen (CC5)
+
+**Migration required:** `100_call_scripts.sql`.
+
+- A call screen per lead with script, client details, call log, activity,
+  tasks and notes, and Next lead through a calling list.
+- Call scripts in Settings → Calling.
+
 ## [Unreleased] — All currencies
 
 - Deal currency and the default currency now offer the Bangladeshi Taka

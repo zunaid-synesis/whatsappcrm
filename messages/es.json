@@ -3845,7 +3845,8 @@
         "placeholder": "p. ej. Precio demasiado alto",
         "add": "Añadir"
       }
-    }
+    },
+    "callScreen": "Pantalla de llamada"
   },
   "LeadStages": {
     "title": "Etapas de leads",
@@ -4011,7 +4012,8 @@
     "callSelected": "Llamar a seleccionados ({count})",
     "selectAll": "Seleccionar todos los leads a los que se puede llamar",
     "selectLead": "Seleccionar a {name}",
-    "cannotCall": "Necesita un número de teléfono (y no tener un trato) para poder llamar"
+    "cannotCall": "Necesita un número de teléfono (y no tener un trato) para poder llamar",
+    "callScreen": "Pantalla de llamada"
   },
   "Customer": {
     "notes": {
@@ -4565,6 +4567,86 @@
       "followUpHint": "Se usa al poner una hora de seguimiento en un lead. Se puede renombrar, pero no desactivar ni eliminar.",
       "newPlaceholder": "Tipo nuevo, p. ej. Enviar contrato",
       "add": "Añadir"
+    }
+  },
+  "CallScreen": {
+    "script": "Guion",
+    "chooseScript": "Elegir guion",
+    "forThisLead": "Para este lead",
+    "otherScripts": "Otros guiones",
+    "noScripts": "Aún no hay guiones de llamada.",
+    "noScriptForLead": "Ningún guion coincide con este lead. Elige otro de la lista.",
+    "writeScripts": "Escribe guiones en Ajustes → Llamadas",
+    "missingValue": "No se conoce para este lead",
+    "backToLead": "Volver al lead",
+    "backToLeads": "Volver a leads",
+    "notFound": "Este lead no existe o no es tuyo.",
+    "listPosition": "Lead {n} de {total}",
+    "stopList": "Detener lista",
+    "nextLead": "Siguiente lead",
+    "skipLead": "Saltar",
+    "listDone": "Listo: revisaste los {count} leads.",
+    "callMyFollowUps": "Llamar mis seguimientos de hoy",
+    "noFollowUpsDue": "No hay más seguimientos para hoy.",
+    "noContactYet": "Este lead aún no está vinculado a un contacto.",
+    "noPhone": "Este lead no tiene teléfono.",
+    "callLogged": "Llamada registrada. Añade una tarea o nota, o pasa al siguiente lead.",
+    "stage": "Etapa",
+    "followUp": "Seguimiento",
+    "owner": "Responsable",
+    "source": "Origen",
+    "since": "Lead desde",
+    "answers": "Respuestas del formulario",
+    "tab_calls": "Llamadas",
+    "tab_activity": "Actividad",
+    "tab_tasks": "Tareas",
+    "tab_notes": "Notas",
+    "noCalls": "Aún no hay llamadas con este lead.",
+    "noOutcome": "Sin resultado",
+    "notLogged": "Sin registrar",
+    "inbound": "Entrante",
+    "recording": "Grabación",
+    "notePlaceholder": "Escribe una nota sobre este lead…",
+    "saveNote": "Guardar nota",
+    "noteSaved": "Nota guardada",
+    "field": {
+      "first_name": "Nombre",
+      "name": "Nombre completo",
+      "company": "Empresa",
+      "phone": "Teléfono",
+      "email": "Email",
+      "stage": "Etapa",
+      "source_detail": "Campaña / formulario",
+      "agent_name": "Tu nombre",
+      "agent_first_name": "Tu nombre de pila",
+      "workspace": "Nombre del espacio"
+    },
+    "settings": {
+      "title": "Guiones de llamada",
+      "desc": "Lo que dicen los agentes en la pantalla de llamada. Elige cuándo aparece cada guion; los datos del cliente se rellenan solos.",
+      "none": "Aún no hay guiones.",
+      "add": "Nuevo guion",
+      "edit": "Editar guion",
+      "delete": "Eliminar guion",
+      "confirmDelete": "¿Eliminar el guion \"{name}\"?",
+      "enabled": "En uso",
+      "saved": "Guion guardado",
+      "everyLead": "Todos los leads",
+      "removedStage": "Etapa eliminada",
+      "dialogDesc": "El guion aparece para los leads que cumplen todas las condiciones. La coincidencia más específica va primero.",
+      "name": "Nombre",
+      "namePlaceholder": "p. ej. Primera llamada — leads de Facebook",
+      "stage": "Etapa",
+      "anyStage": "Cualquier etapa",
+      "source": "Origen",
+      "anySource": "Cualquier origen",
+      "campaign": "Campaña o formulario",
+      "campaignPlaceholder": "Texto del formulario o campaña del lead",
+      "matchHint": "La campaña coincide si este texto aparece en el detalle de origen del lead (formulario, anuncio u hoja).",
+      "body": "Guion",
+      "fallbackHint": "Haz clic en un campo para añadirlo. Añade un valor por defecto: {example}.",
+      "cancel": "Cancelar",
+      "save": "Guardar"
     }
   }
 }

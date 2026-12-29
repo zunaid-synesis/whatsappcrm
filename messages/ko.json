@@ -3845,7 +3845,8 @@
         "placeholder": "예: 가격이 너무 높음",
         "add": "추가"
       }
-    }
+    },
+    "callScreen": "통화 화면"
   },
   "LeadStages": {
     "title": "리드 단계",
@@ -4011,7 +4012,8 @@
     "callSelected": "선택한 리드에 전화 ({count})",
     "selectAll": "전화할 수 있는 리드 모두 선택",
     "selectLead": "{name} 선택",
-    "cannotCall": "전화하려면 전화번호가 있고 아직 거래가 없어야 합니다"
+    "cannotCall": "전화하려면 전화번호가 있고 아직 거래가 없어야 합니다",
+    "callScreen": "통화 화면"
   },
   "Customer": {
     "notes": {
@@ -4565,6 +4567,86 @@
       "followUpHint": "리드에 후속 연락 시간을 정하면 사용됩니다. 이름은 바꿀 수 있지만 끄거나 삭제할 수 없습니다.",
       "newPlaceholder": "새 유형, 예: 계약서 보내기",
       "add": "추가"
+    }
+  },
+  "CallScreen": {
+    "script": "스크립트",
+    "chooseScript": "스크립트 선택",
+    "forThisLead": "이 리드용",
+    "otherScripts": "다른 스크립트",
+    "noScripts": "아직 통화 스크립트가 없습니다.",
+    "noScriptForLead": "이 리드에 맞는 스크립트가 없습니다. 목록에서 다른 것을 고르세요.",
+    "writeScripts": "설정 → 통화에서 스크립트 작성",
+    "missingValue": "이 리드에 대해 알 수 없음",
+    "backToLead": "리드로 돌아가기",
+    "backToLeads": "리드 목록으로",
+    "notFound": "이 리드가 없거나 내 리드가 아닙니다.",
+    "listPosition": "{total}개 중 {n}번째 리드",
+    "stopList": "목록 중지",
+    "nextLead": "다음 리드",
+    "skipLead": "건너뛰기",
+    "listDone": "완료: 리드 {count}개를 모두 처리했습니다.",
+    "callMyFollowUps": "오늘 후속 연락 전화하기",
+    "noFollowUpsDue": "오늘 남은 후속 연락이 없습니다.",
+    "noContactYet": "이 리드는 아직 연락처와 연결되지 않았습니다.",
+    "noPhone": "이 리드에 전화번호가 없습니다.",
+    "callLogged": "통화를 기록했습니다. 할 일이나 메모를 추가하거나 다음 리드로 가세요.",
+    "stage": "단계",
+    "followUp": "후속 연락",
+    "owner": "담당자",
+    "source": "출처",
+    "since": "리드 등록일",
+    "answers": "양식 답변",
+    "tab_calls": "통화",
+    "tab_activity": "활동",
+    "tab_tasks": "할 일",
+    "tab_notes": "메모",
+    "noCalls": "아직 이 리드와 통화한 기록이 없습니다.",
+    "noOutcome": "결과 없음",
+    "notLogged": "기록 안 됨",
+    "inbound": "수신",
+    "recording": "녹음",
+    "notePlaceholder": "이 리드에 대한 메모 작성…",
+    "saveNote": "메모 저장",
+    "noteSaved": "메모를 저장했습니다",
+    "field": {
+      "first_name": "이름",
+      "name": "전체 이름",
+      "company": "회사",
+      "phone": "전화",
+      "email": "이메일",
+      "stage": "단계",
+      "source_detail": "캠페인 / 양식",
+      "agent_name": "내 이름",
+      "agent_first_name": "내 이름(이름만)",
+      "workspace": "워크스페이스 이름"
+    },
+    "settings": {
+      "title": "통화 스크립트",
+      "desc": "통화 화면에서 상담원이 말할 내용입니다. 각 스크립트가 표시될 조건을 정하면 고객 정보가 채워집니다.",
+      "none": "아직 스크립트가 없습니다.",
+      "add": "새 스크립트",
+      "edit": "스크립트 편집",
+      "delete": "스크립트 삭제",
+      "confirmDelete": "\"{name}\" 스크립트를 삭제할까요?",
+      "enabled": "사용 중",
+      "saved": "스크립트를 저장했습니다",
+      "everyLead": "모든 리드",
+      "removedStage": "삭제된 단계",
+      "dialogDesc": "설정한 조건을 모두 만족하는 리드에 스크립트가 표시됩니다. 가장 구체적인 것이 먼저 나옵니다.",
+      "name": "이름",
+      "namePlaceholder": "예: 첫 통화 — 페이스북 리드",
+      "stage": "단계",
+      "anyStage": "모든 단계",
+      "source": "출처",
+      "anySource": "모든 출처",
+      "campaign": "캠페인 또는 양식",
+      "campaignPlaceholder": "리드의 양식 또는 캠페인 이름에 있는 텍스트",
+      "matchHint": "리드의 출처 상세(페이스북 양식, 광고, 시트 이름)에 이 텍스트가 있으면 일치합니다.",
+      "body": "스크립트",
+      "fallbackHint": "필드를 눌러 추가하세요. 값이 없을 때의 기본값: {example}.",
+      "cancel": "취소",
+      "save": "저장"
     }
   }
 }

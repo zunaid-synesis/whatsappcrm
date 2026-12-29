@@ -19,10 +19,10 @@ What we build on (already live):
 - CC1 roles and permissions: live.
 - CC10 Mixpanel and data sources: live, with the phone/email/both update.
 - CC2 lead visibility: live. CC14 leads dashboard: live.
-- CC3 stage-change reasons: committed, waiting for go-live (no bulk move
+- CC3 stage-change reasons: live (no bulk move
   exists yet; when one is added it must ask for the reason too).
-- Softphone connection per person: committed, waiting for go-live (098).
-- CC4 tasks: committed, waiting for go-live (099).
+- Softphone connection per person: live. CC4 tasks: live.
+- CC5 call screen: committed, waiting for go-live (100).
 
 ## Decisions (owner, 2026-12-28)
 - Agents see only leads assigned to them; no unassigned pool for agents.

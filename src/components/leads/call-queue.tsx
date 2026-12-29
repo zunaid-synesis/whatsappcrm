@@ -1,11 +1,12 @@
 'use client';
 
 import { useEffect } from 'react';
-import { ExternalLink, ListOrdered, SkipForward, Square } from 'lucide-react';
+import Link from 'next/link';
+import { ExternalLink, Headset, ListOrdered, SkipForward, Square } from 'lucide-react';
 import { toast } from 'sonner';
 import { useTranslations } from 'next-intl';
 
-import { Button } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { CallButton } from '@/components/calling/call-button';
 import { useCalling } from '@/hooks/use-calling';
 import { CALL_LOGGED_EVENT } from '@/lib/calls/pending';
@@ -90,6 +91,9 @@ export function CallQueueBar({ queue, onChange, onOpen }: { queue: Queue; onChan
         <Button variant="ghost" size="sm" onClick={() => onOpen(item.id)}>
           <ExternalLink className="size-4" /> {t('openLead')}
         </Button>
+        <Link href={`/leads/${item.id}/call`} className={buttonVariants({ variant: 'ghost', size: 'sm' })}>
+          <Headset className="size-4" /> {t('callScreen')}
+        </Link>
         <Button variant="ghost" size="sm" onClick={skip}>
           <SkipForward className="size-4" /> {t('queueSkip')}
         </Button>

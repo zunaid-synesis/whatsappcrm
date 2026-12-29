@@ -3845,7 +3845,8 @@
         "placeholder": "e.g. Price too high",
         "add": "Add"
       }
-    }
+    },
+    "callScreen": "Call screen"
   },
   "LeadStages": {
     "title": "Lead stages",
@@ -4011,7 +4012,8 @@
     "callSelected": "Call selected ({count})",
     "selectAll": "Select all leads you can call",
     "selectLead": "Select {name}",
-    "cannotCall": "Needs a phone number (and no deal yet) to be called"
+    "cannotCall": "Needs a phone number (and no deal yet) to be called",
+    "callScreen": "Call screen"
   },
   "Customer": {
     "notes": {
@@ -4565,6 +4567,86 @@
       "followUpHint": "Used when a follow-up time is set on a lead. It can be renamed but not turned off or deleted.",
       "newPlaceholder": "New type, e.g. Send contract",
       "add": "Add"
+    }
+  },
+  "CallScreen": {
+    "script": "Script",
+    "chooseScript": "Choose a script",
+    "forThisLead": "For this lead",
+    "otherScripts": "Other scripts",
+    "noScripts": "No call scripts yet.",
+    "noScriptForLead": "No script matches this lead. Pick another from the list.",
+    "writeScripts": "Write scripts in Settings → Calling",
+    "missingValue": "Not known for this lead",
+    "backToLead": "Back to lead",
+    "backToLeads": "Back to leads",
+    "notFound": "This lead doesn't exist or isn't yours.",
+    "listPosition": "Lead {n} of {total}",
+    "stopList": "Stop list",
+    "nextLead": "Next lead",
+    "skipLead": "Skip",
+    "listDone": "Done: you went through all {count} leads.",
+    "callMyFollowUps": "Call my follow-ups due",
+    "noFollowUpsDue": "No other follow-ups due today.",
+    "noContactYet": "This lead isn't linked to a contact yet.",
+    "noPhone": "No phone number for this lead.",
+    "callLogged": "Call logged. Add a task or note, or go to the next lead.",
+    "stage": "Stage",
+    "followUp": "Follow-up",
+    "owner": "Owner",
+    "source": "Source",
+    "since": "Lead since",
+    "answers": "Form answers",
+    "tab_calls": "Calls",
+    "tab_activity": "Activity",
+    "tab_tasks": "Tasks",
+    "tab_notes": "Notes",
+    "noCalls": "No calls with this lead yet.",
+    "noOutcome": "No outcome",
+    "notLogged": "Not logged yet",
+    "inbound": "Incoming",
+    "recording": "Recording",
+    "notePlaceholder": "Write a note about this lead…",
+    "saveNote": "Save note",
+    "noteSaved": "Note saved",
+    "field": {
+      "first_name": "First name",
+      "name": "Full name",
+      "company": "Company",
+      "phone": "Phone",
+      "email": "Email",
+      "stage": "Stage",
+      "source_detail": "Campaign / form",
+      "agent_name": "Your name",
+      "agent_first_name": "Your first name",
+      "workspace": "Workspace name"
+    },
+    "settings": {
+      "title": "Call scripts",
+      "desc": "What agents say on the call screen. Pick when each script shows; the client's details are filled in.",
+      "none": "No scripts yet.",
+      "add": "New script",
+      "edit": "Edit script",
+      "delete": "Delete script",
+      "confirmDelete": "Delete the script \"{name}\"?",
+      "enabled": "In use",
+      "saved": "Script saved",
+      "everyLead": "Every lead",
+      "removedStage": "Removed stage",
+      "dialogDesc": "The script shows for leads that match every condition you set. The most specific match comes first.",
+      "name": "Name",
+      "namePlaceholder": "e.g. First call — Facebook leads",
+      "stage": "Stage",
+      "anyStage": "Any stage",
+      "source": "Source",
+      "anySource": "Any source",
+      "campaign": "Campaign or form",
+      "campaignPlaceholder": "Text in the lead's form or campaign name",
+      "matchHint": "Campaign matches when this text appears in the lead's source detail (the Facebook form, ad or sheet name).",
+      "body": "Script",
+      "fallbackHint": "Click a field to add it. Add a fallback for when it's unknown: {example}.",
+      "cancel": "Cancel",
+      "save": "Save"
     }
   }
 }

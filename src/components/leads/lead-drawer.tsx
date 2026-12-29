@@ -5,11 +5,11 @@ import { useEffect, useState } from 'react';
 import { useStageReasonPrompt } from './stage-reason';
 import Link from 'next/link';
 import { formatDistanceToNow } from 'date-fns';
-import { ArrowRightLeft, Briefcase, Hand, Loader2, Mail, MessageCircle, Repeat, Save, StickyNote, Trash2 } from 'lucide-react';
+import { ArrowRightLeft, Briefcase, Hand, Loader2, Mail, MessageCircle, Repeat, Save, StickyNote, Trash2, Headset } from 'lucide-react';
 import { toast } from 'sonner';
 import { useLocale, useTranslations } from 'next-intl';
 
-import { Button } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
@@ -224,6 +224,9 @@ function Body({ id, stages, members, onChanged, onClose }: { id: string; stages:
 
       <div className="flex flex-wrap gap-2">
         {d.contact && lead.phone && <CallButton contactId={d.contact.id} phone={d.contact.phone} conversationId={conv?.id ?? null} leadId={lead.id} variant="label" />}
+        <Link href={`/leads/${lead.id}/call`} className={buttonVariants({ variant: 'outline', size: 'sm' })}>
+          <Headset className="size-4" /> {t('callScreen')}
+        </Link>
         {d.contact && <EmailButton contactId={d.contact.id} email={d.contact.email || lead.email} name={d.contact.name ?? lead.name} leadId={lead.id} />}
         {conv && (
           <Link href={`/inbox?c=${conv.id}`} className="inline-flex h-8 items-center gap-1.5 rounded-md border border-border px-3 text-sm hover:bg-muted">

@@ -3845,7 +3845,8 @@
         "placeholder": "ex. Preço alto demais",
         "add": "Adicionar"
       }
-    }
+    },
+    "callScreen": "Tela de ligação"
   },
   "LeadStages": {
     "title": "Etapas de leads",
@@ -4011,7 +4012,8 @@
     "callSelected": "Ligar para selecionados ({count})",
     "selectAll": "Selecionar todos os leads para quem é possível ligar",
     "selectLead": "Selecionar {name}",
-    "cannotCall": "Precisa de um número de telefone (e nenhum negócio ainda) para ligar"
+    "cannotCall": "Precisa de um número de telefone (e nenhum negócio ainda) para ligar",
+    "callScreen": "Tela de ligação"
   },
   "Customer": {
     "notes": {
@@ -4565,6 +4567,86 @@
       "followUpHint": "Usado quando um horário de retorno é definido num lead. Pode ser renomeado, mas não desligado nem excluído.",
       "newPlaceholder": "Novo tipo, ex. Enviar contrato",
       "add": "Adicionar"
+    }
+  },
+  "CallScreen": {
+    "script": "Roteiro",
+    "chooseScript": "Escolher roteiro",
+    "forThisLead": "Para este lead",
+    "otherScripts": "Outros roteiros",
+    "noScripts": "Ainda não há roteiros de ligação.",
+    "noScriptForLead": "Nenhum roteiro corresponde a este lead. Escolha outro na lista.",
+    "writeScripts": "Escreva roteiros em Configurações → Ligações",
+    "missingValue": "Desconhecido para este lead",
+    "backToLead": "Voltar ao lead",
+    "backToLeads": "Voltar aos leads",
+    "notFound": "Este lead não existe ou não é seu.",
+    "listPosition": "Lead {n} de {total}",
+    "stopList": "Parar lista",
+    "nextLead": "Próximo lead",
+    "skipLead": "Pular",
+    "listDone": "Pronto: você passou pelos {count} leads.",
+    "callMyFollowUps": "Ligar para meus retornos de hoje",
+    "noFollowUpsDue": "Nenhum outro retorno para hoje.",
+    "noContactYet": "Este lead ainda não está ligado a um contato.",
+    "noPhone": "Este lead não tem telefone.",
+    "callLogged": "Ligação registrada. Adicione uma tarefa ou nota, ou vá ao próximo lead.",
+    "stage": "Etapa",
+    "followUp": "Retorno",
+    "owner": "Responsável",
+    "source": "Origem",
+    "since": "Lead desde",
+    "answers": "Respostas do formulário",
+    "tab_calls": "Ligações",
+    "tab_activity": "Atividade",
+    "tab_tasks": "Tarefas",
+    "tab_notes": "Notas",
+    "noCalls": "Nenhuma ligação com este lead ainda.",
+    "noOutcome": "Sem resultado",
+    "notLogged": "Não registrada",
+    "inbound": "Recebida",
+    "recording": "Gravação",
+    "notePlaceholder": "Escreva uma nota sobre este lead…",
+    "saveNote": "Salvar nota",
+    "noteSaved": "Nota salva",
+    "field": {
+      "first_name": "Primeiro nome",
+      "name": "Nome completo",
+      "company": "Empresa",
+      "phone": "Telefone",
+      "email": "Email",
+      "stage": "Etapa",
+      "source_detail": "Campanha / formulário",
+      "agent_name": "Seu nome",
+      "agent_first_name": "Seu primeiro nome",
+      "workspace": "Nome do espaço"
+    },
+    "settings": {
+      "title": "Roteiros de ligação",
+      "desc": "O que os agentes falam na tela de ligação. Escolha quando cada roteiro aparece; os dados do cliente são preenchidos.",
+      "none": "Ainda não há roteiros.",
+      "add": "Novo roteiro",
+      "edit": "Editar roteiro",
+      "delete": "Excluir roteiro",
+      "confirmDelete": "Excluir o roteiro \"{name}\"?",
+      "enabled": "Em uso",
+      "saved": "Roteiro salvo",
+      "everyLead": "Todos os leads",
+      "removedStage": "Etapa removida",
+      "dialogDesc": "O roteiro aparece para leads que atendem a todas as condições. A correspondência mais específica vem primeiro.",
+      "name": "Nome",
+      "namePlaceholder": "ex. Primeira ligação — leads do Facebook",
+      "stage": "Etapa",
+      "anyStage": "Qualquer etapa",
+      "source": "Origem",
+      "anySource": "Qualquer origem",
+      "campaign": "Campanha ou formulário",
+      "campaignPlaceholder": "Texto no formulário ou campanha do lead",
+      "matchHint": "A campanha corresponde quando este texto aparece no detalhe de origem do lead (formulário, anúncio ou planilha).",
+      "body": "Roteiro",
+      "fallbackHint": "Clique num campo para adicioná-lo. Adicione um padrão para quando for desconhecido: {example}.",
+      "cancel": "Cancelar",
+      "save": "Salvar"
     }
   }
 }
