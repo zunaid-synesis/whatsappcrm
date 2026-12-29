@@ -150,3 +150,35 @@ export async function sampleProfileProperties(cfg: MixpanelConfig, secret: strin
   const properties = [...seen.values()].sort((a, b) => b.count - a.count || a.name.localeCompare(b.name)).slice(0, 200)
   return { sampled: profiles.length, properties }
 }
+
+/**
+ * App users: one page (up to 1000) of all profiles, optionally only those
+ * matching `where`. Pass back `session_id` and the next `page` to continue.
+ */
+export async function engagePage(
+  cfg: MixpanelConfig,
+  secret: string,
+  q: { where?: string; page: number; session_id?: string | null },
+  fetcher: typeof fetch = fetch,
+): Promise<{ profiles: MixpanelProfile[]; page: number; session_id: string | null; page_size: number; total: number | null }> {
+  const url = new URL('/api/query/engage', mixpanelHosts(cfg.region).query)
+  url.searchParams.set('project_id', cfg.project_id)
+  const form = new URLSearchParams()
+  if (q.where) form.set('where', q.where)
+  if (q.page > 0 && q.session_id) {
+    form.set('page', String(q.page))
+    form.set('session_id', q.session_id)
+  }
+  const res = await fetcher(url, {
+    method: 'POST',
+    headers: { Authorization: auth(cfg, secret), Accept: 'application/json', 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: form.toString(),
+    signal: AbortSignal.timeout(TIMEOUT_MS),
+  })
+  if (!res.ok) await fail(res)
+  const j = (await res.json()) as { results?: { $distinct_id?: unknown; $properties?: Record<string, unknown> }[]; page?: number; session_id?: string; page_size?: number; total?: number }
+  const profiles = (j.results ?? [])
+    .filter((r) => typeof r.$distinct_id === 'string' || typeof r.$distinct_id === 'number')
+    .map((r) => ({ distinct_id: String(r.$distinct_id), properties: r.$properties ?? {} }))
+  return { profiles, page: typeof j.page === 'number' ? j.page : q.page, session_id: j.session_id ?? null, page_size: j.page_size ?? 1000, total: typeof j.total === 'number' ? j.total : null }
+}

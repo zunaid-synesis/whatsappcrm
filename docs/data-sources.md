@@ -88,3 +88,58 @@ Content-Type: application/json
 Only the events your fields use, for leads that matched, with up to 30
 simple properties each; plus the profile properties your fields use.
 Disconnecting Mixpanel deletes its matches and events.
+
+## 5. App users (every account in your app)
+
+Menu → **App users** lists every account created in your app, with its
+activity in a side panel (app opened, meeting started, meeting length,
+transcript, recording, any event you choose). Needs the **See app users**
+permission (Admin and Team lead have it; add it to other roles in
+Settings → Roles).
+
+Set it up in **Settings → Data sources → App users**, from either or both:
+
+**From Mixpanel** (uses the connection above)
+1. Turn on **Sync all accounts from Mixpanel**. Every Mixpanel profile
+   becomes an app user. Check the profile properties for name, email,
+   phone and sign-up time (defaults `$name`, `$email`, `$phone`, `$created`).
+2. **Load event names** and tick the events to keep (up to 50).
+3. Optional: the event property holding a duration (and its unit), a
+   recording link (https) and a transcript. Mixpanel keeps text short, so
+   long transcripts usually come from your database.
+4. Save. All profiles are read once a day; in between, only profiles seen
+   since the last sync (up to 8,000 a sync, the rest next time).
+
+**From your database** (Postgres or MySQL/MariaDB)
+1. Create a database user that can only read the tables you need.
+2. Enter the connection address (`postgres://user:pass@host:5432/db` or
+   `mysql://user:pass@host:3306/db`). It is stored encrypted and never shown
+   again. The host must be reachable from the internet (self-hosted:
+   set `DATA_SOURCE_ALLOW_PRIVATE_HOSTS=true` to allow a private address).
+3. Accounts query: must return `id`; also used: `name`, `email`, `phone`,
+   `created_at`, `last_seen_at`, `updated_at`. Other columns show as
+   profile details. Use `:since` for "changed since the last sync":
+   ```sql
+   SELECT id, full_name AS name, email, phone, created_at, updated_at, plan
+   FROM users WHERE updated_at >= :since
+   ```
+4. Events query (optional): must return `user_id`, `name`, `occurred_at`;
+   also used: `id`, `duration_seconds`, `recording_url`, `transcript`.
+   ```sql
+   SELECT id, user_id, 'Meeting' AS name, started_at AS occurred_at,
+          duration_seconds, recording_url, transcript
+   FROM meetings WHERE started_at >= :since
+   ```
+5. **Test**, then **Save**. Each query runs as one SELECT in a read-only
+   transaction, 15 seconds at most, 5,000 rows a time (a full batch
+   continues two minutes later).
+
+**Leads:** an app user is linked to a lead with the same app user id,
+phone or email (only when exactly one lead matches). No lead is created
+by the sync. Calling or emailing someone who isn't a lead yet makes one
+(source "App", owned by you) after you confirm, so the work is logged.
+Picked app users who are leads can get a bulk email.
+
+Syncs run with the `/api/data-sources/cron` job (section 3). Events older
+than 400 days are removed. Removing a source deletes its app users and
+their activity from the CRM (never from Mixpanel or your database).

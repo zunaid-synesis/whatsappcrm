@@ -53,6 +53,8 @@ export async function PUT(request: Request) {
     if (restart) {
       row.events_cursor = null
       row.last_error = null
+      // App users start over too (another project's people).
+      row.app_state = {}
     }
     const { data, error } = await db.from('data_sources').upsert(row, { onConflict: 'account_id,kind' }).select('id').single()
     if (error || !data) throw error ?? new Error('save failed')
@@ -66,7 +68,10 @@ export async function PUT(request: Request) {
 export async function DELETE() {
   try {
     const { accountId } = await requireRole('admin')
-    await supabaseAdmin().from('data_sources').delete().eq('account_id', accountId).eq('kind', 'mixpanel')
+    const db = supabaseAdmin()
+    await db.from('data_sources').delete().eq('account_id', accountId).eq('kind', 'mixpanel')
+    // Its app users and their events go with it.
+    await db.from('app_users').delete().eq('account_id', accountId).eq('source', 'mixpanel')
     return NextResponse.json({ ok: true })
   } catch (err) {
     return toErrorResponse(err)

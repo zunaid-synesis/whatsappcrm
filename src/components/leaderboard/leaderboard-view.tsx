@@ -9,6 +9,7 @@ import { format } from 'date-fns';
 import { Button } from '@/components/ui/button';
 import { api } from '@/components/leads/shared';
 import { useCan } from '@/hooks/use-can';
+import { usePermissions } from '@/hooks/use-permissions';
 import { getDateLocale } from '@/i18n/date-locale';
 import { formatCurrency } from '@/lib/currency';
 import { METRICS, PERIODS, TARGET_METRICS, targetFor, type Metric, type Period, type TargetMetric } from '@/lib/leaderboard/core';
@@ -25,6 +26,8 @@ export function LeaderboardView() {
   const t = useTranslations('Leaderboard');
   const dateLocale = getDateLocale(useLocale());
   const isAdmin = useCan('edit-settings');
+  const { can, loaded } = usePermissions();
+  const allowed = can('leaderboard.view');
   const [period, setPeriod] = useState<Period>('month');
   const [metric, setMetric] = useState<Metric>('won');
   const [data, setData] = useState<{ key: string; board: Data } | null>(null);
@@ -32,11 +35,12 @@ export function LeaderboardView() {
   const key = `${period}:${metric}`;
 
   const load = useCallback(() => {
+    if (!allowed) return;
     const k = `${period}:${metric}`;
     api<Data>(`/api/leaderboard?period=${period}&metric=${metric}&tz=${encodeURIComponent(tz())}`, { cache: 'no-store' })
       .then((board) => setData({ key: k, board }))
       .catch((err: Error) => toast.error(err.message));
-  }, [period, metric]);
+  }, [period, metric, allowed]);
   useEffect(load, [load]);
 
   const board = data?.key === key ? data.board : null;
@@ -48,6 +52,8 @@ export function LeaderboardView() {
   };
   const me = board?.rows.find((r) => r.user_id === board.me) ?? null;
   const myTargets = board && me ? TARGET_METRICS.map((m) => ({ m, target: targetFor(board.targets, m, period, me.user_id), done: me[m] })).filter((x) => x.target !== null) : [];
+
+  if (loaded && !allowed) return <p className="p-6 text-sm text-muted-foreground">{t('noAccess')}</p>;
 
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-4 p-4 lg:p-6">

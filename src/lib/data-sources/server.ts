@@ -27,6 +27,7 @@ import {
   type WebhookPayload,
 } from './core'
 import { engage, exportEvents, type MixpanelProfile } from './mixpanel'
+import { APP_SOURCE_COLUMNS, syncAppUsers, type AppSourceRow } from '@/lib/app-users/server'
 
 export interface DataSourceRow {
   id: string
@@ -342,7 +343,7 @@ export async function recomputeAccount(db: SupabaseClient, accountId: string): P
   return recomputeLeads(db, accountId, ids)
 }
 
-/** The cron step: sync every enabled Mixpanel connection that is due. */
+/** The cron step: sync every enabled Mixpanel or database connection that is due (and App users for each). */
 export async function runDataSourceSync(opts: { db?: SupabaseClient; budgetMs?: number } = {}): Promise<number> {
   const db = opts.db ?? supabaseAdmin()
   const deadline = Date.now() + (opts.budgetMs ?? 20_000)
@@ -352,7 +353,7 @@ export async function runDataSourceSync(opts: { db?: SupabaseClient; budgetMs?: 
     const { data } = await db
       .from('data_sources')
       .select(SOURCE_COLUMNS)
-      .eq('kind', 'mixpanel')
+      .in('kind', ['mixpanel', 'database'])
       .eq('enabled', true)
       .or(`next_sync_at.is.null,next_sync_at.lte.${nowIso}`)
       .order('next_sync_at', { ascending: true, nullsFirst: true })
@@ -367,10 +368,22 @@ export async function runDataSourceSync(opts: { db?: SupabaseClient; budgetMs?: 
         .or(`next_sync_at.is.null,next_sync_at.lte.${nowIso}`)
         .select('id')
       if (!claimed?.length) continue
+      // App users: every account in your app (Mixpanel profiles or your database).
+      const appUsers = async () => {
+        const { data: row } = await db.from('data_sources').select(APP_SOURCE_COLUMNS).eq('id', s.id).maybeSingle()
+        if (row) await syncAppUsers(db, row as AppSourceRow, deadline).catch((err) => console.error('[app-users] sync failed:', err))
+      }
+      if ((s.kind as string) === 'database') {
+        await appUsers()
+        done++
+        continue
+      }
       try {
         await syncMixpanel(db, s)
         done++
+        await appUsers()
       } catch (err) {
+        await appUsers()
         await db
           .from('data_sources')
           .update({ last_error: syncErrorText(err), next_sync_at: new Date(Date.now() + s.sync_every_minutes * 60_000).toISOString(), updated_at: new Date().toISOString() })

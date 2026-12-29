@@ -9,6 +9,19 @@ Versions follow [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Pre-1.0, `MINOR` bumps cover new modules; `PATCH` bumps cover bug fixes
 and polish.
 
+## [Unreleased] — App users
+
+**Migration required:** `106_app_users.sql`. New packages: `pg`, `mysql2`.
+
+- App users menu: every account created in your app, synced from Mixpanel
+  (all profiles) or read from your Postgres / MySQL database, with search,
+  filters and a side panel of their activity (events you pick, durations,
+  recordings, transcripts).
+- Linked to leads by app user id, phone or email; call or email anyone
+  (a lead is made, owned by you, when they aren't one yet).
+- New permission "See app users" (Admin and Team lead) and lead source "App".
+- The leaderboard now needs "See the leaderboard" (agents have it).
+
 ## [Unreleased] — Leaderboard (CC13)
 
 **Migration required:** `105_leaderboard.sql`.

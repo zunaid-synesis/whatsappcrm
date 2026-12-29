@@ -927,3 +927,26 @@ Built ahead of CC2–CC9 at the owner's request. Migration 095. Guide:
 - Incentive rules: title, details, optional metric and period, shown or
   hidden; shown as cards at the top of the board. The CRM pays nothing.
 - Migration 105.
+
+## Sprint 29 — App users
+- Menu → App users (permission "See app users"; Admin and Team lead by
+  default): every account created in your app, newest first. Search by
+  name, email, phone or id; filter by sign-up date, recent activity, lead
+  or not, source; sort; 50 per page; counts at the top.
+- Side panel: profile, details, linked lead (stage, owner), totals per
+  event (count and time), and the activity timeline: each event's time,
+  duration, extra details, recording (plays audio/video links inline) and
+  transcript. Older activity on demand.
+- Call / Email from the panel. Not a lead yet: after a confirm, a lead is
+  made (source "App", owned by you) and linked, then the call screen or
+  email opens. Picked users who are leads can get a bulk email.
+- Sync from Mixpanel: all profiles once a day, profiles seen since the last
+  sync in between; the events you pick, with duration / recording /
+  transcript properties.
+- Sync from your database: Postgres or MySQL, admin-written accounts and
+  events queries with :since, read-only transaction, 15 s limit, 5,000 rows
+  a batch, public hosts only, address stored encrypted; Test button.
+- Linking: by app user id, phone or email, only on a single match; leads
+  added later get linked on later syncs. The sync never creates leads.
+- Fix: the leaderboard now needs "See the leaderboard".
+- Migration 106. New packages pg and mysql2.

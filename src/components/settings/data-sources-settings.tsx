@@ -16,6 +16,7 @@ const MATCH_FIELDS: LeadMatchField[] = ['phone', 'email', 'app_user_id'];
 const FIELD_LABEL: Record<LeadMatchField, 'fieldPhone' | 'fieldEmail' | 'fieldAppUserId'> = { phone: 'fieldPhone', email: 'fieldEmail', app_user_id: 'fieldAppUserId' };
 const DEFAULT_PROP: Record<LeadMatchField, string> = { phone: '$phone', email: '$email', app_user_id: '' };
 import { SettingsPanelHead } from './settings-panel-head';
+import { AppUsersSettings } from './app-users-settings';
 
 const SELECT = 'h-9 w-full rounded-md border border-input bg-background px-2 text-sm disabled:opacity-60';
 
@@ -605,6 +606,8 @@ Content-Type: application/json
           </div>
         </CardContent>
       </Card>
+
+      <AppUsersSettings />
     </div>
   );
 }

@@ -45,6 +45,7 @@ import {
   ListFilter,
   Sun,
   Trophy,
+  Smartphone,
 } from "lucide-react";
 import type { AccountRole } from "@/lib/auth/roles";
 
@@ -119,7 +120,8 @@ const navItems: NavItem[] = [
   { href: "/tasks", labelKey: "tasks", icon: ListChecks },
   { href: "/calls", labelKey: "calls", icon: PhoneCall },
   { href: "/filters", labelKey: "filters", icon: ListFilter, perm: "leads.filter" },
-  { href: "/leaderboard", labelKey: "leaderboard", icon: Trophy },
+  { href: "/app-users", labelKey: "appUsers", icon: Smartphone, perm: "app_users.view" },
+  { href: "/leaderboard", labelKey: "leaderboard", icon: Trophy, perm: "leaderboard.view" },
   { href: "/email", labelKey: "email", icon: Mail },
   { href: "/duplicates", labelKey: "duplicates", icon: Copy },
   { href: "/notifications", labelKey: "notifications", icon: Bell },
