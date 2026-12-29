@@ -158,7 +158,7 @@ export default function NotificationsPage() {
       } else if (n.meeting_id) {
         router.push("/calendar");
       } else if (n.type === "lead_new" || n.type === "lead_follow_up") {
-        router.push(n.lead_id ? `/leads?lead=${n.lead_id}` : "/leads?owner=none");
+        router.push(n.lead_id ? `/leads?lead=${n.lead_id}` : n.actor_user_id ? "/leads?owner=me" : "/leads?owner=none");
       } else if (n.type === "task_due" || n.type === "task_assigned") {
         router.push(n.lead_id ? `/leads?lead=${n.lead_id}` : "/tasks");
       }

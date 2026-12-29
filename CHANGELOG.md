@@ -9,6 +9,14 @@ Versions follow [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Pre-1.0, `MINOR` bumps cover new modules; `PATCH` bumps cover bug fixes
 and polish.
 
+## [Unreleased] — Filters menu (CC8)
+
+**Migration required:** `102_saved_filters.sql`.
+
+- Filters menu: AND / OR conditions on lead, call, task, tag, custom field
+  and app activity data; saved and shared filters.
+- Act on results: call in order, bulk assign, export CSV.
+
 ## [Unreleased] — Calls menu, recordings and QA (CC6 + CC7)
 
 **Migration required:** `101_call_activity_qa.sql` (also creates the private

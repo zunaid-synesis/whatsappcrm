@@ -858,3 +858,16 @@ Built ahead of CC2–CC9 at the owner's request. Migration 095. Guide:
 - QA: reviewers score calls against the scorecard and leave a comment;
   agents see their own scores and average.
 - Migration 101.
+
+## Sprint 25 — CC8: Filters menu
+- New **Filters** menu (for roles with "Use the Filters menu"): build
+  groups of conditions joined by AND / OR on lead and contact fields,
+  stage and stage type, owner, source and campaign, dates (last / next
+  N days, before, after, on), calls (count, connected, last call, last
+  outcome), open and overdue tasks, tags, custom fields and app activity.
+- Save filters, keep them private or share them with the team (results
+  are always limited to the leads each person can see).
+- From the results: open a lead, call them one after another, assign
+  them all (or the picked ones) to a teammate ("Assign and pull back
+  leads"), or export a CSV ("Export leads").
+- Migration 102.

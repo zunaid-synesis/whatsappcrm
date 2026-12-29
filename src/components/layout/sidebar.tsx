@@ -1,5 +1,7 @@
 "use client";
 
+import { usePermissions } from "@/hooks/use-permissions";
+import type { Permission } from "@/lib/auth/permissions";
 import { useDuplicateCount } from "@/hooks/use-duplicate-count";
 import { BrandMark } from "@/components/brand-mark";
 import Link from "next/link";
@@ -40,6 +42,7 @@ import {
   Copy,
   ListChecks,
   PhoneCall,
+  ListFilter,
 } from "lucide-react";
 import type { AccountRole } from "@/lib/auth/roles";
 
@@ -102,6 +105,8 @@ interface NavItem {
    * Purely informational — doesn't affect routing or access.
    */
   beta?: boolean;
+  /** Shown only to members with this permission. */
+  perm?: Permission;
 }
 
 const navItems: NavItem[] = [
@@ -110,6 +115,7 @@ const navItems: NavItem[] = [
   { href: "/leads", labelKey: "leads", icon: Target },
   { href: "/tasks", labelKey: "tasks", icon: ListChecks },
   { href: "/calls", labelKey: "calls", icon: PhoneCall },
+  { href: "/filters", labelKey: "filters", icon: ListFilter, perm: "leads.filter" },
   { href: "/email", labelKey: "email", icon: Mail },
   { href: "/duplicates", labelKey: "duplicates", icon: Copy },
   { href: "/notifications", labelKey: "notifications", icon: Bell },
@@ -153,6 +159,7 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
   const emailUnread = useEmailUnread(!!profile);
   const duplicateCount = useDuplicateCount(!!profile);
   const tasksDue = useTasksDue(!!profile);
+  const { can } = usePermissions();
   // Only surface the account-name strip when it actually carries
   // information. A solo user's personal account is named after them
   // (the 017 signup trigger seeds it from `full_name`), so showing it
@@ -241,7 +248,7 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
         {/* Main navigation */}
         <nav className="flex-1 overflow-y-auto px-3 py-4">
           <ul className="flex flex-col gap-1">
-            {navItems.map((item) => {
+            {navItems.filter((item) => !item.perm || can(item.perm)).map((item) => {
               // The Inbox row is "All chats": active on /inbox itself, not
               // on the channel inboxes listed under it.
               const isActive =
