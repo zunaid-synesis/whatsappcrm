@@ -44,6 +44,17 @@ beforeAll(async () => {
   await db.query(`INSERT INTO app_user_events (account_id, app_user_id, external_id, name, occurred_at, duration_seconds) VALUES ($1, $2, 'e1', 'Meeting ended', now(), 60)`, [ACC, rows[0].id])
 })
 
+describe('migration 107', () => {
+  it('adds the matching settings and how each link was made', async () => {
+    const { rows: u } = await db.query<{ id: string }>(`INSERT INTO app_users (account_id, source, external_id) VALUES ($1, 'mixpanel', 'm107') RETURNING id`, [ACC])
+    await db.exec(readFileSync(join(process.cwd(), 'supabase/migrations/107_app_user_matching.sql'), 'utf8'))
+    await db.query(`UPDATE accounts SET app_user_match = '{"name": false}' WHERE id = $1`, [ACC])
+    await db.query(`UPDATE app_users SET link_method = 'rule:plan' WHERE id = $1`, [u[0].id])
+    await expect(db.query(`UPDATE app_users SET link_method = repeat('x', 200) WHERE id = $1`, [u[0].id])).rejects.toThrow(/check/i)
+    await db.query(`DELETE FROM app_users WHERE id = $1`, [u[0].id])
+  })
+})
+
 describe('migration 106', () => {
   it('only people with "View app users" see app users and events', async () => {
     expect(await as(A, `SELECT 1 FROM app_users`)).toHaveLength(1)

@@ -3,10 +3,12 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { decrypt } from '@/lib/whatsapp/encryption'
 import { accountCountry } from '@/lib/phone/account-country'
-import { exportWindow, matchKey, normalizeMixpanel, syncErrorText, type AppEvent } from '@/lib/data-sources/core'
+import { exportWindow, normalizeMixpanel, syncErrorText, type AppEvent } from '@/lib/data-sources/core'
 import { engagePage, exportEvents, MixpanelError } from '@/lib/data-sources/mixpanel'
 import {
   MAX_ROWS,
+  allowedMethods,
+  normalizeMatch,
   accountsTimeColumn,
   mixpanelEventToApp,
   normalizeMixpanelApp,
@@ -20,6 +22,7 @@ import {
   type DatabaseConfig,
 } from './core'
 import { runReadQuery } from './database'
+import { findMatches, indexLeads, type MatchLeadRow, type MatchUserRow } from './match'
 
 export type AppSource = 'mixpanel' | 'database'
 
@@ -106,45 +109,63 @@ export async function storeAppEvents(db: SupabaseClient, accountId: string, sour
  * when exactly one lead matches). Checks unlinked users, oldest check first,
  * so leads added later get linked too.
  */
-export async function linkAppUsers(db: SupabaseClient, accountId: string, max = 1000): Promise<number> {
-  const { data: users } = await db
-    .from('app_users')
-    .select('id, external_id, email, phone')
-    .eq('account_id', accountId)
-    .is('lead_id', null)
-    .order('link_checked_at', { ascending: true, nullsFirst: true })
-    .limit(max)
-  if (!users?.length) return 0
-  const country = await accountCountry(db, accountId)
-  const byPhone = new Map<string, Set<string>>()
-  const byEmail = new Map<string, Set<string>>()
-  const byAppId = new Map<string, Set<string>>()
-  const add = (m: Map<string, Set<string>>, k: string | null, id: string) => {
-    if (!k) return
-    if (!m.has(k)) m.set(k, new Set())
-    m.get(k)!.add(id)
-  }
-  for (let from = 0; from < 50_000; from += 1000) {
-    const { data, error } = await db.from('leads').select('id, phone, email, app_user_id').eq('account_id', accountId).order('created_at').range(from, from + 999)
+/**
+ * Link app users to leads, checking every app user each time (rules in ./match). Links a changed setting no longer
+ * allows are undone (except ones made by hand). Also fills the lead's app user id when it is empty.
+ */
+export async function linkAppUsers(db: SupabaseClient, accountId: string): Promise<number> {
+  const [{ data: acc }, country] = await Promise.all([db.from('accounts').select('app_user_match').eq('id', accountId).maybeSingle(), accountCountry(db, accountId)])
+  const cfg = normalizeMatch(acc?.app_user_match)
+  const allowed = allowedMethods(cfg)
+
+  const leads: MatchLeadRow[] = []
+  for (let from = 0; from < 100_000; from += 1000) {
+    const { data, error } = await db.from('leads').select('id, name, phone, email, company, app_user_id').eq('account_id', accountId).order('id').range(from, from + 999)
     if (error) throw error
-    for (const l of (data ?? []) as { id: string; phone: string | null; email: string | null; app_user_id: string | null }[]) {
-      add(byPhone, matchKey('phone', l.phone, country), l.id)
-      add(byEmail, matchKey('email', l.email, country), l.id)
-      add(byAppId, l.app_user_id ? l.app_user_id.trim() : null, l.id)
-    }
+    leads.push(...((data ?? []) as MatchLeadRow[]))
     if (!data || data.length < 1000) break
   }
-  const one = (s: Set<string> | undefined) => (s && s.size === 1 ? [...s][0] : null)
-  let linked = 0
-  for (const u of users as { id: string; external_id: string; email: string | null; phone: string | null }[]) {
-    const lead = one(byAppId.get(u.external_id)) ?? one(byPhone.get(matchKey('phone', u.phone, country) ?? '')) ?? one(byEmail.get(matchKey('email', u.email, country) ?? ''))
-    if (!lead) continue
-    const { error } = await db.from('app_users').update({ lead_id: lead }).eq('id', u.id).is('lead_id', null)
-    if (!error) linked++
+  const cols = `id, external_id, name, email, phone, lead_id, link_method${cfg.rules.length ? ', properties' : ''}`
+  const users: MatchUserRow[] = []
+  for (let from = 0; from < 300_000; from += 1000) {
+    const { data, error } = await db.from('app_users').select(cols).eq('account_id', accountId).order('id').range(from, from + 999)
+    if (error) throw error
+    users.push(...((data ?? []) as unknown as MatchUserRow[]))
+    if (!data || data.length < 1000) break
   }
-  const ids = users.map((u) => u.id as string)
-  const now = new Date().toISOString()
-  for (let i = 0; i < ids.length; i += 200) await db.from('app_users').update({ link_checked_at: now }).in('id', ids.slice(i, i + 200))
+
+  // Undo links a setting no longer allows.
+  const undo = users.filter((u) => u.lead_id && !allowed.has(u.link_method ?? 'email'))
+  for (let i = 0; i < undo.length; i += 200)
+    await db.from('app_users').update({ lead_id: null, link_method: null }).in('id', undo.slice(i, i + 200).map((u) => u.id))
+  for (const u of undo) u.lead_id = null
+
+  const found = findMatches(users, indexLeads(leads, country), cfg, country)
+  const byLead = new Map<string, { method: string; ids: string[] }[]>()
+  for (const [uid, m] of found) {
+    const list = byLead.get(m.lead) ?? []
+    const g = list.find((x) => x.method === m.method)
+    if (g) g.ids.push(uid)
+    else list.push({ method: m.method, ids: [uid] })
+    byLead.set(m.lead, list)
+  }
+  let linked = 0
+  for (const [lead, groups] of byLead)
+    for (const g of groups) {
+      const { error } = await db.from('app_users').update({ lead_id: lead, link_method: g.method }).in('id', g.ids).is('lead_id', null)
+      if (!error) linked += g.ids.length
+    }
+
+  // Leads with exactly one app user and no app user id yet get it (the lead's app activity uses it).
+  const perLead = new Map<string, string[]>()
+  for (const u of users) {
+    const lead = u.lead_id ?? found.get(u.id)?.lead
+    if (lead) perLead.set(lead, [...(perLead.get(lead) ?? []), u.external_id])
+  }
+  const leadById = new Map(leads.map((l) => [l.id, l]))
+  for (const [lead, ext] of perLead)
+    if (ext.length === 1 && leadById.get(lead) && !leadById.get(lead)!.app_user_id?.trim())
+      await db.from('leads').update({ app_user_id: ext[0] }).eq('id', lead).eq('account_id', accountId).is('app_user_id', null)
   return linked
 }
 

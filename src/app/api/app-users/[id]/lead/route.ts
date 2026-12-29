@@ -41,7 +41,7 @@ export async function POST(_request: Request, { params }: { params: Promise<{ id
     })
     if (result.status === 'exists' || !result.lead) return NextResponse.json({ error: 'Could not make the lead. Try again.' }, { status: 409 })
     const lead = result.lead
-    await db.from('app_users').update({ lead_id: lead.id }).eq('id', u.id)
+    await db.from('app_users').update({ lead_id: lead.id, link_method: 'manual' }).eq('id', u.id)
     if (!lead.app_user_id) await db.from('leads').update({ app_user_id: u.external_id }).eq('id', lead.id).is('app_user_id', null)
     return NextResponse.json({ lead: { id: lead.id, contact_id: lead.contact_id, email: lead.email }, created: result.status === 'created' })
   } catch (err) {

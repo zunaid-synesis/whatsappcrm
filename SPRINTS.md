@@ -950,3 +950,22 @@ Built ahead of CC2–CC9 at the owner's request. Migration 095. Guide:
   added later get linked on later syncs. The sync never creates leads.
 - Fix: the leaderboard now needs "See the leaderboard".
 - Migration 106. New packages pg and mysql2.
+
+## Sprint 30 — App users fixes
+- Side panel: proper padding (no longer cut off at the edges or under the
+  close button); long property values wrap.
+- App users list sorted by last seen first by default.
+- Matching with leads, every sync checks all app users (it used to check
+  1,000 per sync). Admins choose what to match on in Settings → Data
+  sources → App users → Match with leads: app user id, phone, email, name
+  (full names of two words or more, only when one lead and one app user
+  have it) and their own rules ("app property = lead field": phone,
+  email, name, company, app user id). A value links only when exactly one
+  lead has it. Turning a rule off undoes its links; links made by hand
+  stay. The panel shows how each person was linked. A lead with one
+  linked app user gets its app user id filled in.
+- Send buttons stay on the right in dialogs on every screen size.
+- Migration 107.
+
+## Sprint 31 — Email templates (planned, see docs/call-center-plan.md CC15)
+

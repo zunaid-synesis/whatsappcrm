@@ -9,7 +9,16 @@ Versions follow [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Pre-1.0, `MINOR` bumps cover new modules; `PATCH` bumps cover bug fixes
 and polish.
 
-## [Unreleased] — App users
+## [Unreleased] — App users fixes
+
+**Migration required:** `107_app_user_matching.sql`.
+
+- App users side panel no longer cut off; list sorted by last seen first.
+- Matching with leads checks every app user and can use app user id, phone,
+  email, name and your own property rules (Settings → Data sources → App users).
+- Send buttons stay on the right in dialogs on small screens.
+
+## [Released] — App users
 
 **Migration required:** `106_app_users.sql`. New packages: `pg`, `mysql2`.
 

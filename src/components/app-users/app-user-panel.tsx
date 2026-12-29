@@ -14,6 +14,7 @@ import { api } from '@/components/leads/shared';
 import { EmailComposeDialog, type ComposeTarget } from '@/components/email/email-compose-dialog';
 import { getDateLocale } from '@/i18n/date-locale';
 import type { AppUserRow, LeadBrief } from '@/lib/app-users/list';
+import { methodLabel } from '@/components/settings/app-user-matching';
 
 interface AppEvent {
   id: string;
@@ -58,6 +59,7 @@ export function AppUserPanel({ id, onClose, onChanged }: { id: string | null; on
 
 function Body({ id, onChanged }: { id: string; onChanged: () => void }) {
   const t = useTranslations('AppUsers');
+  const ts = useTranslations('AppUsersSettings');
   const router = useRouter();
   const dateLocale = getDateLocale(useLocale());
   const [d, setD] = useState<Detail | null>(null);
@@ -119,10 +121,10 @@ function Body({ id, onChanged }: { id: string; onChanged: () => void }) {
   const props = Object.entries(u.properties ?? {});
 
   return (
-    <div className="flex flex-col gap-4 pb-6">
-      <SheetHeader className="px-0">
-        <SheetTitle className="truncate">{label}</SheetTitle>
-        <div className="space-y-0.5 text-sm text-muted-foreground">
+    <div className="flex min-w-0 flex-col gap-4 p-4 pb-8">
+      <SheetHeader className="p-0">
+        <SheetTitle className="truncate pr-8 text-lg">{label}</SheetTitle>
+        <div className="min-w-0 space-y-0.5 break-words text-sm text-muted-foreground">
           {u.email && <p className="truncate">{u.email}</p>}
           {u.phone && <p>{u.phone}</p>}
           <p className="text-xs">
@@ -155,7 +157,10 @@ function Body({ id, onChanged }: { id: string; onChanged: () => void }) {
         )}
       </div>
       {u.lead ? (
-        <p className="text-xs text-muted-foreground">{t('leadLine', { stage: u.lead.stage ?? '–', owner: u.lead.owner_name ?? t('nobody') })}</p>
+        <p className="text-xs text-muted-foreground">
+          {t('leadLine', { stage: u.lead.stage ?? '–', owner: u.lead.owner_name ?? t('nobody') })}
+          {u.link_method && ` · ${t('linkedBy', { how: methodLabel(ts, u.link_method) })}`}
+        </p>
       ) : (
         <p className="text-xs text-muted-foreground">{t('notLeadHint')}</p>
       )}
@@ -165,7 +170,7 @@ function Body({ id, onChanged }: { id: string; onChanged: () => void }) {
           <h3 className="mb-2 text-sm font-semibold">{t('summary')}</h3>
           <div className="flex flex-wrap gap-2">
             {d.summary.map((s) => (
-              <span key={s.name} className="rounded-lg border border-border px-2 py-1 text-xs">
+              <span key={s.name} className="max-w-full rounded-lg border border-border px-2 py-1 text-xs [overflow-wrap:anywhere]">
                 <span className="font-medium">{s.name}</span> <span className="tabular-nums text-muted-foreground">×{s.count}</span>
                 {s.seconds > 0 && <span className="tabular-nums text-muted-foreground"> · {formatDuration(s.seconds)}</span>}
               </span>
@@ -180,11 +185,11 @@ function Body({ id, onChanged }: { id: string; onChanged: () => void }) {
             {t('details', { count: props.length })}
           </button>
           {showProps && (
-            <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-xs">
+            <dl className="mt-2 grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-x-3 gap-y-1 text-xs">
               {props.map(([k, v]) => (
                 <div key={k} className="contents">
-                  <dt className="text-muted-foreground">{k.replace(/^\$/, '')}</dt>
-                  <dd className="break-words">{Array.isArray(v) ? v.join(', ') : String(v)}</dd>
+                  <dt className="break-words text-muted-foreground">{k.replace(/^\$/, '')}</dt>
+                  <dd className="break-words [overflow-wrap:anywhere]">{Array.isArray(v) ? v.join(', ') : String(v)}</dd>
                 </div>
               ))}
             </dl>
@@ -197,12 +202,12 @@ function Body({ id, onChanged }: { id: string; onChanged: () => void }) {
         {d.events.length === 0 ? (
           <p className="text-sm text-muted-foreground">{t('noActivity')}</p>
         ) : (
-          <ol className="space-y-3 border-l border-border pl-4">
+          <ol className="ml-1.5 min-w-0 space-y-3 border-l border-border pl-4">
             {d.events.map((e) => {
               const dur = e.duration_seconds === null ? null : Number(e.duration_seconds);
               const extra = Object.entries(e.properties ?? {}).slice(0, 6);
               return (
-                <li key={e.id} className="relative">
+                <li key={e.id} className="relative min-w-0 [overflow-wrap:anywhere]">
                   <span className="absolute -left-[21px] top-1.5 size-2.5 rounded-full border-2 border-background bg-primary" />
                   <div className="flex flex-wrap items-baseline justify-between gap-x-2">
                     <span className="text-sm font-medium">{e.name}</span>

@@ -13,6 +13,7 @@ import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
 import { api } from '@/components/leads/shared';
+import { AppUserMatching } from './app-user-matching';
 import { MIXPANEL_APP_DEFAULTS, type DatabaseConfig, type MixpanelAppConfig } from '@/lib/app-users/core';
 
 interface Last {
@@ -303,6 +304,8 @@ export function AppUsersSettings() {
                 </Button>
               </div>
             )}
+
+            {(s.database || s.mixpanel?.app.enabled) && <AppUserMatching />}
           </>
         )}
       </CardContent>

@@ -5185,7 +5185,8 @@
     "details": "Detalhes do perfil ({count})",
     "noActivity": "Ainda sem atividade. Escolha quais eventos guardar em Configurações → Fontes de dados → Usuários do app.",
     "transcript": "Transcrição",
-    "older": "Ver anteriores"
+    "older": "Ver anteriores",
+    "linkedBy": "vinculado por {how}"
   },
   "AppUsersSettings": {
     "title": "Usuários do app",
@@ -5244,6 +5245,36 @@
     "confirmRemoveMp": "Parar de sincronizar usuários do Mixpanel e apagá-los do CRM com a atividade? O Mixpanel não é alterado.",
     "cronNote": "As sincronizações rodam com a tarefa de fontes de dados no cron-job.org (/api/data-sources/cron).",
     "syncNow": "Sincronizar agora",
-    "syncStarted": "Sincronização iniciada."
+    "syncStarted": "Sincronização iniciada.",
+    "matchTitle": "Vincular com leads",
+    "matchHint": "Cada sincronização compara todos os usuários do app com seus leads. Um valor só vincula se exatamente um lead o tiver. Desligar uma regra desfaz os vínculos dela (os feitos à mão ficam).",
+    "match_app_id": "Id do usuário do app",
+    "match_app_id_hint": "O “id do usuário do app” do lead é igual ao id da conta.",
+    "match_phone": "Telefone",
+    "match_phone_hint": "Mesmo número, em qualquer formato.",
+    "match_email": "Email",
+    "match_email_hint": "Mesmo endereço, sem diferenciar maiúsculas.",
+    "match_name": "Nome",
+    "match_name_hint": "Nome completo (duas palavras ou mais), só quando um lead e um usuário o têm.",
+    "matchRules": "Suas regras: propriedade do app = campo do lead",
+    "removeRule": "Remover regra",
+    "ruleProperty": "Propriedade do app",
+    "ruleField": "Campo do lead",
+    "addRule": "Adicionar",
+    "leadField_phone": "Telefone do lead",
+    "leadField_email": "Email do lead",
+    "leadField_name": "Nome do lead",
+    "leadField_company": "Empresa do lead",
+    "leadField_app_user_id": "Id do usuário do app do lead",
+    "linkedByMethod": "{count} vinculados: {detail}",
+    "linkedNone": "Nenhum usuário vinculado ainda.",
+    "matchSave": "Salvar e vincular agora",
+    "matchSaved": "Salvo. {count, plural, =0 {Nenhum vínculo novo.} one {# vínculo novo.} other {# vínculos novos.}}",
+    "method_app_id": "id do usuário",
+    "method_phone": "telefone",
+    "method_email": "email",
+    "method_name": "nome",
+    "method_manual": "à mão",
+    "method_rule": "{property}"
   }
 }

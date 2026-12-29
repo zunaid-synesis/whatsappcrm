@@ -41,7 +41,7 @@ export function AppUsersView() {
   const [linked, setLinked] = useState('');
   const [signed, setSigned] = useState('');
   const [active, setActive] = useState('');
-  const [sort, setSort] = useState('signed_up');
+  const [sort, setSort] = useState('last_seen');
   const [page, setPage] = useState(0);
   const [data, setData] = useState<{ key: string; list: ListData } | null>(null);
   const [openId, setOpenId] = useState<string | null>(null);
@@ -154,8 +154,8 @@ export function AppUsersView() {
           </select>
         )}
         <select className={cn(selectCls, 'ml-auto')} aria-label={t('sortBy')} value={sort} onChange={(e) => setFilter(setSort)(e.target.value)}>
-          <option value="signed_up">{t('sortSignedUp')}</option>
           <option value="last_seen">{t('sortLastSeen')}</option>
+          <option value="signed_up">{t('sortSignedUp')}</option>
           <option value="name">{t('sortName')}</option>
         </select>
       </div>

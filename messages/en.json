@@ -5185,7 +5185,8 @@
     "details": "Profile details ({count})",
     "noActivity": "No activity yet. Pick which events to keep in Settings → Data sources → App users.",
     "transcript": "Transcript",
-    "older": "Show older"
+    "older": "Show older",
+    "linkedBy": "linked by {how}"
   },
   "AppUsersSettings": {
     "title": "App users",
@@ -5244,6 +5245,36 @@
     "confirmRemoveMp": "Stop syncing app users from Mixpanel and delete them and their activity from the CRM? Mixpanel is not touched.",
     "cronNote": "Syncs run with the data-source job at cron-job.org (/api/data-sources/cron).",
     "syncNow": "Sync now",
-    "syncStarted": "Sync started."
+    "syncStarted": "Sync started.",
+    "matchTitle": "Match with leads",
+    "matchHint": "Every sync checks all app users against your leads. A value only links when exactly one lead has it. Turning a rule off undoes the links it made (links made by hand stay).",
+    "match_app_id": "App user id",
+    "match_app_id_hint": "The lead's “app user id” equals the account id.",
+    "match_phone": "Phone",
+    "match_phone_hint": "Same number, whatever the format.",
+    "match_email": "Email",
+    "match_email_hint": "Same address, ignoring case.",
+    "match_name": "Name",
+    "match_name_hint": "Full name (two words or more), only when one lead and one app user have it.",
+    "matchRules": "Your own rules: app property = lead field",
+    "removeRule": "Remove rule",
+    "ruleProperty": "App property",
+    "ruleField": "Lead field",
+    "addRule": "Add",
+    "leadField_phone": "Lead phone",
+    "leadField_email": "Lead email",
+    "leadField_name": "Lead name",
+    "leadField_company": "Lead company",
+    "leadField_app_user_id": "Lead app user id",
+    "linkedByMethod": "{count} linked: {detail}",
+    "linkedNone": "No app users linked yet.",
+    "matchSave": "Save and match now",
+    "matchSaved": "Saved. {count, plural, =0 {No new links.} one {# new link.} other {# new links.}}",
+    "method_app_id": "app user id",
+    "method_phone": "phone",
+    "method_email": "email",
+    "method_name": "name",
+    "method_manual": "by hand",
+    "method_rule": "{property}"
   }
 }

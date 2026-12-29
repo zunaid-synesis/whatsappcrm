@@ -4,7 +4,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import type { ListQuery } from './core'
 
 export const PAGE = 50
-const USER_COLUMNS = 'id, source, external_id, name, email, phone, signed_up_at, last_seen_at, lead_id, created_at'
+const USER_COLUMNS = 'id, source, external_id, name, email, phone, signed_up_at, last_seen_at, lead_id, link_method, created_at'
 
 export interface AppUserRow {
   id: string
@@ -16,6 +16,7 @@ export interface AppUserRow {
   signed_up_at: string | null
   last_seen_at: string | null
   lead_id: string | null
+  link_method: string | null
   created_at: string
 }
 

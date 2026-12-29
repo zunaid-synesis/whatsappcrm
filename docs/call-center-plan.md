@@ -26,8 +26,11 @@ What we build on (already live):
 - CC9 lead distribution: live (no migration). Language match isn't used: leads and agents have no language yet.
 - CC10 app activity on the call screen and in the AI briefing: live.
 - CC11 My day and CC12 bulk email: live (migrations 103–104).
-- CC13 leaderboard: committed, waiting for go-live (105).
-- App users menu (accounts from Mixpanel or your database, with activity): committed, waiting for go-live (106).
+- CC13 leaderboard and the App users menu: live (migrations 105–106).
+- App users fixes (side panel, last seen first, matching with leads by
+  id/phone/email/name/your own rules) and Send buttons on the right:
+  committed, waiting for go-live (107).
+- CC15 email templates: planned, not started.
 
 ## Decisions (owner, 2026-12-28)
 - Agents see only leads assigned to them; no unassigned pool for agents.
@@ -167,3 +170,33 @@ What we build on (already live):
 - Same date ranges as the current dashboard. Agents see only their own
   leads (CC2); team leads and admins see everyone and can pick an agent.
 - The choice of view is remembered per person.
+
+## CC15 — Email templates (design view and HTML view)
+- Email → **Templates**: a list of saved email templates (name, subject,
+  last edited, who made it), with search, duplicate and delete. Admins and
+  anyone with a new "Manage email templates" permission can edit; everyone
+  who can send email can use them.
+- Editor with two views of the same template, switchable at any time:
+  - **Design view**: drag-and-drop blocks (heading, text, image, button,
+    divider, spacer, columns, social links, footer), with settings per
+    block (colours, font, size, alignment, padding, link) and a template
+    width and background. Images are uploaded to storage and served over
+    https.
+  - **HTML view**: a code editor for the full HTML. Switching back to
+    design turns known blocks back into blocks; anything else stays as one
+    "custom HTML" block so nothing is lost.
+- Live preview on desktop and phone widths, and **Send test** to your own
+  address.
+- Placeholders as today ({first_name|there}, lead fields, owner name) in
+  subject and body, picked from a menu; the unsubscribe link is always
+  added to bulk sends.
+- Output is email-safe HTML (tables, inline styles) with a plain-text
+  version made automatically. HTML is sanitised (no scripts, forms or
+  event handlers).
+- Use a template from the single email window, the bulk email dialog and
+  automations; the chosen template can still be edited before sending.
+- A few starter templates (welcome, follow-up, meeting reminder,
+  newsletter).
+- New table email_templates (account, name, subject, design JSON, html,
+  text, created_by, timestamps) with RLS; migration needed.
+

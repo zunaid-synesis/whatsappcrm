@@ -360,7 +360,64 @@ export function parseListQuery(p: URLSearchParams): ListQuery {
     linked: linked === 'yes' || linked === 'no' ? linked : null,
     signed: days(p.get('signed')),
     active: days(p.get('active')),
-    sort: sort === 'last_seen' || sort === 'name' ? sort : 'signed_up',
+    sort: sort === 'signed_up' || sort === 'name' ? sort : 'last_seen',
     page: Number.isInteger(page) && page >= 0 && page < 1000 ? page : 0,
   }
+}
+
+// ------------------------------------------------------------
+// Matching app users with leads
+// ------------------------------------------------------------
+
+export const MATCH_LEAD_FIELDS = ['phone', 'email', 'name', 'company', 'app_user_id'] as const
+export type MatchLeadField = (typeof MATCH_LEAD_FIELDS)[number]
+export interface MatchRule {
+  /** App user property (from its profile details). */
+  property: string
+  /** Lead field it should equal. */
+  field: MatchLeadField
+}
+export interface MatchConfig {
+  app_id: boolean
+  phone: boolean
+  email: boolean
+  name: boolean
+  rules: MatchRule[]
+}
+export const MATCH_DEFAULTS: MatchConfig = { app_id: true, phone: true, email: true, name: true, rules: [] }
+
+export function normalizeMatch(raw: unknown): MatchConfig {
+  const r = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>
+  const flag = (k: keyof Omit<MatchConfig, 'rules'>) => (typeof r[k] === 'boolean' ? (r[k] as boolean) : MATCH_DEFAULTS[k])
+  const rules: MatchRule[] = []
+  const seen = new Set<string>()
+  for (const x of Array.isArray(r.rules) ? r.rules : []) {
+    const o = (x && typeof x === 'object' ? x : {}) as Record<string, unknown>
+    const property = typeof o.property === 'string' ? o.property.trim().slice(0, 100) : ''
+    const field = MATCH_LEAD_FIELDS.includes(o.field as MatchLeadField) ? (o.field as MatchLeadField) : null
+    if (!property || !field || seen.has(`${property}|${field}`) || rules.length >= 10) continue
+    seen.add(`${property}|${field}`)
+    rules.push({ property, field })
+  }
+  return { app_id: flag('app_id'), phone: flag('phone'), email: flag('email'), name: flag('name'), rules }
+}
+
+/** "  Ana  María LIMA " → "ana maria lima"; null for one-word names (too common to match on). */
+export function nameKey(v: unknown): string | null {
+  if (typeof v !== 'string' && typeof v !== 'number') return null
+  const s = String(v)
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, ' ')
+    .trim()
+  return s.split(' ').length >= 2 && s.length >= 4 ? s : null
+}
+
+/** Methods a config still allows; links made another way are undone. */
+export function allowedMethods(cfg: MatchConfig): Set<string> {
+  const out = new Set<string>(['manual'])
+  for (const k of ['app_id', 'phone', 'email', 'name'] as const) if (cfg[k]) out.add(k)
+  for (const r of cfg.rules) out.add(`rule:${r.property}`)
+  return out
 }
