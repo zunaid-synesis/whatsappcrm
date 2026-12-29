@@ -11,6 +11,7 @@ import { withPermissions, can, getPermissionContext } from '@/lib/auth/permissio
 import { canSeeLead, leadScopeOf } from '@/lib/leads/visibility'
 import { fireLeadTrigger } from '@/lib/leads/automations'
 import { chooseReason, type ChosenReason } from '@/lib/leads/reasons-server'
+import { setLeadFollowUp } from '@/lib/tasks/server'
 
 const UUID = /^[0-9a-f-]{36}$/i
 type Params = { params: Promise<{ id: string }> }
@@ -134,6 +135,8 @@ export async function PATCH(request: Request, { params }: Params) {
     const { data, error } = await db.from('leads').update(patch).eq('id', id).eq('account_id', accountId).select(LEAD_COLUMNS).single()
     if (error) throw error
     for (const e of events) await logLeadEvent(db, { leadId: id, accountId, userId, ...e })
+    // CC4: the follow-up is a task; keep it in step.
+    if ('follow_up_at' in patch) await setLeadFollowUp(db, { accountId, leadId: id, followUpAt: (patch.follow_up_at as string | null) ?? null, actorId: userId })
     if (patch.stage_id) {
       const saved = data as Lead
       after(() => fireLeadTrigger(db, { accountId, trigger: 'lead_stage_changed', leadId: id, contactId: saved.contact_id, stageId: saved.stage_id }))

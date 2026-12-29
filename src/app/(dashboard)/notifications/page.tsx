@@ -6,7 +6,9 @@ import { createClient } from "@/lib/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { notificationsAccountFilter } from "@/lib/notifications/unread-count";
 import type { Notification } from "@/types";
-import { Bell, CalendarCheck, CalendarClock, CalendarX, CheckCheck, Loader2, Target, UserPlus, AlarmClock } from "lucide-react";
+import { Bell, CalendarCheck, CalendarClock, CalendarX, CheckCheck, Loader2, Target, UserPlus, AlarmClock,
+  ListChecks,
+} from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -23,6 +25,8 @@ const TYPE_ICON: Record<Notification["type"], typeof Bell> = {
   meeting_cancelled: CalendarX,
   lead_new: Target,
   lead_follow_up: AlarmClock,
+  task_due: AlarmClock,
+  task_assigned: ListChecks,
 };
 
 export default function NotificationsPage() {
@@ -155,6 +159,8 @@ export default function NotificationsPage() {
         router.push("/calendar");
       } else if (n.type === "lead_new" || n.type === "lead_follow_up") {
         router.push(n.lead_id ? `/leads?lead=${n.lead_id}` : "/leads?owner=none");
+      } else if (n.type === "task_due" || n.type === "task_assigned") {
+        router.push(n.lead_id ? `/leads?lead=${n.lead_id}` : "/tasks");
       }
     },
     [markRead, router],

@@ -216,7 +216,9 @@ export type NotificationType =
   | 'meeting_rescheduled'
   | 'meeting_cancelled'
   | 'lead_new'
-  | 'lead_follow_up';
+  | 'lead_follow_up'
+  | 'task_due'
+  | 'task_assigned';
 
 export interface Notification {
   id: string;

@@ -22,6 +22,7 @@ import { useCan } from '@/hooks/use-can';
 import { getDateLocale } from '@/i18n/date-locale';
 import { leadLabel } from '@/lib/leads/core';
 import { CustomerNotes } from '@/components/customer/customer-notes';
+import { LeadTasks } from '@/components/tasks/lead-tasks';
 import { CustomerBriefing } from '@/components/customer/customer-briefing';
 import { customerChanged } from '@/components/customer/use-customer';
 import { ConvertLeadDialog } from './convert-lead-dialog';
@@ -350,6 +351,8 @@ function Body({ id, stages, members, onChanged, onClose }: { id: string; stages:
           </Button>
         )}
       </div>
+
+      <LeadTasks leadId={lead.id} contactId={lead.contact_id} label={leadLabel(lead)} members={members} me={me} canWrite={canWrite} onChanged={() => void load()} />
 
       <AppActivity leadId={lead.id} />
 

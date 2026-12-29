@@ -1,4 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
+import { setLeadFollowUp } from '@/lib/tasks/server'
 import { getTranslations } from 'next-intl/server'
 import { fireLeadTrigger } from '@/lib/leads/automations'
 import { logLeadEvent } from '@/lib/leads/server'
@@ -104,6 +105,8 @@ export async function logCall(db: SupabaseClient, call: CallRow, userId: string,
         }
       }
       await db.from('leads').update(patch).eq('id', lead.id)
+      // CC4: the follow-up is a task; this moves it (or makes one, or cancels it).
+      if (input.followUpAt !== undefined) await setLeadFollowUp(db, { accountId: call.account_id, leadId: lead.id as string, followUpAt: input.followUpAt, actorId: userId })
       await logLeadEvent(db, { leadId: lead.id as string, accountId: call.account_id, userId, kind: 'call', to: input.outcome?.key ?? null, body: summary })
       if (movedFrom) await logLeadEvent(db, { leadId: lead.id as string, accountId: call.account_id, userId, kind: 'stage', from: movedFrom, to: input.stageId as string, reason: input.reason ?? null })
       if (input.outcome) await fireLeadTrigger(db, { accountId: call.account_id, trigger: 'call_outcome', leadId: lead.id as string, contactId: call.contact_id, stageId: (patch.stage_id as string | undefined) ?? (lead.stage_id as string), outcome: input.outcome.key })

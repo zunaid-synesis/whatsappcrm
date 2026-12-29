@@ -814,3 +814,18 @@ Built ahead of CC2–CC9 at the owner's request. Migration 095. Guide:
   integration secret) update the call or record a new one for the person
   whose user id they carry, with length and recording link.
 - Migration 098. Guide: docs/softphone.md.
+
+## Sprint 22 — CC4: Tasks
+- New **Tasks** menu: Today, Overdue, Upcoming, No date, Done. People with
+  "See team tasks" can switch to everyone's or one person's tasks. A red
+  badge counts my tasks that are due.
+- A task has a type (Settings → Lead sources → Task types), a description,
+  a due time, a priority, the lead or contact, and who it is for. Only
+  people who can assign leads or see team tasks can give tasks to others.
+- The lead drawer lists the lead's tasks, with Add task.
+- Due tasks remind their person (in-app + push); a task given to someone
+  else notifies them.
+- A lead's follow-up is now a follow-up task, kept in step with the
+  follow-up date (lead drawer, after-call card, new leads). Existing
+  follow-up dates became tasks in the migration.
+- Migration 099.

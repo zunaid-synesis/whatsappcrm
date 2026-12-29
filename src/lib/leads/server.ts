@@ -1,4 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
+import { setLeadFollowUp } from '@/lib/tasks/server'
 import { findOrCreateBookingContact } from '@/lib/calendar/server'
 import { accountCountry } from '@/lib/phone/account-country'
 import { emailKey, samePhone, storablePhone } from '@/lib/phone/normalize'
@@ -253,6 +254,8 @@ export async function createLead(db: SupabaseClient, a: CreateLeadArgs): Promise
     throw error
   }
   await logLeadEvent(db, { leadId: data.id, accountId: a.accountId, userId: a.userId, kind: 'created', to: a.source, body: a.sourceDetail ?? null })
+  // CC4: a follow-up time is a follow-up task.
+  if (a.input.follow_up_at) await setLeadFollowUp(db, { accountId: a.accountId, leadId: data.id as string, followUpAt: a.input.follow_up_at, actorId: a.userId })
   if (roundRobin) await logLeadEvent(db, { leadId: data.id, accountId: a.accountId, userId: null, kind: 'owner', to: ownerId, body: 'round_robin' })
   await fireLeadTrigger(db, { accountId: a.accountId, trigger: 'lead_created', leadId: data.id as string, contactId: (data.contact_id as string | null) ?? null, stageId: data.stage_id as string })
   // Never throws: a failed duplicate check must not block saving a lead.

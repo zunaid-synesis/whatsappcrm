@@ -12,7 +12,7 @@ import { runMeetingReminders } from '@/lib/calendar/reminders'
 import { runCalendarSync } from '@/lib/calendar/sync/run'
 import { runMorningDigests } from '@/lib/calendar/morning'
 import { runLeadSourceSync } from '@/lib/leads/sources/run'
-import { runFollowUpReminders } from '@/lib/calls/reminders'
+import { runTaskReminders } from '@/lib/tasks/server'
 
 // Room for the calendar sync pass (it stops starting work after ~25s).
 export const maxDuration = 60
@@ -57,7 +57,8 @@ export async function GET(request: Request) {
   const digests = await runMorningDigests()
   // Google Sheet rows and the Facebook Lead Ads safety-net check.
   const leadSources = await runLeadSourceSync()
-  const followUps = await runFollowUpReminders()
+  // CC4: due tasks (a lead's follow-up is a task) remind their person.
+  const followUps = await runTaskReminders({ db: supabaseAdmin() })
   const requeued = await requeueStalledExecutions()
 
   const admin = supabaseAdmin()

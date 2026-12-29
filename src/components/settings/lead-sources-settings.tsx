@@ -20,6 +20,7 @@ import { SettingsPanelHead } from './settings-panel-head';
 import { AddSheetDialog } from './add-sheet-dialog';
 import { LeadAssignmentSettings } from './lead-assignment-settings';
 import { StageReasonsSettings } from './stage-reasons-settings';
+import { TaskTypesSettings } from './task-types-settings';
 
 const GOOGLE_CONNECT_URL = `/api/leads/sources/google/connect`;
 
@@ -185,6 +186,7 @@ export function LeadSourcesSettings() {
       <LeadAssignmentSettings />
 
       <StageReasonsSettings />
+      <TaskTypesSettings />
 
       <PhoneCountrySettings />
 

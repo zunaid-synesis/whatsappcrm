@@ -9,6 +9,15 @@ Versions follow [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Pre-1.0, `MINOR` bumps cover new modules; `PATCH` bumps cover bug fixes
 and polish.
 
+## [Unreleased] — Tasks (CC4)
+
+**Migration required:** `099_tasks.sql`.
+
+- Tasks menu with today / overdue / upcoming / no date / done, task types
+  editable in Settings, priorities, reminders when due.
+- Lead follow-ups are follow-up tasks; existing follow-up dates are moved
+  over.
+
 ## [Unreleased] — Softphone connection per person
 
 **Migration required:** `098_phone_connections.sql`.
