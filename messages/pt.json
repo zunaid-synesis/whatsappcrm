@@ -5307,7 +5307,8 @@
     "backfillStarted": "Importação iniciada. Ela roda nas próximas sincronizações.",
     "backfillStopped": "Importação parada.",
     "backfillRunning": "Importando {from} a {to}: até {at}, {count} horas de cadastro preenchidas.",
-    "backfillDone": "Importado {from} a {to}: {count} horas de cadastro preenchidas."
+    "backfillDone": "Importado {from} a {to}: {count} horas de cadastro preenchidas.",
+    "blockedRows": "O firewall do banco de dados bloqueou alguns registros: {stripped} salvos sem propriedades extras, {skipped} ignorados."
   },
   "EmailTemplates": {
     "title": "Modelos de e-mail",

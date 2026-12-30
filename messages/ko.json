@@ -5307,7 +5307,8 @@
     "backfillStarted": "가져오기를 시작했습니다. 다음 동기화부터 진행됩니다.",
     "backfillStopped": "가져오기를 중지했습니다.",
     "backfillRunning": "{from}~{to} 가져오는 중: {at}까지, 가입 시간 {count}개 채움.",
-    "backfillDone": "{from}~{to} 가져옴: 가입 시간 {count}개 채움."
+    "backfillDone": "{from}~{to} 가져옴: 가입 시간 {count}개 채움.",
+    "blockedRows": "데이터베이스 방화벽이 일부 기록을 막았습니다: {stripped}개는 추가 속성 없이 저장, {skipped}개는 제외."
   },
   "EmailTemplates": {
     "title": "이메일 템플릿",

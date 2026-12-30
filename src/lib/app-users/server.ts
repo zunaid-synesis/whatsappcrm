@@ -54,22 +54,70 @@ export interface LastSync {
   linked: number
   complete: boolean
   error?: string | null
+  /** Rows the firewall in front of the database blocked: saved without extra properties, or left out. */
+  stripped?: number
+  skipped?: number
 }
 
 // ------------------------------------------------------------
 // Storing
 // ------------------------------------------------------------
 
-/** Retry a database call that got an HTML error page (a passing block or timeout in front of the database). */
+const isHtml = (e: unknown) => {
+  const m = (e as { message?: unknown } | null)?.message
+  return typeof m === 'string' && /^\s*<(!doctype|html)/i.test(m)
+}
+/** Cloudflare's firewall page: the content itself is blocked, so trying the same request again won't help. */
+const isFirewall = (e: unknown) => isHtml(e) && /Attention Required/i.test(String((e as { message: string }).message))
+
+/** Retry a database call that got an HTML error page (a passing timeout or overload in front of the database). */
 async function retry<T extends { error: unknown }>(fn: () => PromiseLike<T>): Promise<T> {
   let r = await fn()
   for (const wait of [1500, 4000]) {
-    const m = (r.error as { message?: unknown } | null)?.message
-    if (!(typeof m === 'string' && /^\s*<(!doctype|html)/i.test(m))) return r
+    if (!isHtml(r.error) || isFirewall(r.error)) return r
     await new Promise((ok) => setTimeout(ok, wait))
     r = await fn()
   }
   return r
+}
+
+/** Rows the firewall would not let through (saved without extra properties, or left out). Reset per sync. */
+export const blockedRows = { stripped: 0, skipped: 0 }
+
+/**
+ * Write rows in batches. When the firewall blocks a batch, split it until the blocked rows are found;
+ * a blocked row is tried once more without its extra properties, then left out. Other errors stop.
+ */
+export async function writeRows<T extends Record<string, unknown>, R>(
+  rows: T[],
+  size: number,
+  write: (batch: T[]) => PromiseLike<{ data: R[] | null; error: unknown }>,
+): Promise<R[]> {
+  const out: R[] = []
+  const run = async (batch: T[], stripped = false): Promise<void> => {
+    const r = await retry(() => write(batch))
+    if (!r.error) {
+      out.push(...(r.data ?? []))
+      return
+    }
+    if (!isFirewall(r.error)) throw r.error
+    if (batch.length > 1) {
+      const half = Math.ceil(batch.length / 2)
+      await run(batch.slice(0, half))
+      await run(batch.slice(half))
+      return
+    }
+    if (!stripped && 'properties' in batch[0]) {
+      blockedRows.stripped++
+      await run([{ ...batch[0], properties: {} }], true)
+      return
+    }
+    if (stripped) blockedRows.stripped--
+    blockedRows.skipped++
+    console.warn('[app-users] a row was blocked by the firewall and left out')
+  }
+  for (let i = 0; i < rows.length; i += size) await run(rows.slice(i, i + size))
+  return out
 }
 
 /**
@@ -115,16 +163,14 @@ export async function upsertAppUsers(db: SupabaseClient, accountId: string, sour
   const withTime = unique.filter((u) => u.signed_up_at)
   const without = unique.filter((u) => !u.signed_up_at).map(({ signed_up_at: _s, ...rest }) => (void _s, rest))
   for (const group of [withTime, without] as Record<string, unknown>[][]) {
-    for (let i = 0; i < group.length; i += 500) {
-      const now = new Date().toISOString()
-      const { data, error } = await retry(() =>
-        db
-          .from('app_users')
-          .upsert(group.slice(i, i + 500).map((u) => ({ account_id: accountId, source, ...u, updated_at: now })), { onConflict: 'account_id,source,external_id' })
-          .select('id, external_id, email, signed_up_at'),
-      )
-      if (error) throw error
-      for (const r of (data ?? []) as { id: string; external_id: string; email: string | null; signed_up_at: string | null }[]) {
+    const now = new Date().toISOString()
+    const data = await writeRows(
+      group.map((u) => ({ account_id: accountId, source, ...u, updated_at: now })),
+      500,
+      (batch) => db.from('app_users').upsert(batch, { onConflict: 'account_id,source,external_id' }).select('id, external_id, email, signed_up_at'),
+    )
+    {
+      for (const r of data as { id: string; external_id: string; email: string | null; signed_up_at: string | null }[]) {
         ids.set(r.external_id, r.id)
         if (index) {
           index.byExt.set(r.external_id, { id: r.id, signed_up_at: r.signed_up_at })
@@ -167,10 +213,7 @@ export async function storeAppEvents(db: SupabaseClient, accountId: string, sour
     rows.set(`${appUserId}|${e.external_id}`, { account_id: accountId, app_user_id: appUserId, ...rest })
   }
   const list = [...rows.values()]
-  for (let i = 0; i < list.length; i += 200) {
-    const { error } = await retry(() => db.from('app_user_events').upsert(list.slice(i, i + 200), { onConflict: 'app_user_id,external_id' }))
-    if (error) throw error
-  }
+  await writeRows(list, 200, (batch) => db.from('app_user_events').upsert(batch, { onConflict: 'app_user_id,external_id' }).select('id'))
   // Keep each person's event summary current, so search finds them by any event or event property.
   const touched = [...new Set(list.map((r) => r.app_user_id as string))]
   for (let i = 0; i < touched.length; i += 200) {
@@ -284,6 +327,8 @@ export async function syncMixpanelAppUsers(db: SupabaseClient, source: AppSource
   const tz = mixpanelZone(app, await accountCountry(db, source.account_id))
   const started = Date.now()
   let step = 'start'
+  blockedRows.stripped = 0
+  blockedRows.skipped = 0
   const profileDeadline = Math.min(deadline, started + Math.max(4_000, (deadline - started) * 0.4))
   try {
     // A new zone: every stored time was read wrong, so read all profiles again (the scan restarts).
@@ -383,6 +428,8 @@ export async function syncMixpanelAppUsers(db: SupabaseClient, source: AppSource
     result.error = `${step}: ${syncErrorText(err)}`.slice(0, 300)
     result.complete = false
   }
+  if (blockedRows.stripped) result.stripped = blockedRows.stripped
+  if (blockedRows.skipped) result.skipped = blockedRows.skipped
   state.last = result
   await saveState(db, source.id, state)
   return result

@@ -5307,7 +5307,8 @@
     "backfillStarted": "Importación iniciada. Se ejecuta con las próximas sincronizaciones.",
     "backfillStopped": "Importación detenida.",
     "backfillRunning": "Importando {from} a {to}: hasta {at}, {count} horas de registro completadas.",
-    "backfillDone": "Importado {from} a {to}: {count} horas de registro completadas."
+    "backfillDone": "Importado {from} a {to}: {count} horas de registro completadas.",
+    "blockedRows": "El firewall de la base de datos bloqueó algunos registros: {stripped} guardados sin propiedades extra, {skipped} omitidos."
   },
   "EmailTemplates": {
     "title": "Plantillas de correo",

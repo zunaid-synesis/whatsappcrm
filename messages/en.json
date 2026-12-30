@@ -5307,7 +5307,8 @@
     "backfillStarted": "Import started. It runs with the next syncs.",
     "backfillStopped": "Import stopped.",
     "backfillRunning": "Importing {from} to {to}: up to {at}, {count} sign-up times set so far.",
-    "backfillDone": "Imported {from} to {to}: {count} sign-up times set."
+    "backfillDone": "Imported {from} to {to}: {count} sign-up times set.",
+    "blockedRows": "The database firewall blocked some records: {stripped} saved without extra properties, {skipped} left out."
   },
   "EmailTemplates": {
     "title": "Email templates",

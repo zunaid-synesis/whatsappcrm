@@ -23,6 +23,8 @@ interface Last {
   linked: number;
   complete: boolean;
   error?: string | null;
+  stripped?: number;
+  skipped?: number;
 }
 interface Settings {
   mixpanel: { connected: boolean; enabled: boolean; app: MixpanelAppConfig; last: Last | null; backfill: Backfill | null; timezone: string } | null;
@@ -143,6 +145,7 @@ export function AppUsersSettings() {
       <p className={l.error ? 'text-xs text-red-600 dark:text-red-400' : 'text-xs text-muted-foreground'}>
         {l.error ? t('lastError', { error: l.error }) : t('lastSync', { at: new Date(l.at).toLocaleString(), users: l.users, events: l.events, linked: l.linked })}
         {!l.error && !l.complete && ` ${t('moreNext')}`}
+        {(l.stripped || l.skipped) ? ` ${t('blockedRows', { stripped: l.stripped ?? 0, skipped: l.skipped ?? 0 })}` : null}
       </p>
     ) : null;
 

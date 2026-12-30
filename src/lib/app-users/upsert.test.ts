@@ -31,3 +31,27 @@ describe('saving app users', () => {
     expect(index.byEmail.get('b@x.com')).toBe('b')
   })
 })
+
+describe('rows the firewall blocks', () => {
+  it('finds the blocked rows, saves them without extra properties, and saves the rest', async () => {
+    const { writeRows, blockedRows } = await import('./server')
+    blockedRows.stripped = 0
+    blockedRows.skipped = 0
+    const page = '<!DOCTYPE html><title>Attention Required! | Cloudflare</title>'
+    const rows = Array.from({ length: 10 }, (_, i) => ({ id: i, properties: i === 3 ? { name: '<script>x</script>' } : i === 7 ? { bad: true } : {} }))
+    let calls = 0
+    const saved = await writeRows(rows, 5, async (batch) => {
+      calls++
+      const blocked = batch.some((r) => JSON.stringify(r).includes('<script') || r.id === 7)
+      return blocked ? { data: null, error: { message: page } } : { data: batch.map((r) => r.id), error: null }
+    })
+    expect(saved.sort((a, b) => a - b)).toEqual([0, 1, 2, 3, 4, 5, 6, 8, 9])
+    expect(blockedRows).toEqual({ stripped: 1, skipped: 1 })
+    expect(calls).toBeLessThan(20)
+  })
+
+  it('stops on a real database error', async () => {
+    const { writeRows } = await import('./server')
+    await expect(writeRows([{ id: 1 }], 5, async () => ({ data: null, error: { message: 'duplicate key' } }))).rejects.toMatchObject({ message: 'duplicate key' })
+  })
+})
