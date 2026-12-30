@@ -436,9 +436,22 @@ export function cleanWebhookPayload(body: unknown): { payload: WebhookPayload } 
 }
 
 /** Short, safe error text for the settings screen. */
+/** An HTML error page (from the network in front of a service) → its title and error code. */
+export function htmlErrorText(html: string): string | null {
+  if (!/^\s*<(!doctype|html)/i.test(html)) return null
+  const pick = (re: RegExp) => html.match(re)?.[1]?.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim() ?? ''
+  const title = pick(/<title[^>]*>([\s\S]*?)<\/title>/i)
+  const code = pick(/(?:Error code|error-code)[^0-9]{0,40}(\d{3,4})/i)
+  const ray = pick(/Ray ID:?\s*(?:<[^>]+>\s*)*([0-9a-f]{8,})/i)
+  return ['Blocked by the network in front of the service', title && `"${title}"`, code && `(error ${code})`, ray && `ray ${ray}`].filter(Boolean).join(' ')
+}
+
 export function syncErrorText(err: unknown): string {
   // Database errors arrive as plain objects ({ message, details, code }), not Error.
   const o = err as { message?: unknown; details?: unknown; code?: unknown } | null
+  const raw = err instanceof Error ? err.message : o && typeof o === 'object' && typeof o.message === 'string' ? o.message : null
+  const html = raw ? htmlErrorText(raw) : null
+  if (html) return html.slice(0, 300)
   const s =
     err instanceof Error
       ? err.message

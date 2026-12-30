@@ -84,3 +84,8 @@ it('shows database errors as text', () => {
   expect(syncErrorText({ message: 'new row violates check constraint', details: 'Failing row', code: '23514' })).toBe('new row violates check constraint Failing row (23514)')
   expect(syncErrorText(new Error('boom'))).toBe('boom')
 })
+
+it('turns an HTML block page into a short message', () => {
+  const page = '<!DOCTYPE html><html><head><title>Attention Required! | Cloudflare</title></head><body><h1>Sorry</h1><span>Error code 1020</span> Ray ID: <strong>8f1a2b3c4d5e6f70</strong></body></html>'
+  expect(syncErrorText({ message: page })).toBe('Blocked by the network in front of the service "Attention Required! | Cloudflare" (error 1020) ray 8f1a2b3c4d5e6f70')
+})

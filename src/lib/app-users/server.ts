@@ -60,6 +60,18 @@ export interface LastSync {
 // Storing
 // ------------------------------------------------------------
 
+/** Retry a database call that got an HTML error page (a passing block or timeout in front of the database). */
+async function retry<T extends { error: unknown }>(fn: () => PromiseLike<T>): Promise<T> {
+  let r = await fn()
+  for (const wait of [1500, 4000]) {
+    const m = (r.error as { message?: unknown } | null)?.message
+    if (!(typeof m === 'string' && /^\s*<(!doctype|html)/i.test(m))) return r
+    await new Promise((ok) => setTimeout(ok, wait))
+    r = await fn()
+  }
+  return r
+}
+
 /**
  * Every app user of one source, read once per sync in plain pages. Lookups use it instead of putting
  * Mixpanel ids or emails in request addresses (long or odd ids there get the request blocked).
@@ -74,7 +86,7 @@ export async function loadUserIndex(db: SupabaseClient, accountId: string, sourc
   const byExt = new Map<string, { id: string; signed_up_at: string | null }>()
   const emails = new Map<string, string | null>()
   for (let from = 0; ; from += 1000) {
-    const { data, error } = await db.from('app_users').select('id, external_id, email, signed_up_at').eq('account_id', accountId).eq('source', source).order('id').range(from, from + 999)
+    const { data, error } = await retry(() => db.from('app_users').select('id, external_id, email, signed_up_at').eq('account_id', accountId).eq('source', source).order('id').range(from, from + 999))
     if (error) throw error
     const rows = (data ?? []) as { id: string; external_id: string; email: string | null; signed_up_at: string | null }[]
     for (const r of rows) {
@@ -105,10 +117,12 @@ export async function upsertAppUsers(db: SupabaseClient, accountId: string, sour
   for (const group of [withTime, without] as Record<string, unknown>[][]) {
     for (let i = 0; i < group.length; i += 500) {
       const now = new Date().toISOString()
-      const { data, error } = await db
-        .from('app_users')
-        .upsert(group.slice(i, i + 500).map((u) => ({ account_id: accountId, source, ...u, updated_at: now })), { onConflict: 'account_id,source,external_id' })
-        .select('id, external_id, email, signed_up_at')
+      const { data, error } = await retry(() =>
+        db
+          .from('app_users')
+          .upsert(group.slice(i, i + 500).map((u) => ({ account_id: accountId, source, ...u, updated_at: now })), { onConflict: 'account_id,source,external_id' })
+          .select('id, external_id, email, signed_up_at'),
+      )
       if (error) throw error
       for (const r of (data ?? []) as { id: string; external_id: string; email: string | null; signed_up_at: string | null }[]) {
         ids.set(r.external_id, r.id)
@@ -153,8 +167,8 @@ export async function storeAppEvents(db: SupabaseClient, accountId: string, sour
     rows.set(`${appUserId}|${e.external_id}`, { account_id: accountId, app_user_id: appUserId, ...rest })
   }
   const list = [...rows.values()]
-  for (let i = 0; i < list.length; i += 500) {
-    const { error } = await db.from('app_user_events').upsert(list.slice(i, i + 500), { onConflict: 'app_user_id,external_id' })
+  for (let i = 0; i < list.length; i += 200) {
+    const { error } = await retry(() => db.from('app_user_events').upsert(list.slice(i, i + 200), { onConflict: 'app_user_id,external_id' }))
     if (error) throw error
   }
   // Keep each person's event summary current, so search finds them by any event or event property.
@@ -269,6 +283,7 @@ export async function syncMixpanelAppUsers(db: SupabaseClient, source: AppSource
   const secret = decrypt(source.secret_enc)
   const tz = mixpanelZone(app, await accountCountry(db, source.account_id))
   const started = Date.now()
+  let step = 'start'
   const profileDeadline = Math.min(deadline, started + Math.max(4_000, (deadline - started) * 0.4))
   try {
     // A new zone: every stored time was read wrong, so read all profiles again (the scan restarts).
@@ -278,9 +293,11 @@ export async function syncMixpanelAppUsers(db: SupabaseClient, source: AppSource
       state.tz = tz
     }
 
+    step = 'reading app users'
     const index = await loadUserIndex(db, source.account_id, 'mixpanel')
 
     // 1. Profiles.
+    step = 'profiles'
     let scan = state.scan as ScanState | undefined
     if (!scan) {
       const fullAt = typeof state.profiles_full_at === 'string' ? Date.parse(state.profiles_full_at) : 0
@@ -327,6 +344,7 @@ export async function syncMixpanelAppUsers(db: SupabaseClient, source: AppSource
     } else delete state.scan
 
     // 2. Events, every run.
+    step = 'events'
     const wanted = app.events_mode === 'picked' ? [...new Set([...app.events, ...signupEventsFor(app)])] : null
     if ((wanted === null || wanted.length) && Date.now() < deadline - 2_000) {
       const days = Math.min(7, Math.max(1, Number(state.events_days) || 2))
@@ -344,6 +362,7 @@ export async function syncMixpanelAppUsers(db: SupabaseClient, source: AppSource
     }
 
     // 3. Sign-up backfill over a chosen range.
+    step = 'sign-up import'
     const bf = state.backfill as Backfill | undefined
     if (bf && !bf.done && signupEventsFor(app).length && Date.now() < deadline - 2_000) {
       const to = bf.cursor > bf.to ? bf.to : addDays(bf.cursor, 13) > bf.to ? bf.to : addDays(bf.cursor, 13)
@@ -358,9 +377,10 @@ export async function syncMixpanelAppUsers(db: SupabaseClient, source: AppSource
     }
 
     // 4. Leads.
+    step = 'matching leads'
     result.linked = await linkAppUsers(db, source.account_id)
   } catch (err) {
-    result.error = syncErrorText(err)
+    result.error = `${step}: ${syncErrorText(err)}`.slice(0, 300)
     result.complete = false
   }
   state.last = result
@@ -455,7 +475,7 @@ async function earlierSignups(db: SupabaseClient, first: Map<string, string>, in
     const row = index.byExt.get(ext)
     if (!row) continue
     if (row.signed_up_at && Date.parse(row.signed_up_at) <= Date.parse(at)) continue
-    const { data, error } = await db.from('app_users').update({ signed_up_at: at }).eq('id', row.id).or(`signed_up_at.is.null,signed_up_at.gt."${at}"`).select('id')
+    const { data, error } = await retry(() => db.from('app_users').update({ signed_up_at: at }).eq('id', row.id).or(`signed_up_at.is.null,signed_up_at.gt."${at}"`).select('id'))
     if (error) throw error
     if (data?.length) {
       n += data.length
