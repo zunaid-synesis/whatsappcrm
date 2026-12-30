@@ -1,5 +1,5 @@
 import { timingSafeEqual } from 'node:crypto'
-import { NextResponse } from 'next/server'
+import { NextResponse, after } from 'next/server'
 import { runDataSourceSync } from '@/lib/data-sources/server'
 
 export const maxDuration = 60
@@ -18,6 +18,9 @@ export async function GET(request: Request) {
   if (supplied.length !== want.length || !timingSafeEqual(supplied, want)) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
-  const synced = await runDataSourceSync({ budgetMs: 10_000 })
-  return NextResponse.json({ synced })
+  // Answer at once (cron services time out after ~30 s) and sync in the background with most of the 60 s.
+  after(async () => {
+    await runDataSourceSync({ budgetMs: 45_000 }).catch((err) => console.error('[data-sources] cron sync failed:', err))
+  })
+  return NextResponse.json({ ok: true, started: true })
 }
