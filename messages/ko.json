@@ -3761,7 +3761,14 @@
     "source": "출처",
     "allSources": "모든 출처",
     "sources": {
-      "app": "앱"
+      "app": "앱",
+      "manual": "직접 추가",
+      "import": "파일 가져오기",
+      "facebook": "Facebook 광고",
+      "google_sheet": "Google 시트",
+      "api": "API",
+      "chat": "채팅",
+      "email": "이메일"
     },
     "followUp": "후속 연락",
     "anyFollowUp": "모든 후속 연락",
@@ -3865,7 +3872,8 @@
       "pulled_back": "회수됨"
     },
     "emailSelected": "{count}명에게 이메일",
-    "field_secondary_phone": "두 번째 전화번호"
+    "field_secondary_phone": "두 번째 전화번호",
+    "emailAutomations": "이메일 자동화"
   },
   "LeadStages": {
     "title": "리드 단계",
@@ -4178,7 +4186,8 @@
       "sent": "{to}에게 이메일을 보냈습니다"
     },
     "bulk": "대량 이메일",
-    "templates": "템플릿"
+    "templates": "템플릿",
+    "automations": "자동화"
   },
   "EmailSettings": {
     "title": "이메일",
@@ -4353,13 +4362,38 @@
     "permissions": "권한",
     "adminHasAll": "관리자 수준 역할은 항상 모든 권한을 가집니다.",
     "group": {
-      "pages": "메뉴 페이지"
+      "pages": "메뉴 페이지",
+      "leads": "리드",
+      "calls": "통화",
+      "team": "팀"
     },
     "perm": {
-      "email_templates_manage": "이메일 템플릿 관리"
+      "email_templates_manage": "이메일 템플릿 관리",
+      "app_users_view": "앱 사용자 보기",
+      "leads_view_all": "모든 리드 보기",
+      "leads_assign": "리드 배정 및 회수",
+      "leads_filter": "필터 메뉴 사용",
+      "leads_export": "리드 내보내기",
+      "calls_view_all": "팀 전체 통화 보기",
+      "calls_qa": "녹음 듣기 및 QA",
+      "tasks_view_team": "팀 작업 보기",
+      "email_bulk": "대량 이메일 보내기",
+      "leaderboard_view": "리더보드 보기",
+      "phone_manage_others": "다른 사람의 소프트폰 설정 관리"
     },
     "permHint": {
-      "email_templates_manage": "이메일 템플릿을 만들고 수정하고 삭제합니다. 이메일을 보낼 수 있는 사람은 누구나 사용할 수 있습니다."
+      "email_templates_manage": "이메일 템플릿을 만들고 수정하고 삭제합니다. 이메일을 보낼 수 있는 사람은 누구나 사용할 수 있습니다.",
+      "app_users_view": "앱에서 만들어진 모든 계정과 활동.",
+      "leads_view_all": "이 권한이 없으면 자신에게 배정된 리드만 봅니다.",
+      "leads_assign": "상담원에게 리드를 배정하고, 회수하고, 일괄 분배합니다.",
+      "leads_filter": "모든 리드 데이터로 필터를 만들고 저장합니다.",
+      "leads_export": "리드 목록을 다운로드합니다.",
+      "calls_view_all": "모든 상담원의 통화 활동과 수치.",
+      "calls_qa": "통화 녹음을 재생하고 평가합니다.",
+      "tasks_view_team": "자신뿐 아니라 모든 상담원의 작업.",
+      "email_bulk": "필터된 목록의 여러 연락처에 한 번에 이메일을 보냅니다.",
+      "leaderboard_view": "판매와 통화 순위.",
+      "phone_manage_others": "다른 사람의 소프트폰 연결을 설정, 변경 또는 삭제합니다."
     },
     "cancel": "취소",
     "save": "저장",
@@ -4869,7 +4903,14 @@
       "lost": "실패"
     },
     "src": {
-      "app": "앱"
+      "app": "앱",
+      "manual": "직접 추가",
+      "import": "가져오기",
+      "facebook": "Facebook",
+      "google_sheet": "Google 시트",
+      "api": "API",
+      "chat": "채팅",
+      "email": "이메일"
     },
     "showLeads": "리드 보기",
     "filterName": "필터 이름",
@@ -5474,6 +5515,86 @@
     "chartTitle": "일별 가입",
     "noSources": "아직 연결된 데이터 소스가 없습니다.",
     "empty": "이 기간에 생성된 계정이 없습니다.",
-    "undated": "계정 {count}개는 아직 가입 날짜가 없어 여기에 표시되지 않습니다."
+    "undated": "계정 {count}개는 아직 가입 날짜가 없어 여기에 표시되지 않습니다.",
+    "picked": "{count}명 선택",
+    "emailPicked": "{count}명에게 이메일",
+    "emailAll": "{count}명 모두에게 이메일",
+    "automate": "자동화"
+  },
+  "EmailAutomations": {
+    "title": "이메일 자동화",
+    "subtitle": "필터링한 앱 사용자 또는 리드에게 보내는 마케팅 이메일: 한 번만, 또는 새로 조건에 맞는 모든 사람에게",
+    "back": "이메일로 돌아가기",
+    "new": "새 자동화",
+    "noAccess": "대량 이메일을 보낼 권한이 없습니다.",
+    "notSetUp": "이메일이 아직 설정되지 않아 자동화가 보낼 수 없습니다.",
+    "openSettings": "이메일 설정 열기",
+    "emptyTitle": "아직 자동화가 없습니다",
+    "emptyBody": "신규 가입자 환영, 이탈한 사용자 재참여, 필터링한 목록에 뉴스레터 발송 등에 사용하세요.",
+    "status": {
+      "draft": "초안",
+      "active": "켜짐",
+      "paused": "일시 중지",
+      "done": "발송 완료"
+    },
+    "audience": {
+      "app_users": "앱 사용자",
+      "leads": "리드"
+    },
+    "modeNewShort": "새로 맞는 사람에게 계속 발송",
+    "modeOnceShort": "한 번 발송",
+    "modeOnceAt": "{when}에 한 번 발송",
+    "stats": "{emailed}명 발송 · 실행 {runs}회",
+    "lastRun": "마지막 실행 {when}",
+    "nextRun": "다음 {when}",
+    "history": "기록",
+    "historyDesc": "각 실행은 대량 이메일 한 건이며, 진행 상황은 대량 이메일 페이지에서도 볼 수 있습니다.",
+    "runLine": "{total}명 중 {sent}명 발송{failed, plural, =0 {} other {, #명 실패}}",
+    "seeAllSends": "모든 대량 이메일",
+    "edit": "편집",
+    "delete": "삭제",
+    "turnOn": "켜기",
+    "pause": "일시 중지",
+    "turnedOn": "자동화가 켜졌습니다.",
+    "paused": "자동화를 일시 중지했습니다.",
+    "savedDraft": "초안으로 저장했습니다.",
+    "deleteConfirm": "\"{name}\"을(를) 삭제할까요? 이미 보낸 이메일은 그대로 남습니다.",
+    "newTitle": "새 이메일 자동화",
+    "editTitle": "이메일 자동화 편집",
+    "editorDesc": "받을 사람을 고르고, 이메일을 작성하고, 보낼 시점을 정하세요. 수신 거부했거나 차단된 주소는 항상 제외됩니다.",
+    "name": "이름",
+    "namePh": "예: 신규 가입자 환영",
+    "who": "받는 사람",
+    "buildFilter": "여기서 필터 만들기",
+    "useSaved": "저장된 필터 사용",
+    "pickSaved": "저장된 필터 선택",
+    "noSaved": "저장된 필터가 없습니다 (필터 페이지에서 만드세요)",
+    "leadsHint": "리드는 리드 또는 연락처 주소로 받습니다. 저장된 필터는 계속 반영되므로 필터가 바뀌면 받는 사람도 바뀝니다.",
+    "message": "이메일",
+    "when": "보내는 시점",
+    "modeNew": "새로 조건에 맞는 모든 사람에게 계속 보내기",
+    "modeNewHint": "매시간 확인합니다. 한 사람은 이 이메일을 한 번만 받으므로, 켜면 지금 조건에 맞는 사람에게도 보냅니다.",
+    "modeOnce": "한 번 보내기",
+    "modeOnceHint": "보내는 시점에 조건에 맞는 사람이 받고 자동화가 끝납니다.",
+    "whenNow": "지금",
+    "whenLater": "예약",
+    "limitsHint": "일일 이메일 한도(대량 이메일 페이지) 안에서 나누어 발송됩니다.",
+    "matchNow": "지금 보내면 {count}명이 받습니다 (조건에 맞는 {total}명 중)",
+    "matchNewHint": "이후 새로 조건에 맞는 사람은 나타날 때 받습니다.",
+    "checkWho": "받는 사람 확인",
+    "checkFirst": "먼저 받는 사람을 확인하세요",
+    "saveDraft": "초안 저장",
+    "saveAndStart": "저장하고 켜기",
+    "confirmNow": "지금 {count}명에게 이 이메일을 보낼까요?",
+    "fSearch": "모든 필드 (이름, 이메일, 전화, 속성, 이벤트)",
+    "fSignedFrom": "가입 시작일",
+    "fSignedTo": "가입 종료일",
+    "fSignedWithin": "최근 …일 안에 가입",
+    "fActiveWithin": "최근 …일 안에 활동",
+    "fInactiveFor": "…일 이상 접속 없음",
+    "fEvent": "이 이벤트를 한 사람",
+    "fNoEvent": "이 이벤트를 하지 않은 사람",
+    "fEventPh": "이벤트 이름, 예: Meeting Created",
+    "fWithinDays": "…최근 며칠 안에 (비우면 전체 기간)"
   }
 }

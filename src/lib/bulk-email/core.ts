@@ -12,6 +12,8 @@ export type SkipReason = 'no_email' | 'no_contact' | 'duplicate' | 'suppressed' 
 export interface Candidate {
   lead_id: string | null
   contact_id: string | null
+  /** An app user who may not be a lead or contact yet (Accounts created, App users). */
+  app_user_id?: string | null
   name: string | null
   email: string | null
 }
@@ -29,7 +31,7 @@ export function planRecipients(candidates: Candidate[], suppressed: Set<string>)
     const email = (c.email ?? '').trim().toLowerCase()
     let reason: SkipReason | null = null
     if (!isEmail(email)) reason = 'no_email'
-    else if (!c.contact_id) reason = 'no_contact'
+    else if (!c.contact_id && !c.app_user_id) reason = 'no_contact'
     else if (suppressed.has(email)) reason = 'suppressed'
     else if (seen.has(email)) reason = 'duplicate'
     if (!reason) seen.add(email)

@@ -3761,7 +3761,14 @@
     "source": "Origen",
     "allSources": "Todos los orígenes",
     "sources": {
-      "app": "App"
+      "app": "App",
+      "manual": "Añadido a mano",
+      "import": "Archivo importado",
+      "facebook": "Anuncio de Facebook",
+      "google_sheet": "Hoja de Google",
+      "api": "API",
+      "chat": "Chat",
+      "email": "Correo"
     },
     "followUp": "Seguimiento",
     "anyFollowUp": "Cualquier seguimiento",
@@ -3865,7 +3872,8 @@
       "pulled_back": "retirado"
     },
     "emailSelected": "Enviar email a {count}",
-    "field_secondary_phone": "Segundo teléfono"
+    "field_secondary_phone": "Segundo teléfono",
+    "emailAutomations": "Automatizaciones de email"
   },
   "LeadStages": {
     "title": "Etapas de leads",
@@ -4178,7 +4186,8 @@
       "sent": "Correo enviado a {to}"
     },
     "bulk": "Email masivo",
-    "templates": "Plantillas"
+    "templates": "Plantillas",
+    "automations": "Automatizaciones"
   },
   "EmailSettings": {
     "title": "Correo",
@@ -4353,13 +4362,38 @@
     "permissions": "Permisos",
     "adminHasAll": "Los roles de nivel administrador siempre tienen todos los permisos.",
     "group": {
-      "pages": "Páginas del menú"
+      "pages": "Páginas del menú",
+      "leads": "Leads",
+      "calls": "Llamadas",
+      "team": "Equipo"
     },
     "perm": {
-      "email_templates_manage": "Gestionar plantillas de correo"
+      "email_templates_manage": "Gestionar plantillas de correo",
+      "app_users_view": "Ver usuarios de la app",
+      "leads_view_all": "Ver todos los leads",
+      "leads_assign": "Asignar y retirar leads",
+      "leads_filter": "Usar el menú Filtros",
+      "leads_export": "Exportar leads",
+      "calls_view_all": "Ver las llamadas de todo el equipo",
+      "calls_qa": "Escuchar grabaciones y hacer QA",
+      "tasks_view_team": "Ver las tareas del equipo",
+      "email_bulk": "Enviar correos masivos",
+      "leaderboard_view": "Ver la clasificación",
+      "phone_manage_others": "Gestionar el softphone de otros"
     },
     "permHint": {
-      "email_templates_manage": "Crear, editar y eliminar plantillas. Quien puede enviar correos puede usarlas."
+      "email_templates_manage": "Crear, editar y eliminar plantillas. Quien puede enviar correos puede usarlas.",
+      "app_users_view": "Todas las cuentas creadas en tu app, con su actividad.",
+      "leads_view_all": "Sin él, un miembro solo ve los leads asignados a él.",
+      "leads_assign": "Dar leads a agentes, retirarlos y repartirlos en bloque.",
+      "leads_filter": "Crear y guardar filtros con cualquier dato de leads.",
+      "leads_export": "Descargar listas de leads.",
+      "calls_view_all": "Actividad y cifras de llamadas de cada agente.",
+      "calls_qa": "Reproducir grabaciones y puntuarlas.",
+      "tasks_view_team": "Las tareas de todos los agentes, no solo las suyas.",
+      "email_bulk": "Enviar un correo a muchos contactos desde una lista filtrada.",
+      "leaderboard_view": "Clasificación por ventas y llamadas.",
+      "phone_manage_others": "Configurar, cambiar o quitar las conexiones de softphone de otras personas."
     },
     "cancel": "Cancelar",
     "save": "Guardar",
@@ -4869,7 +4903,14 @@
       "lost": "Perdida"
     },
     "src": {
-      "app": "App"
+      "app": "App",
+      "manual": "Añadido a mano",
+      "import": "Importación",
+      "facebook": "Facebook",
+      "google_sheet": "Hoja de Google",
+      "api": "API",
+      "chat": "Chat",
+      "email": "Correo"
     },
     "showLeads": "Mostrar leads",
     "filterName": "Nombre del filtro",
@@ -5474,6 +5515,86 @@
     "chartTitle": "Registros por día",
     "noSources": "Aún no hay ninguna fuente de datos conectada.",
     "empty": "No se crearon cuentas en este rango.",
-    "undated": "{count, plural, one {# cuenta aún no tiene} other {# cuentas aún no tienen}} fecha de registro y no se muestran aquí."
+    "undated": "{count, plural, one {# cuenta aún no tiene} other {# cuentas aún no tienen}} fecha de registro y no se muestran aquí.",
+    "picked": "{count} seleccionados",
+    "emailPicked": "Enviar email a {count}",
+    "emailAll": "Enviar email a los {count}",
+    "automate": "Automatizar"
+  },
+  "EmailAutomations": {
+    "title": "Automatizaciones de email",
+    "subtitle": "Email de marketing a usuarios de la app o leads filtrados: una vez, o a cada persona nueva que coincida",
+    "back": "Volver al email",
+    "new": "Nueva automatización",
+    "noAccess": "No tienes permiso para enviar emails masivos.",
+    "notSetUp": "El email aún no está configurado, así que las automatizaciones no pueden enviar.",
+    "openSettings": "Abrir ajustes de email",
+    "emptyTitle": "Aún no hay automatizaciones",
+    "emptyBody": "Crea una para dar la bienvenida a nuevos registros, recuperar a quien dejó de usar la app o enviar un boletín a una lista filtrada.",
+    "status": {
+      "draft": "Borrador",
+      "active": "Activa",
+      "paused": "En pausa",
+      "done": "Enviada"
+    },
+    "audience": {
+      "app_users": "Usuarios de la app",
+      "leads": "Leads"
+    },
+    "modeNewShort": "envía a cada nueva coincidencia",
+    "modeOnceShort": "envía una vez",
+    "modeOnceAt": "envía una vez el {when}",
+    "stats": "{emailed} enviados · {runs, plural, one {# ejecución} other {# ejecuciones}}",
+    "lastRun": "última {when}",
+    "nextRun": "próxima {when}",
+    "history": "Historial",
+    "historyDesc": "Cada ejecución es un email masivo; su progreso también está en la página de Email masivo.",
+    "runLine": "{sent} de {total} enviados{failed, plural, =0 {} other {, # fallidos}}",
+    "seeAllSends": "Todos los emails masivos",
+    "edit": "Editar",
+    "delete": "Eliminar",
+    "turnOn": "Activar",
+    "pause": "Pausar",
+    "turnedOn": "La automatización está activa.",
+    "paused": "Automatización en pausa.",
+    "savedDraft": "Guardada como borrador.",
+    "deleteConfirm": "¿Eliminar \"{name}\"? Los emails ya enviados no se deshacen.",
+    "newTitle": "Nueva automatización de email",
+    "editTitle": "Editar automatización de email",
+    "editorDesc": "Elige quién lo recibe, escribe el email y di cuándo sale. Las direcciones dadas de baja o bloqueadas siempre se omiten.",
+    "name": "Nombre",
+    "namePh": "p. ej. Bienvenida a nuevos registros",
+    "who": "Quién lo recibe",
+    "buildFilter": "Crear un filtro aquí",
+    "useSaved": "Usar un filtro guardado",
+    "pickSaved": "Elige un filtro guardado",
+    "noSaved": "Aún no hay filtros guardados (crea uno en la página Filtros)",
+    "leadsHint": "Los leads reciben el email en la dirección del lead o del contacto. Un filtro guardado sigue vivo: si cambia, cambia quién recibe el email.",
+    "message": "Email",
+    "when": "Cuándo se envía",
+    "modeNew": "Seguir enviando a cada persona nueva que coincida",
+    "modeNewHint": "Revisa cada hora. Cada persona recibe este email una vez, así que al activarla también se envía a quienes coinciden ahora.",
+    "modeOnce": "Enviar una vez",
+    "modeOnceHint": "Quienes coincidan al momento del envío lo reciben y la automatización termina.",
+    "whenNow": "Ahora",
+    "whenLater": "El",
+    "limitsHint": "Los envíos salen por lotes dentro de tu límite diario de email (página Email masivo).",
+    "matchNow": "{count, plural, one {# persona} other {# personas}} lo recibirían ahora (de {total} que coinciden)",
+    "matchNewHint": "Después, las personas nuevas que coincidan lo reciben cuando aparezcan.",
+    "checkWho": "Ver quién lo recibe",
+    "checkFirst": "Primero mira quién lo recibe",
+    "saveDraft": "Guardar borrador",
+    "saveAndStart": "Guardar y activar",
+    "confirmNow": "¿Enviar este email ahora a {count, plural, one {# persona} other {# personas}}?",
+    "fSearch": "Cualquier campo (nombre, email, teléfono, propiedades, eventos)",
+    "fSignedFrom": "Registrado desde",
+    "fSignedTo": "Registrado hasta",
+    "fSignedWithin": "Registrado en los últimos … días",
+    "fActiveWithin": "Activo en los últimos … días",
+    "fInactiveFor": "Sin actividad desde hace … días o más",
+    "fEvent": "Hizo este evento",
+    "fNoEvent": "No ha hecho este evento",
+    "fEventPh": "Nombre del evento, p. ej. Meeting Created",
+    "fWithinDays": "…en los últimos días (vacío = alguna vez)"
   }
 }

@@ -85,8 +85,13 @@ export interface SendEmailArgs {
   accountId: string
   /** Who sent it; null for automations. */
   userId: string | null
-  contactId: string
+  /** The contact to email. Leave null to email an app user (or any address) straight: give `to`. */
+  contactId: string | null
   leadId?: string | null
+  appUserId?: string | null
+  /** Address and name when there is no contact. */
+  to?: string | null
+  toName?: string | null
   subject: string
   text: string
   /** CC15: designed HTML (a template). Sanitised and filled here; the text version is made from it. */
@@ -109,8 +114,21 @@ export interface SendEmailArgs {
 export async function sendEmail(db: SupabaseClient, a: SendEmailArgs): Promise<EmailRow> {
   const config = await loadEmailConfig(db, a.accountId)
   if (!config) throw new EmailError('Email is not set up. Add your SendGrid key in Settings → Email.', 400, 'not_configured')
-  const contact = await loadContact(db, a.accountId, a.contactId)
-  if (!contact) throw new EmailError('Contact not found.', 404, 'no_contact')
+  let contact: ContactRow | null
+  if (a.contactId) {
+    contact = await loadContact(db, a.accountId, a.contactId)
+    if (!contact) throw new EmailError('Contact not found.', 404, 'no_contact')
+  } else {
+    // An app user who isn't a contact: their own name, address and phone fill the placeholders.
+    let phone: string | null = null
+    let name = a.toName ?? null
+    if (a.appUserId) {
+      const { data: u } = await db.from('app_users').select('name, phone').eq('id', a.appUserId).eq('account_id', a.accountId).maybeSingle()
+      phone = (u?.phone as string | null) ?? null
+      name = name ?? (u?.name as string | null) ?? null
+    }
+    contact = { id: '', name, email: a.to ?? null, phone, company: null }
+  }
   let to = (contact.email ?? '').trim().toLowerCase()
   // The lead may have the address when the contact doesn't: copy it over.
   if (!isEmail(to) && a.leadId) {
@@ -118,7 +136,7 @@ export async function sendEmail(db: SupabaseClient, a: SendEmailArgs): Promise<E
     const leadEmail = ((lead?.email as string | null) ?? '').trim().toLowerCase()
     if (isEmail(leadEmail)) {
       to = leadEmail
-      await db.from('contacts').update({ email: leadEmail }).eq('id', contact.id).eq('account_id', a.accountId)
+      if (a.contactId) await db.from('contacts').update({ email: leadEmail }).eq('id', contact.id).eq('account_id', a.accountId)
     }
   }
   if (!isEmail(to)) throw new EmailError('This contact has no email address.', 400, 'no_email')
@@ -149,7 +167,7 @@ export async function sendEmail(db: SupabaseClient, a: SendEmailArgs): Promise<E
     headers['List-Unsubscribe'] = `<${a.unsubscribeUrl}>`
     headers['List-Unsubscribe-Post'] = 'List-Unsubscribe=One-Click'
   }
-  if (!parentId && !a.campaignId) {
+  if (!parentId && !a.campaignId && a.contactId) {
     const { data: last } = await db
       .from('emails')
       .select('id')
@@ -171,11 +189,12 @@ export async function sendEmail(db: SupabaseClient, a: SendEmailArgs): Promise<E
     }
   }
 
-  const leadId = a.leadId ?? (await leadForContact(db, a.accountId, a.contactId))
+  const leadId = a.leadId ?? (a.contactId ? await leadForContact(db, a.accountId, a.contactId) : null)
   const base = {
     account_id: a.accountId,
     contact_id: a.contactId,
     lead_id: leadId,
+    ...(a.appUserId ? { app_user_id: a.appUserId } : {}),
     user_id: a.userId,
     direction: 'out' as const,
     from_email: config.from_email,

@@ -15,6 +15,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { api } from '@/components/leads/shared';
 import type { SkipReason } from '@/lib/bulk-email/core';
 import type { FilterDefinition } from '@/lib/filters/core';
+import type { AppUserFilter } from '@/lib/app-users/audience';
 
 interface Preview {
   total: number;
@@ -31,7 +32,24 @@ const tz = () => Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
 const FIELDS = ['contact.first_name|there', 'contact.name', 'contact.company', 'contact.email'];
 
 /** CC12: write one email for a list of leads, check who gets it, send in batches. */
-export function BulkEmailDialog({ open, onOpenChange, definition, ids, count }: { open: boolean; onOpenChange: (o: boolean) => void; definition?: FilterDefinition; ids?: string[]; count: number }) {
+export function BulkEmailDialog({
+  open,
+  onOpenChange,
+  definition,
+  ids,
+  count,
+  appIds,
+  appFilter,
+}: {
+  open: boolean;
+  onOpenChange: (o: boolean) => void;
+  definition?: FilterDefinition;
+  ids?: string[];
+  count: number;
+  /** App users (Accounts created, App users): picked ids, or a filter. */
+  appIds?: string[];
+  appFilter?: AppUserFilter;
+}) {
   const t = useTranslations('BulkEmail');
   const [subject, setSubject] = useState('');
   const [body, setBody] = useState('');
@@ -50,7 +68,10 @@ export function BulkEmailDialog({ open, onOpenChange, definition, ids, count }: 
   const [busy, setBusy] = useState<string | null>(null);
   const [sentId, setSentId] = useState<string | null>(null);
 
-  const target = () => ({ ...(definition ? { definition } : {}), ...(ids ? { ids } : {}), tz: tz() });
+  const target = () =>
+    appIds || appFilter
+      ? { audience: 'app_users', ...(appIds ? { app_ids: appIds } : { app_filter: appFilter }), tz: tz() }
+      : { ...(definition ? { definition } : {}), ...(ids ? { ids } : {}), tz: tz() };
   const close = (o: boolean) => {
     if (!o) {
       setPreview(null);

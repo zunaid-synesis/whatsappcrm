@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { formatDistanceToNow } from 'date-fns';
-import { AlarmClock, BarChart3, Columns3, Hand, List, Loader2, Mail, PhoneCall, Plus, Search, Settings2, Share2, Target, Undo2, Upload } from 'lucide-react';
+import { AlarmClock, BarChart3, Columns3, Hand, List, Loader2, Mail, PhoneCall, Plus, Search, Settings2, Share2, Target, Undo2, Upload, Zap } from 'lucide-react';
 import { toast } from 'sonner';
 import { useLocale, useTranslations } from 'next-intl';
 
@@ -335,6 +335,11 @@ export function LeadsView() {
                 <Button variant="outline" size="sm" onClick={() => setEmailing(true)}>
                   <Mail className="size-4" /> {t('emailSelected', { count: selected.size })}
                 </Button>
+              )}
+              {perms.can('email.bulk') && (
+                <Link href="/email/automations" className={buttonVariants({ variant: 'outline', size: 'sm' })}>
+                  <Zap className="size-4" /> {t('emailAutomations')}
+                </Link>
               )}
               {perms.can('leads.assign') && (
                 <>

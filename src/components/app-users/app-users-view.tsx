@@ -72,8 +72,8 @@ export function AppUsersView() {
     fn(v);
     setPage(0);
   };
-  const pickedRows = list ? list.users.filter((u) => picked.has(u.id)) : [];
-  const leadIds = [...new Set(pickedRows.map((u) => u.lead_id).filter((x): x is string => !!x))];
+  // Picked people are emailed straight (leads as their lead's contact), whether or not they're leads yet.
+  const pickedIds = [...picked];
   const syncNow = async () => {
     setSyncing(true);
     try {
@@ -164,11 +164,10 @@ export function AppUsersView() {
         <div className="flex flex-wrap items-center gap-2 rounded-lg border border-border bg-muted/40 px-3 py-2 text-sm">
           <span>{t('picked', { count: picked.size })}</span>
           {can('email.bulk') && (
-            <Button size="sm" variant="outline" disabled={!leadIds.length} onClick={() => setEmailing(true)}>
-              <Mail className="size-4" /> {t('emailPicked', { count: leadIds.length })}
+            <Button size="sm" variant="outline" disabled={!pickedIds.length} onClick={() => setEmailing(true)}>
+              <Mail className="size-4" /> {t('emailPicked', { count: pickedIds.length })}
             </Button>
           )}
-          {leadIds.length < pickedRows.length && <span className="text-xs text-muted-foreground">{t('notLeadsSkipped', { count: pickedRows.length - leadIds.length })}</span>}
           <Button size="sm" variant="ghost" className="ml-auto" onClick={() => setPicked(new Set())}>
             {t('clear')}
           </Button>
@@ -268,7 +267,7 @@ export function AppUsersView() {
       )}
 
       <AppUserPanel id={openId} onClose={() => setOpenId(null)} onChanged={load} />
-      <BulkEmailDialog open={emailing} onOpenChange={setEmailing} ids={leadIds} count={leadIds.length} />
+      <BulkEmailDialog open={emailing} onOpenChange={setEmailing} appIds={pickedIds} count={pickedIds.length} />
     </div>
   );
 }

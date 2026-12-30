@@ -3761,7 +3761,14 @@
     "source": "Source",
     "allSources": "All sources",
     "sources": {
-      "app": "App"
+      "app": "App",
+      "manual": "Added by hand",
+      "import": "File import",
+      "facebook": "Facebook ad",
+      "google_sheet": "Google Sheet",
+      "api": "API",
+      "chat": "Chat",
+      "email": "Email"
     },
     "followUp": "Follow-up",
     "anyFollowUp": "Any follow-up",
@@ -3865,7 +3872,8 @@
       "pulled_back": "pulled back"
     },
     "emailSelected": "Email {count}",
-    "field_secondary_phone": "Second phone"
+    "field_secondary_phone": "Second phone",
+    "emailAutomations": "Email automations"
   },
   "LeadStages": {
     "title": "Lead stages",
@@ -4178,7 +4186,8 @@
       "sent": "Email sent to {to}"
     },
     "bulk": "Bulk email",
-    "templates": "Templates"
+    "templates": "Templates",
+    "automations": "Automations"
   },
   "EmailSettings": {
     "title": "Email",
@@ -4353,13 +4362,38 @@
     "permissions": "Permissions",
     "adminHasAll": "Admin-level roles always have every permission.",
     "group": {
-      "pages": "Pages in the menu"
+      "pages": "Pages in the menu",
+      "leads": "Leads",
+      "calls": "Calls",
+      "team": "Team"
     },
     "perm": {
-      "email_templates_manage": "Manage email templates"
+      "email_templates_manage": "Manage email templates",
+      "app_users_view": "See app users",
+      "leads_view_all": "See all leads",
+      "leads_assign": "Assign and pull back leads",
+      "leads_filter": "Use the Filters menu",
+      "leads_export": "Export leads",
+      "calls_view_all": "See the whole team's calls",
+      "calls_qa": "Listen to recordings and do QA",
+      "tasks_view_team": "See the team's tasks",
+      "email_bulk": "Send bulk emails",
+      "leaderboard_view": "See the leaderboard",
+      "phone_manage_others": "Manage others' softphone settings"
     },
     "permHint": {
-      "email_templates_manage": "Create, edit and delete email templates. Everyone who can send email can use them."
+      "email_templates_manage": "Create, edit and delete email templates. Everyone who can send email can use them.",
+      "app_users_view": "Every account created in your app, with its activity.",
+      "leads_view_all": "Without it, a member sees only leads assigned to them.",
+      "leads_assign": "Give leads to agents, take them back and share them out in bulk.",
+      "leads_filter": "Build and save filters on any lead data.",
+      "leads_export": "Download lead lists.",
+      "calls_view_all": "Call activity and numbers for every agent.",
+      "calls_qa": "Play call recordings and score them.",
+      "tasks_view_team": "Every agent's tasks, not only their own.",
+      "email_bulk": "Email many contacts at once from a filtered list.",
+      "leaderboard_view": "Rankings by sales and calls.",
+      "phone_manage_others": "Set up, change or remove other people's softphone connections."
     },
     "cancel": "Cancel",
     "save": "Save",
@@ -4869,7 +4903,14 @@
       "lost": "Lost"
     },
     "src": {
-      "app": "App"
+      "app": "App",
+      "manual": "Added by hand",
+      "import": "Import",
+      "facebook": "Facebook",
+      "google_sheet": "Google Sheet",
+      "api": "API",
+      "chat": "Chat",
+      "email": "Email"
     },
     "showLeads": "Show leads",
     "filterName": "Filter name",
@@ -5474,6 +5515,86 @@
     "chartTitle": "Sign-ups per day",
     "noSources": "No data source is connected yet.",
     "empty": "No accounts were created in this range.",
-    "undated": "{count, plural, one {# account has} other {# accounts have}} no sign-up date yet and {count, plural, one {isn't} other {aren't}} shown here."
+    "undated": "{count, plural, one {# account has} other {# accounts have}} no sign-up date yet and {count, plural, one {isn't} other {aren't}} shown here.",
+    "picked": "{count} picked",
+    "emailPicked": "Email {count}",
+    "emailAll": "Email all {count}",
+    "automate": "Automate"
+  },
+  "EmailAutomations": {
+    "title": "Email automations",
+    "subtitle": "Marketing email to filtered app users or leads: once, or to everyone new who matches",
+    "back": "Back to email",
+    "new": "New automation",
+    "noAccess": "You don't have permission to send bulk email.",
+    "notSetUp": "Email isn't set up yet, so automations can't send.",
+    "openSettings": "Open email settings",
+    "emptyTitle": "No automations yet",
+    "emptyBody": "Make one to welcome new sign-ups, win back people who went quiet, or send a newsletter to a filtered list.",
+    "status": {
+      "draft": "Draft",
+      "active": "On",
+      "paused": "Paused",
+      "done": "Sent"
+    },
+    "audience": {
+      "app_users": "App users",
+      "leads": "Leads"
+    },
+    "modeNewShort": "keeps sending to new matches",
+    "modeOnceShort": "sends once",
+    "modeOnceAt": "sends once at {when}",
+    "stats": "{emailed} emailed · {runs, plural, one {# run} other {# runs}}",
+    "lastRun": "last run {when}",
+    "nextRun": "next {when}",
+    "history": "History",
+    "historyDesc": "Each run is a bulk email; its progress is also on the Bulk email page.",
+    "runLine": "{sent} of {total} sent{failed, plural, =0 {} other {, # failed}}",
+    "seeAllSends": "All bulk emails",
+    "edit": "Edit",
+    "delete": "Delete",
+    "turnOn": "Turn on",
+    "pause": "Pause",
+    "turnedOn": "Automation is on.",
+    "paused": "Automation paused.",
+    "savedDraft": "Saved as a draft.",
+    "deleteConfirm": "Delete \"{name}\"? Emails already sent stay sent.",
+    "newTitle": "New email automation",
+    "editTitle": "Edit email automation",
+    "editorDesc": "Choose who gets it, write the email, and say when it goes. Unsubscribed and blocked addresses are always skipped.",
+    "name": "Name",
+    "namePh": "e.g. Welcome new sign-ups",
+    "who": "Who gets it",
+    "buildFilter": "Build a filter here",
+    "useSaved": "Use a saved filter",
+    "pickSaved": "Pick a saved filter",
+    "noSaved": "No saved filters yet (make one on the Filters page)",
+    "leadsHint": "Leads are emailed at their lead or contact address. A saved filter stays live: changes to it change who gets the email.",
+    "message": "Email",
+    "when": "When it sends",
+    "modeNew": "Keep sending to everyone new who matches",
+    "modeNewHint": "Checks every hour. Each person gets this email once, so turning it on also emails everyone who matches now.",
+    "modeOnce": "Send once",
+    "modeOnceHint": "Everyone who matches at send time gets it, then the automation is finished.",
+    "whenNow": "Now",
+    "whenLater": "At",
+    "limitsHint": "Sends go out in batches within your daily email limit (Bulk email page).",
+    "matchNow": "{count, plural, one {# person} other {# people}} would get it now (of {total} matching)",
+    "matchNewHint": "After that, new people who match get it when they appear.",
+    "checkWho": "Check who gets it",
+    "checkFirst": "Check who gets it first",
+    "saveDraft": "Save draft",
+    "saveAndStart": "Save and turn on",
+    "confirmNow": "Send this email now to {count, plural, one {# person} other {# people}}?",
+    "fSearch": "Any field (name, email, phone, properties, events)",
+    "fSignedFrom": "Signed up from",
+    "fSignedTo": "Signed up until",
+    "fSignedWithin": "Signed up in the last … days",
+    "fActiveWithin": "Active in the last … days",
+    "fInactiveFor": "Not seen for … days or more",
+    "fEvent": "Did this event",
+    "fNoEvent": "Has not done this event",
+    "fEventPh": "Event name, e.g. Meeting Created",
+    "fWithinDays": "…in the last days (blank = ever)"
   }
 }

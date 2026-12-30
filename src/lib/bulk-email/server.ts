@@ -33,18 +33,34 @@ export async function planFromLeads(db: SupabaseClient, accountId: string, rows:
   return planRecipients(candidates, suppressed)
 }
 
-export async function createCampaign(db: SupabaseClient, a: { accountId: string; userId: string; subject: string; body: string; html?: string | null; templateId?: string | null; planned: PlannedRecipient[] }): Promise<string> {
+/**
+ * App users → people to email. One who is a lead is emailed as that lead's contact (so the email
+ * shows on the lead); anyone else straight to their own address.
+ */
+export async function planFromAppUsers(db: SupabaseClient, accountId: string, users: { id: string; name: string | null; email: string | null; lead_id: string | null }[]): Promise<PlannedRecipient[]> {
+  const leadIds = [...new Set(users.map((u) => u.lead_id).filter((x): x is string => !!x))]
+  const contactOf = new Map<string, string | null>()
+  for (let i = 0; i < leadIds.length; i += 200) {
+    const { data } = await db.from('leads').select('id, contact_id').eq('account_id', accountId).in('id', leadIds.slice(i, i + 200))
+    for (const l of data ?? []) contactOf.set(l.id as string, (l.contact_id as string | null) ?? null)
+  }
+  const candidates: Candidate[] = users.map((u) => ({ app_user_id: u.id, lead_id: u.lead_id, contact_id: u.lead_id ? contactOf.get(u.lead_id) ?? null : null, name: u.name, email: u.email }))
+  const suppressed = await suppressedAmong(db, accountId, candidates.map((c) => (c.email ?? '').trim().toLowerCase()))
+  return planRecipients(candidates, suppressed)
+}
+
+export async function createCampaign(db: SupabaseClient, a: { accountId: string; userId: string | null; subject: string; body: string; html?: string | null; templateId?: string | null; planned: PlannedRecipient[]; audience?: 'leads' | 'app_users'; automationId?: string | null }): Promise<string> {
   const queued = a.planned.filter((p) => p.status === 'queued').length
   const { data, error } = await db
     .from('email_campaigns')
-    .insert({ account_id: a.accountId, created_by: a.userId, subject: a.subject, body: a.body, body_html: a.html ?? null, template_id: a.templateId ?? null, status: queued ? 'sending' : 'done', total: a.planned.length, skipped: a.planned.length - queued, finished_at: queued ? null : new Date().toISOString() })
+    .insert({ account_id: a.accountId, audience: a.audience ?? 'leads', automation_id: a.automationId ?? null, created_by: a.userId, subject: a.subject, body: a.body, body_html: a.html ?? null, template_id: a.templateId ?? null, status: queued ? 'sending' : 'done', total: a.planned.length, skipped: a.planned.length - queued, finished_at: queued ? null : new Date().toISOString() })
     .select('id')
     .single()
   if (error) throw error
   const id = data.id as string
   for (let i = 0; i < a.planned.length; i += 500) {
     const { error: e } = await db.from('email_campaign_recipients').insert(
-      a.planned.slice(i, i + 500).map((p) => ({ campaign_id: id, account_id: a.accountId, lead_id: p.lead_id, contact_id: p.contact_id, email: p.email || '-', name: p.name?.slice(0, 200) ?? null, status: p.status, skip_reason: p.skip_reason })),
+      a.planned.slice(i, i + 500).map((p) => ({ campaign_id: id, account_id: a.accountId, lead_id: p.lead_id, contact_id: p.contact_id, app_user_id: p.app_user_id ?? null, email: p.email || '-', name: p.name?.slice(0, 200) ?? null, status: p.status, skip_reason: p.skip_reason })),
     )
     if (e) throw e
   }
@@ -88,15 +104,15 @@ export async function sendCampaignBatch(db: SupabaseClient, campaign: { id: stri
     .update({ status: 'sending', claimed_at: new Date().toISOString() })
     .in('id', next.map((r) => r.id as string))
     .eq('status', 'queued')
-    .select('id, lead_id, contact_id, email')
-  const rows = (claimed ?? []) as { id: string; lead_id: string | null; contact_id: string | null; email: string }[]
+    .select('id, lead_id, contact_id, app_user_id, email, name')
+  const rows = (claimed ?? []) as { id: string; lead_id: string | null; contact_id: string | null; app_user_id: string | null; email: string; name: string | null }[]
   // Someone may have unsubscribed since the list was made.
   const stop = await suppressedAmong(db, campaign.account_id, rows.map((r) => r.email))
   let sent = 0
   const origin = siteOrigin()
   for (const r of rows) {
-    if (stop.has(r.email) || !r.contact_id) {
-      await db.from('email_campaign_recipients').update({ status: 'skipped', skip_reason: r.contact_id ? 'suppressed' : 'no_contact' }).eq('id', r.id)
+    if (stop.has(r.email) || (!r.contact_id && !r.app_user_id)) {
+      await db.from('email_campaign_recipients').update({ status: 'skipped', skip_reason: stop.has(r.email) ? 'suppressed' : 'no_contact' }).eq('id', r.id)
       continue
     }
     if (Date.now() > deadline) {
@@ -109,6 +125,9 @@ export async function sendCampaignBatch(db: SupabaseClient, campaign: { id: stri
         userId: campaign.created_by,
         contactId: r.contact_id,
         leadId: r.lead_id,
+        appUserId: r.app_user_id,
+        to: r.contact_id ? null : r.email,
+        toName: r.name,
         subject: campaign.subject,
         text: campaign.body,
         html: campaign.body_html ?? null,

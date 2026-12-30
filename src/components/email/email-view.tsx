@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { formatDistanceToNow } from 'date-fns';
-import { ArrowLeft, Loader2, Mail, Send, Settings2, LayoutTemplate } from 'lucide-react';
+import { ArrowLeft, Loader2, Mail, Send, Settings2, LayoutTemplate, Zap } from 'lucide-react';
 import { usePermissions } from '@/hooks/use-permissions';
 import { toast } from 'sonner';
 import { useLocale, useTranslations } from 'next-intl';
@@ -93,6 +93,11 @@ export function EmailView() {
         {canBulk && (
           <Link href="/email/bulk" className={buttonVariants({ variant: 'outline', size: 'sm' })}>
             <Send className="size-4" /> {t('bulk')}
+          </Link>
+        )}
+        {canBulk && (
+          <Link href="/email/automations" className={buttonVariants({ variant: 'outline', size: 'sm' })}>
+            <Zap className="size-4" /> {t('automations')}
           </Link>
         )}
         {canAdmin && (

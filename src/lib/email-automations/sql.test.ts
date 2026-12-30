@@ -1,0 +1,64 @@
+// @vitest-environment node
+/** Migration 113 on PGlite: automations need email.bulk to read; nobody gets the same automation twice. */
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { PGlite } from '@electric-sql/pglite'
+import { beforeAll, describe, expect, it } from 'vitest'
+
+const read = (f: string) => readFileSync(join(process.cwd(), 'supabase/migrations', f), 'utf8')
+const A = '00000000-0000-0000-0000-0000000000a1'
+const B = '00000000-0000-0000-0000-0000000000b2'
+const ACC = '00000000-0000-0000-0000-00000000acc0'
+const STUB = `
+CREATE ROLE anon; CREATE ROLE authenticated; CREATE ROLE service_role;
+CREATE SCHEMA auth; CREATE TABLE auth.users (id UUID PRIMARY KEY);
+CREATE FUNCTION auth.uid() RETURNS UUID LANGUAGE sql STABLE AS $$ SELECT nullif(current_setting('test.uid', true), '')::uuid $$;
+GRANT USAGE ON SCHEMA auth TO authenticated; GRANT EXECUTE ON FUNCTION auth.uid() TO authenticated;
+CREATE TABLE perms (user_id UUID, perm TEXT);
+CREATE FUNCTION is_account_member(UUID) RETURNS BOOLEAN LANGUAGE sql STABLE AS $$ SELECT auth.uid() IS NOT NULL $$;
+CREATE FUNCTION has_permission(UUID, TEXT) RETURNS BOOLEAN LANGUAGE sql STABLE SECURITY DEFINER AS $$ SELECT EXISTS (SELECT 1 FROM perms WHERE user_id = auth.uid() AND perm = $2) $$;
+CREATE TABLE accounts (id UUID PRIMARY KEY);
+CREATE TABLE leads (id UUID PRIMARY KEY);
+CREATE TABLE contacts (id UUID PRIMARY KEY);
+CREATE TABLE app_users (id UUID PRIMARY KEY DEFAULT gen_random_uuid());
+CREATE TABLE emails (id UUID PRIMARY KEY DEFAULT gen_random_uuid(), created_at TIMESTAMPTZ DEFAULT now());
+CREATE TABLE email_config (account_id UUID PRIMARY KEY);
+CREATE TABLE email_templates (id UUID PRIMARY KEY DEFAULT gen_random_uuid());
+`
+let db: PGlite
+async function as<T>(uid: string, sql: string): Promise<T[]> {
+  await db.exec(`SET test.uid = '${uid}'; SET ROLE authenticated;`)
+  try {
+    return (await db.query<T>(sql)).rows
+  } finally {
+    await db.exec(`RESET ROLE;`)
+  }
+}
+let auto: string
+
+beforeAll(async () => {
+  db = new PGlite()
+  await db.exec(STUB)
+  await db.query(`INSERT INTO auth.users VALUES ($1), ($2)`, [A, B])
+  await db.query(`INSERT INTO accounts VALUES ($1)`, [ACC])
+  await db.query(`INSERT INTO perms VALUES ($1, 'email.bulk')`, [A])
+  await db.exec(read('104_bulk_email.sql'))
+  await db.exec(read('113_email_automations.sql'))
+  auto = (await db.query<{ id: string }>(`INSERT INTO email_automations (account_id, name, audience, subject, body, mode) VALUES ($1, 'Welcome', 'app_users', 'Hi', 'Hello', 'new') RETURNING id`, [ACC])).rows[0].id
+})
+
+describe('migration 113', () => {
+  it('only people with email.bulk see automations; members cannot write', async () => {
+    expect(await as(A, `SELECT 1 FROM email_automations`)).toHaveLength(1)
+    expect(await as(B, `SELECT 1 FROM email_automations`)).toHaveLength(0)
+    await expect(as(A, `UPDATE email_automations SET name = 'x'`)).rejects.toThrow(/permission/i)
+  })
+  it('records each address once per automation, and campaigns and emails can point at app users', async () => {
+    await db.query(`INSERT INTO email_automation_sends (automation_id, email) VALUES ($1, 'a@x.com')`, [auto])
+    await expect(db.query(`INSERT INTO email_automation_sends (automation_id, email) VALUES ($1, 'a@x.com')`, [auto])).rejects.toThrow(/duplicate|unique/i)
+    const u = (await db.query<{ id: string }>(`INSERT INTO app_users DEFAULT VALUES RETURNING id`)).rows[0].id
+    const c = (await db.query<{ id: string }>(`INSERT INTO email_campaigns (account_id, subject, body, audience, automation_id) VALUES ($1, 'Hi', 'Hello', 'app_users', $2) RETURNING id`, [ACC, auto])).rows[0].id
+    await db.query(`INSERT INTO email_campaign_recipients (campaign_id, account_id, email, app_user_id) VALUES ($1, $2, 'a@x.com', $3)`, [c, ACC, u])
+    await expect(db.query(`INSERT INTO email_automations (account_id, name, audience, subject, body, mode) VALUES ($1, 'x', 'everyone', 'Hi', 'Hello', 'new')`, [ACC])).rejects.toThrow(/check/i)
+  })
+})

@@ -11,9 +11,15 @@ and polish.
 
 ## [Unreleased] — Email templates, Mixpanel sync fixes, duplicates merge
 
-**Migration required: 108, 109, 110, 111, 112.** New package: `sanitize-html`.
+**Migration required: 108, 109, 110, 111, 112, 113.** New package: `sanitize-html`.
 
 ### Added
+- Marketing email (migration 113): Email → Automations sends a template or
+  your own text to filtered app users or leads, once (now or at a set time)
+  or to everyone new who matches, checked hourly. Each person gets an
+  automation once; unsubscribed and blocked addresses are skipped.
+- Accounts created and App users: pick people or "Email all" in the current
+  view, sent to app users directly even when they aren't leads yet.
 - Email templates (CC15): design view (drag and drop blocks), HTML view,
   preview, test send, fields, starters. Use them in single, bulk and
   automation emails. New permission "Manage email templates".
@@ -25,6 +31,10 @@ and polish.
   number not used as the main one (migration 110).
 
 ### Fixed
+- Popups taller than the screen now scroll, so their buttons stay reachable.
+- Lead source names, filter source names and role permission names were
+  showing as raw keys after some translations were lost; restored, with a
+  test that catches it next time.
 - Mixpanel events were only read after every profile had been read; they
   are now read on every sync.
 - Mixpanel times without a time zone ($last_seen, $created) were read as

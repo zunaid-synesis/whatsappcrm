@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { Loader2, Search, UserPlus } from 'lucide-react';
+import { Loader2, Mail, Search, UserPlus, Zap } from 'lucide-react';
 import { toast } from 'sonner';
 import { useLocale, useTranslations } from 'next-intl';
 
@@ -10,6 +10,9 @@ import { Button, buttonVariants } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { api } from '@/components/leads/shared';
 import { AppUserPanel } from '@/components/app-users/app-user-panel';
+import { BulkEmailDialog } from '@/components/bulk-email/bulk-email-dialog';
+import { usePermissions } from '@/hooks/use-permissions';
+import type { AppUserFilter } from '@/lib/app-users/audience';
 import { useCan } from '@/hooks/use-can';
 import { addDays, dayIn } from '@/lib/accounts-created/core';
 import type { AppUserRow } from '@/lib/app-users/list';
@@ -53,10 +56,16 @@ export function AccountsCreatedView() {
   const [page, setPage] = useState(0);
   const [data, setData] = useState<{ key: string; d: Data } | null>(null);
   const [openId, setOpenId] = useState<string | null>(null);
+  const [picked, setPicked] = useState<Set<string>>(new Set());
+  const [emailing, setEmailing] = useState<'picked' | 'all' | null>(null);
+  const canBulk = usePermissions().can('email.bulk');
 
   const params = new URLSearchParams({ from, to, tz, source, q, page: String(page) });
   for (const k of [...params.keys()]) if (!params.get(k)) params.delete(k);
   const key = params.toString();
+
+  // The same people as this view, for "Email everyone here".
+  const viewFilter: AppUserFilter = { signed_from: from, signed_to: to, ...(source ? { source: source as 'mixpanel' | 'database' } : {}), ...(q.trim() ? { q: q.trim() } : {}) };
 
   const load = useCallback(() => {
     api<Data>(`/api/accounts-created?${key}`, { cache: 'no-store' })
@@ -164,6 +173,28 @@ export function AccountsCreatedView() {
         )}
       </div>
 
+      {canBulk && d && d.total > 0 && (
+        <div className="flex flex-wrap items-center gap-2">
+          {picked.size > 0 && (
+            <>
+              <span className="text-sm text-muted-foreground">{t('picked', { count: picked.size })}</span>
+              <Button size="sm" onClick={() => setEmailing('picked')}>
+                <Mail className="size-4" /> {t('emailPicked', { count: picked.size })}
+              </Button>
+              <Button size="sm" variant="ghost" onClick={() => setPicked(new Set())}>
+                {tApp('clear')}
+              </Button>
+            </>
+          )}
+          <Button size="sm" variant={picked.size ? 'outline' : 'default'} onClick={() => setEmailing('all')}>
+            <Mail className="size-4" /> {t('emailAll', { count: d.total })}
+          </Button>
+          <Link href="/email/automations" className={buttonVariants({ variant: 'outline', size: 'sm' })}>
+            <Zap className="size-4" /> {t('automate')}
+          </Link>
+        </div>
+      )}
+
       {d && !d.sources.length && (
         <p className="rounded-md border border-dashed border-border p-4 text-sm text-muted-foreground">
           {t('noSources')} {isAdmin && <Link href="/settings?tab=data-sources" className="text-primary hover:underline">{tApp('setUp')}</Link>}
@@ -174,6 +205,16 @@ export function AccountsCreatedView() {
         <table className="w-full text-sm">
           <thead className="bg-muted/50 text-left text-xs text-muted-foreground">
             <tr>
+              {canBulk && (
+                <th className="w-8 px-3 py-2">
+                  <input
+                    type="checkbox"
+                    aria-label={tApp('pickAll')}
+                    checked={!!d?.users.length && d.users.every((u) => picked.has(u.id))}
+                    onChange={(e) => setPicked((p) => { const n = new Set(p); for (const u of d?.users ?? []) { if (e.target.checked) n.add(u.id); else n.delete(u.id); } return n; })}
+                  />
+                </th>
+              )}
               <th className="px-3 py-2 font-medium">{tApp('colSignedUp')}</th>
               <th className="px-3 py-2 font-medium">{tApp('colName')}</th>
               <th className="px-3 py-2 font-medium">{tApp('colContact')}</th>
@@ -184,6 +225,16 @@ export function AccountsCreatedView() {
           <tbody className="divide-y divide-border">
             {d?.users.map((u) => (
               <tr key={u.id} className="cursor-pointer hover:bg-muted/40" onClick={() => setOpenId(u.id)}>
+                {canBulk && (
+                  <td className="px-3 py-2" onClick={(e) => e.stopPropagation()}>
+                    <input
+                      type="checkbox"
+                      aria-label={tApp('pick', { name: u.name || u.email || u.external_id })}
+                      checked={picked.has(u.id)}
+                      onChange={(e) => setPicked((p) => { const n = new Set(p); if (e.target.checked) n.add(u.id); else n.delete(u.id); return n; })}
+                    />
+                  </td>
+                )}
                 <td className="whitespace-nowrap px-3 py-2">{u.signed_up_at ? fmtTime(u.signed_up_at) : '—'}</td>
                 <td className="px-3 py-2 font-medium">{u.name || u.email || u.external_id}</td>
                 <td className="px-3 py-2 text-muted-foreground">
@@ -196,7 +247,7 @@ export function AccountsCreatedView() {
             ))}
             {d && !d.users.length && (
               <tr>
-                <td colSpan={5} className="px-3 py-8 text-center text-muted-foreground">{t('empty')}</td>
+                <td colSpan={canBulk ? 6 : 5} className="px-3 py-8 text-center text-muted-foreground">{t('empty')}</td>
               </tr>
             )}
           </tbody>
@@ -215,6 +266,13 @@ export function AccountsCreatedView() {
       {d && d.undated > 0 && <p className="text-xs text-muted-foreground">{t('undated', { count: d.undated })}</p>}
 
       <AppUserPanel id={openId} onClose={() => setOpenId(null)} onChanged={load} />
+      <BulkEmailDialog
+        open={emailing !== null}
+        onOpenChange={(o) => !o && setEmailing(null)}
+        appIds={emailing === 'picked' ? [...picked] : undefined}
+        appFilter={emailing === 'all' ? viewFilter : undefined}
+        count={emailing === 'picked' ? picked.size : d?.total ?? 0}
+      />
     </div>
   );
 }

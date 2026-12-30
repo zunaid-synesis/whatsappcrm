@@ -35,6 +35,8 @@ const tablesWithoutDomainData = new Set([
   "app_users",
   "app_user_events",
   "email_templates",
+  // Email automations (113): settings like a campaign; a new personal account has none.
+  "email_automations",
   "member_presence",
   "pending_message_statuses",
   // Cosmetic only (name, logo, colors): fine to drop with an empty

@@ -3761,7 +3761,14 @@
     "source": "Origem",
     "allSources": "Todas as origens",
     "sources": {
-      "app": "App"
+      "app": "App",
+      "manual": "Adicionado manualmente",
+      "import": "Arquivo importado",
+      "facebook": "Anúncio do Facebook",
+      "google_sheet": "Planilha Google",
+      "api": "API",
+      "chat": "Chat",
+      "email": "E-mail"
     },
     "followUp": "Retorno",
     "anyFollowUp": "Qualquer retorno",
@@ -3865,7 +3872,8 @@
       "pulled_back": "recolhido"
     },
     "emailSelected": "Enviar email a {count}",
-    "field_secondary_phone": "Segundo telefone"
+    "field_secondary_phone": "Segundo telefone",
+    "emailAutomations": "Automações de email"
   },
   "LeadStages": {
     "title": "Etapas de leads",
@@ -4178,7 +4186,8 @@
       "sent": "E-mail enviado para {to}"
     },
     "bulk": "Email em massa",
-    "templates": "Modelos"
+    "templates": "Modelos",
+    "automations": "Automações"
   },
   "EmailSettings": {
     "title": "E-mail",
@@ -4353,13 +4362,38 @@
     "permissions": "Permissões",
     "adminHasAll": "Funções de nível administrador sempre têm todas as permissões.",
     "group": {
-      "pages": "Páginas do menu"
+      "pages": "Páginas do menu",
+      "leads": "Leads",
+      "calls": "Chamadas",
+      "team": "Equipe"
     },
     "perm": {
-      "email_templates_manage": "Gerenciar modelos de e-mail"
+      "email_templates_manage": "Gerenciar modelos de e-mail",
+      "app_users_view": "Ver usuários do app",
+      "leads_view_all": "Ver todos os leads",
+      "leads_assign": "Atribuir e retirar leads",
+      "leads_filter": "Usar o menu Filtros",
+      "leads_export": "Exportar leads",
+      "calls_view_all": "Ver as chamadas de toda a equipe",
+      "calls_qa": "Ouvir gravações e fazer QA",
+      "tasks_view_team": "Ver as tarefas da equipe",
+      "email_bulk": "Enviar e-mails em massa",
+      "leaderboard_view": "Ver o ranking",
+      "phone_manage_others": "Gerenciar softphone de outros"
     },
     "permHint": {
-      "email_templates_manage": "Criar, editar e excluir modelos. Quem pode enviar e-mail pode usá-los."
+      "email_templates_manage": "Criar, editar e excluir modelos. Quem pode enviar e-mail pode usá-los.",
+      "app_users_view": "Todas as contas criadas no seu app, com a atividade.",
+      "leads_view_all": "Sem ela, o membro vê só os leads atribuídos a ele.",
+      "leads_assign": "Dar leads a agentes, retirá-los e distribuí-los em massa.",
+      "leads_filter": "Criar e salvar filtros com qualquer dado de leads.",
+      "leads_export": "Baixar listas de leads.",
+      "calls_view_all": "Atividade e números de chamadas de cada agente.",
+      "calls_qa": "Reproduzir gravações e avaliá-las.",
+      "tasks_view_team": "As tarefas de todos os agentes, não só as próprias.",
+      "email_bulk": "Enviar e-mail para muitos contatos de uma lista filtrada.",
+      "leaderboard_view": "Ranking por vendas e chamadas.",
+      "phone_manage_others": "Configurar, alterar ou remover as conexões de softphone de outras pessoas."
     },
     "cancel": "Cancelar",
     "save": "Salvar",
@@ -4869,7 +4903,14 @@
       "lost": "Perdida"
     },
     "src": {
-      "app": "App"
+      "app": "App",
+      "manual": "Adicionado à mão",
+      "import": "Importação",
+      "facebook": "Facebook",
+      "google_sheet": "Planilha Google",
+      "api": "API",
+      "chat": "Chat",
+      "email": "E-mail"
     },
     "showLeads": "Mostrar leads",
     "filterName": "Nome do filtro",
@@ -5474,6 +5515,86 @@
     "chartTitle": "Cadastros por dia",
     "noSources": "Nenhuma fonte de dados conectada ainda.",
     "empty": "Nenhuma conta foi criada neste período.",
-    "undated": "{count, plural, one {# conta ainda não tem} other {# contas ainda não têm}} data de cadastro e não aparecem aqui."
+    "undated": "{count, plural, one {# conta ainda não tem} other {# contas ainda não têm}} data de cadastro e não aparecem aqui.",
+    "picked": "{count} selecionados",
+    "emailPicked": "Enviar email para {count}",
+    "emailAll": "Enviar email para todos os {count}",
+    "automate": "Automatizar"
+  },
+  "EmailAutomations": {
+    "title": "Automações de email",
+    "subtitle": "Email de marketing para usuários do app ou leads filtrados: uma vez, ou para cada pessoa nova que corresponder",
+    "back": "Voltar ao email",
+    "new": "Nova automação",
+    "noAccess": "Você não tem permissão para enviar emails em massa.",
+    "notSetUp": "O email ainda não está configurado, então as automações não podem enviar.",
+    "openSettings": "Abrir configurações de email",
+    "emptyTitle": "Nenhuma automação ainda",
+    "emptyBody": "Crie uma para dar boas-vindas a novos cadastros, reconquistar quem sumiu ou enviar uma newsletter para uma lista filtrada.",
+    "status": {
+      "draft": "Rascunho",
+      "active": "Ativa",
+      "paused": "Pausada",
+      "done": "Enviada"
+    },
+    "audience": {
+      "app_users": "Usuários do app",
+      "leads": "Leads"
+    },
+    "modeNewShort": "envia para cada nova correspondência",
+    "modeOnceShort": "envia uma vez",
+    "modeOnceAt": "envia uma vez em {when}",
+    "stats": "{emailed} enviados · {runs, plural, one {# execução} other {# execuções}}",
+    "lastRun": "última {when}",
+    "nextRun": "próxima {when}",
+    "history": "Histórico",
+    "historyDesc": "Cada execução é um email em massa; o progresso também aparece na página Email em massa.",
+    "runLine": "{sent} de {total} enviados{failed, plural, =0 {} other {, # falharam}}",
+    "seeAllSends": "Todos os emails em massa",
+    "edit": "Editar",
+    "delete": "Excluir",
+    "turnOn": "Ativar",
+    "pause": "Pausar",
+    "turnedOn": "A automação está ativa.",
+    "paused": "Automação pausada.",
+    "savedDraft": "Salva como rascunho.",
+    "deleteConfirm": "Excluir \"{name}\"? Emails já enviados continuam enviados.",
+    "newTitle": "Nova automação de email",
+    "editTitle": "Editar automação de email",
+    "editorDesc": "Escolha quem recebe, escreva o email e diga quando ele sai. Endereços descadastrados ou bloqueados são sempre ignorados.",
+    "name": "Nome",
+    "namePh": "ex.: Boas-vindas a novos cadastros",
+    "who": "Quem recebe",
+    "buildFilter": "Criar um filtro aqui",
+    "useSaved": "Usar um filtro salvo",
+    "pickSaved": "Escolha um filtro salvo",
+    "noSaved": "Nenhum filtro salvo ainda (crie um na página Filtros)",
+    "leadsHint": "Os leads recebem no endereço do lead ou do contato. Um filtro salvo continua vivo: se ele mudar, muda quem recebe o email.",
+    "message": "Email",
+    "when": "Quando envia",
+    "modeNew": "Continuar enviando para cada pessoa nova que corresponder",
+    "modeNewHint": "Verifica a cada hora. Cada pessoa recebe este email uma vez, então ativar também envia para quem corresponde agora.",
+    "modeOnce": "Enviar uma vez",
+    "modeOnceHint": "Quem corresponder no momento do envio recebe, e a automação termina.",
+    "whenNow": "Agora",
+    "whenLater": "Em",
+    "limitsHint": "Os envios saem em lotes dentro do seu limite diário de email (página Email em massa).",
+    "matchNow": "{count, plural, one {# pessoa receberia} other {# pessoas receberiam}} agora (de {total} que correspondem)",
+    "matchNewHint": "Depois, novas pessoas que corresponderem recebem quando aparecerem.",
+    "checkWho": "Ver quem recebe",
+    "checkFirst": "Veja primeiro quem recebe",
+    "saveDraft": "Salvar rascunho",
+    "saveAndStart": "Salvar e ativar",
+    "confirmNow": "Enviar este email agora para {count, plural, one {# pessoa} other {# pessoas}}?",
+    "fSearch": "Qualquer campo (nome, email, telefone, propriedades, eventos)",
+    "fSignedFrom": "Cadastrado a partir de",
+    "fSignedTo": "Cadastrado até",
+    "fSignedWithin": "Cadastrado nos últimos … dias",
+    "fActiveWithin": "Ativo nos últimos … dias",
+    "fInactiveFor": "Sem acesso há … dias ou mais",
+    "fEvent": "Fez este evento",
+    "fNoEvent": "Não fez este evento",
+    "fEventPh": "Nome do evento, ex.: Meeting Created",
+    "fWithinDays": "…nos últimos dias (vazio = alguma vez)"
   }
 }
