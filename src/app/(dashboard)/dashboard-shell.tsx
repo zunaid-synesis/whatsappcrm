@@ -14,6 +14,8 @@ import { PresenceHeartbeat } from "@/components/presence/presence-heartbeat";
 import { BrowserNotificationsListener } from "@/components/notifications/browser-notifications-listener";
 import { PushPromptBanner } from "@/components/notifications/push-prompt-banner";
 import { AfterCallCard } from "@/components/calling/after-call-card";
+import { TwoStepGate } from "@/components/auth/two-step-gate";
+import { InstallPromptBanner } from "@/components/pwa/install-prompt-banner";
 
 // Auth-gated dashboard shell. Extracted from the layout so the layout
 // itself can stay a server component and export metadata (noindex) —
@@ -74,9 +76,10 @@ function DashboardShellInner({ children }: { children: React.ReactNode }) {
 
   if (!user) return null;
 
+  // h-dvh, not h-screen: on phones 100vh includes the area behind the
+  // browser's address bar, which hid the composer and bottom of pages.
   return (
-    // h-dvh, not h-screen: on phones 100vh includes the area behind the
-    // browser's address bar, which hid the composer and bottom of pages.
+    <TwoStepGate>
     <div className="flex h-dvh overflow-hidden bg-background">
       {/* Reports this tab's online/away presence once we know a user is
           signed in. Headless — renders nothing. */}
@@ -99,7 +102,10 @@ function DashboardShellInner({ children }: { children: React.ReactNode }) {
           <PageGuard>{children}</PageGuard>
         </main>
       </div>
+      {/* Offer to install the app on this phone or computer. */}
+      <InstallPromptBanner />
     </div>
+    </TwoStepGate>
   );
 }
 

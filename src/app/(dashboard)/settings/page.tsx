@@ -11,6 +11,7 @@ import { SettingsOverview } from '@/components/settings/settings-overview';
 import { ProfileForm } from '@/components/settings/profile-form';
 import { SecurityPanel } from '@/components/settings/security-panel';
 import { AppearancePanel } from '@/components/settings/appearance-panel';
+import { InstallAppPanel } from '@/components/settings/install-app-panel';
 import { WhatsAppConfig } from '@/components/settings/whatsapp-config';
 import { MessengerConfig } from '@/components/settings/messenger-config';
 import { EmailSettings } from '@/components/settings/email-settings';
@@ -86,6 +87,7 @@ function SettingsPageInner() {
     profile: <ProfileForm />,
     security: <SecurityPanel />,
     appearance: <AppearancePanel />,
+    app: <InstallAppPanel />,
     whatsapp: <WhatsAppConfig />,
     messenger: <MessengerConfig />,
     email: <EmailSettings />,

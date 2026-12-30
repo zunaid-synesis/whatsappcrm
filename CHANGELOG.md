@@ -11,9 +11,17 @@ and polish.
 
 ## [Unreleased] — Email templates, Mixpanel sync fixes, duplicates merge
 
-**Migration required: 108, 109, 110, 111, 112, 113.** New package: `sanitize-html`.
+**Migration required: 108, 109, 110, 111, 112, 113, 114.** New package: `sanitize-html`.
 
 ### Added
+- Two-step sign-in (migration 114): Settings → Login & security adds a
+  passkey (fingerprint, face or device PIN) or an authenticator app. After
+  the password, sign-in asks for it; until then pages, APIs and the
+  database rules refuse the session. Admins can require it for everyone
+  and reset a teammate's methods (Team members). Passkeys need WebAuthn
+  turned on in Supabase Auth → Multi-Factor.
+- Install app: a prompt to install on phone or computer (quiet for two
+  weeks after "Not now"), and Settings → Install app.
 - Marketing email (migration 113): Email → Automations sends a template or
   your own text to filtered app users or leads, once (now or at a set time)
   or to everyone new who matches, checked hourly. Each person gets an

@@ -10,7 +10,8 @@ import { NextRequest } from "next/server";
 //                      i.e. the freshly *rotated* auth token. The whole point
 //                      of the test is that these must survive onto whatever
 //                      response the middleware returns — including redirects.
-let mockUser: { id: string } | null = null;
+let mockUser: { id: string; factors?: { id: string; factor_type: string; status: string }[] } | null = null;
+let mockLevel: string | null = "aal1";
 let refreshedCookies: Array<{
   name: string;
   value: string;
@@ -33,6 +34,9 @@ vi.mock("@supabase/ssr", () => ({
         if (refreshedCookies.length) opts.cookies.setAll(refreshedCookies);
         return { data: { user: mockUser } };
       },
+      mfa: {
+        getAuthenticatorAssuranceLevel: async () => ({ data: { currentLevel: mockLevel } }),
+      },
     },
   }),
 }));
@@ -44,6 +48,7 @@ beforeEach(() => {
   process.env.NEXT_PUBLIC_SUPABASE_URL = "https://test.supabase.co";
   process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = "anon-key";
   mockUser = null;
+  mockLevel = "aal1";
   refreshedCookies = [];
 });
 
@@ -136,5 +141,35 @@ describe("middleware — every dashboard route requires a session", () => {
 
     expect(res.status).toBe(307);
     expect(new URL(res.headers.get("location")!).pathname).toBe("/login");
+  });
+});
+
+describe("middleware — two-step sign-in", () => {
+  const withFactor = { id: "user-1", factors: [{ id: "f1", factor_type: "totp", status: "verified" }] };
+
+  it("sends a password-only session to /verify, keeping where it was going", async () => {
+    mockUser = withFactor;
+    const res = await middleware(new NextRequest("https://app.test/leads?stage=new"));
+    const url = new URL(res.headers.get("location")!);
+    expect(url.pathname).toBe("/verify");
+    expect(url.searchParams.get("next")).toBe("/leads?stage=new");
+  });
+
+  it("refuses API calls until the second step is done", async () => {
+    mockUser = withFactor;
+    const res = await middleware(new NextRequest("https://app.test/api/leads"));
+    expect(res.status).toBe(401);
+    expect(await res.json()).toMatchObject({ mfa: "verify" });
+  });
+
+  it("lets through people who finished it, people without it, and /verify itself", async () => {
+    mockUser = withFactor;
+    mockLevel = "aal2";
+    expect((await middleware(new NextRequest("https://app.test/leads"))).headers.get("location")).toBeNull();
+    mockLevel = "aal1";
+    mockUser = { id: "user-2", factors: [{ id: "f2", factor_type: "totp", status: "unverified" }] };
+    expect((await middleware(new NextRequest("https://app.test/leads"))).headers.get("location")).toBeNull();
+    mockUser = withFactor;
+    expect((await middleware(new NextRequest("https://app.test/verify"))).headers.get("location")).toBeNull();
   });
 });

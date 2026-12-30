@@ -1,5 +1,6 @@
 import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
+import { apiAllowedBeforeSecondStep, needsSecondStep, verifiedFactors } from '@/lib/auth/mfa'
 
 export async function middleware(request: NextRequest) {
   let supabaseResponse = NextResponse.next({ request })
@@ -40,6 +41,28 @@ export async function middleware(request: NextRequest) {
       response.cookies.set(cookie)
     })
     return response
+  }
+
+  // Two-step sign-in: someone with an authenticator app or passkey set
+  // up whose session only passed the password (aal1) can't use the app
+  // until they finish the second step. The database rules (migration
+  // 114) refuse their data too; this sends them to the right page.
+  const path = request.nextUrl.pathname
+  if (user && path !== '/verify' && verifiedFactors(user.factors).length) {
+    const { data: aal } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel()
+    if (needsSecondStep(aal?.currentLevel, user.factors)) {
+      if (path.startsWith('/api/')) {
+        if (!apiAllowedBeforeSecondStep(path)) {
+          return withRefreshedCookies(NextResponse.json({ error: 'Finish two-step sign-in first.', mfa: 'verify' }, { status: 401 }))
+        }
+      } else if (!path.startsWith('/auth/') && !path.startsWith('/unsubscribe') && !path.startsWith('/book')) {
+        const url = request.nextUrl.clone()
+        url.pathname = '/verify'
+        url.search = ''
+        if (path !== '/login' && path !== '/signup' && path !== '/') url.searchParams.set('next', path + request.nextUrl.search)
+        return withRefreshedCookies(NextResponse.redirect(url))
+      }
+    }
   }
 
   // Auth pages - redirect to dashboard if already logged in.

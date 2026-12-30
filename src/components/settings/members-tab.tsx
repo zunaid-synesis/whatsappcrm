@@ -25,6 +25,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import {
   AlertTriangle,
+  KeyRound,
   Loader2,
   Mail,
   MailX,
@@ -131,6 +132,18 @@ export function MembersTab() {
   const t = useTranslations('Settings.members');
   const tRoles = useTranslations('Settings.roles');
   const { user, canManageMembers } = useAuth();
+  const tTwo = useTranslations('TwoStep');
+  const resetTwoStep = async (userId: string, name: string) => {
+    if (!window.confirm(tTwo('resetConfirm', { name }))) return;
+    try {
+      const r = await fetch(`/api/account/members/${userId}/mfa`, { method: 'DELETE' });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(d.error || tTwo('failed'));
+      toast.success(d.removed ? tTwo('resetDone', { name }) : tTwo('resetNone', { name }));
+    } catch (err) {
+      toast.error((err as Error).message);
+    }
+  };
   const { getPresence, getRow, now } = usePresence();
 
   const [members, setMembers] = useState<Member[]>([]);
@@ -469,6 +482,18 @@ export function MembersTab() {
                         user moused over. Now red is the default
                         state with a darker shade on hover so the
                         affordance reads at-a-glance. */}
+                    {canManageMembers && !isSelf && (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        title={tTwo('reset')}
+                        aria-label={tTwo('reset')}
+                        onClick={() => void resetTwoStep(member.user_id, member.full_name || member.email || '')}
+                        disabled={isBusy}
+                      >
+                        <KeyRound className="size-4" />
+                      </Button>
+                    )}
                     {canManageMembers && !isOwnerRow && !isSelf && (
                       <Button
                         variant="outline"
