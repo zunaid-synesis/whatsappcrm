@@ -91,7 +91,8 @@ export function GatedButton({
   const tooltip = !canAct && gateReason
     ? t("readOnly", { action: gateReason })
     : title;
-  const place = splitPlacement(className);
+  // A class function (by button state) is passed through as it is.
+  const place = typeof className === "function" ? { wrapper: "", button: className } : splitPlacement(className);
 
   return (
     <span
