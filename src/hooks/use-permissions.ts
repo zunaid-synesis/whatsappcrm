@@ -10,11 +10,14 @@ export interface MyPermissions {
 }
 
 let cached: Promise<MyPermissions> | null = null;
+let cachedAt = 0;
+const listeners = new Set<(p: MyPermissions) => void>();
 const NONE: MyPermissions = { roleId: null, roleName: null, permissions: [] };
 
 /** Load (once per page) the signed-in member's role and permissions. */
 export function loadPermissions(): Promise<MyPermissions> {
-  cached ??= fetch('/api/account/permissions')
+  if (!cached) cachedAt = Date.now();
+  cached ??= fetch('/api/account/permissions', { cache: 'no-store' })
     .then((r) => (r.ok ? r.json() : NONE))
     .then((d: { roleId?: string | null; roleName?: string | null; permissions?: unknown[] }) => ({
       roleId: d.roleId ?? null,
@@ -28,9 +31,17 @@ export function loadPermissions(): Promise<MyPermissions> {
   return cached;
 }
 
-/** Forget the cached permissions (after roles change). */
+/** Forget the cached permissions (after roles change) and tell every open view. */
 export function resetPermissions(): void {
   cached = null;
+  if (listeners.size) void loadPermissions().then((p) => listeners.forEach((l) => l(p)));
+}
+
+// An admin may change this member's role at any time: read it again when the tab comes back.
+if (typeof window !== 'undefined') {
+  window.addEventListener('focus', () => {
+    if (cached && Date.now() - cachedAt > 30_000) resetPermissions();
+  });
 }
 
 /** The member's permissions; empty until loaded, so nothing flashes. */
@@ -38,9 +49,12 @@ export function usePermissions(): MyPermissions & { loaded: boolean; can: (p: Pe
   const [state, setState] = useState<MyPermissions | null>(null);
   useEffect(() => {
     let live = true;
-    void loadPermissions().then((p) => live && setState(p));
+    const update = (p: MyPermissions) => live && setState(p);
+    listeners.add(update);
+    void loadPermissions().then(update);
     return () => {
       live = false;
+      listeners.delete(update);
     };
   }, []);
   const p = state ?? NONE;

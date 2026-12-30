@@ -2625,7 +2625,10 @@
     "defaultListButton": "메뉴"
   },
   "DashboardShell": {
-    "loading": "불러오는 중..."
+    "loading": "불러오는 중...",
+    "noAccessTitle": "이 페이지는 내 역할에 포함되어 있지 않습니다",
+    "noAccessBody": "관리자에게 설정 → 역할에서 이 페이지를 추가해 달라고 요청하세요.",
+    "noAccessLink": "열 수 있는 페이지로 이동"
   },
   "UiPrimitives": {
     "close": "닫기"
@@ -4349,9 +4352,7 @@
     "permissions": "권한",
     "adminHasAll": "관리자 수준 역할은 항상 모든 권한을 가집니다.",
     "group": {
-      "leads": "리드",
-      "calls": "통화",
-      "team": "팀"
+      "pages": "메뉴 페이지"
     },
     "perm": {
       "email_templates_manage": "이메일 템플릿 관리"
@@ -4365,7 +4366,16 @@
     "saveFailed": "역할을 저장하지 못했습니다",
     "deleteConfirm": "“{name}” 역할을 삭제할까요?",
     "deleted": "역할을 삭제했습니다",
-    "deleteFailed": "역할을 삭제하지 못했습니다"
+    "deleteFailed": "역할을 삭제하지 못했습니다",
+    "allPages": "전체",
+    "noPages": "없음",
+    "pagesHint": "구성원은 선택한 페이지만 보고 열 수 있습니다. 알림과 설정은 항상 표시됩니다.",
+    "pageAndPermissionCount": "페이지 {pages}개 · 권한 {count}개",
+    "previewTitle": "이 역할의 구성원에게 보이는 화면",
+    "previewMenu": "메뉴",
+    "previewAccess": "접근:",
+    "previewExtras": "추가 권한:",
+    "previewNone": "없음"
   },
   "DataSources": {
     "title": "데이터 소스",

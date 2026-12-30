@@ -9,7 +9,27 @@
 
 import type { AccountRole } from "./roles";
 
+/** One per menu page: members without it don't see the page in the menu and can't open it. */
+export const PAGE_PERMISSIONS = [
+  "page.dashboard",
+  "page.my_day",
+  "page.inbox",
+  "page.leads",
+  "page.tasks",
+  "page.calls",
+  "page.email",
+  "page.duplicates",
+  "page.calendar",
+  "page.contacts",
+  "page.pipelines",
+  "page.broadcasts",
+  "page.automations",
+  "page.flows",
+  "page.agents",
+] as const;
+
 export const PERMISSIONS = [
+  ...PAGE_PERMISSIONS,
   "leads.view_all",
   "leads.assign",
   "leads.filter",
@@ -27,11 +47,52 @@ export const PERMISSIONS = [
 export type Permission = (typeof PERMISSIONS)[number];
 
 /** Groups for the Settings → Roles screen. */
-export const PERMISSION_GROUPS: { key: "leads" | "calls" | "team"; permissions: Permission[] }[] = [
+export const PERMISSION_GROUPS: { key: "pages" | "leads" | "calls" | "team"; permissions: Permission[] }[] = [
+  { key: "pages", permissions: [...PAGE_PERMISSIONS] },
   { key: "leads", permissions: ["leads.view_all", "leads.assign", "leads.filter", "leads.export"] },
   { key: "calls", permissions: ["calls.view_all", "calls.qa", "phone.manage_others"] },
   { key: "team", permissions: ["tasks.view_team", "email.bulk", "leaderboard.view", "app_users.view", "email_templates.manage"] },
 ];
+
+/**
+ * Every menu page and what it needs. `perm` is the page permission (or the feature permission for
+ * pages that are a feature: Filters, App users, Leaderboard). Pages without one (Notifications,
+ * Settings) are open to every member. Longest prefix wins, so /email/templates follows /email.
+ */
+export const PAGES: { href: string; labelKey: string; perm: Permission }[] = [
+  { href: "/dashboard", labelKey: "dashboard", perm: "page.dashboard" },
+  { href: "/my-day", labelKey: "myDay", perm: "page.my_day" },
+  { href: "/inbox", labelKey: "inbox", perm: "page.inbox" },
+  { href: "/leads", labelKey: "leads", perm: "page.leads" },
+  { href: "/tasks", labelKey: "tasks", perm: "page.tasks" },
+  { href: "/calls", labelKey: "calls", perm: "page.calls" },
+  { href: "/filters", labelKey: "filters", perm: "leads.filter" },
+  { href: "/app-users", labelKey: "appUsers", perm: "app_users.view" },
+  { href: "/leaderboard", labelKey: "leaderboard", perm: "leaderboard.view" },
+  { href: "/email", labelKey: "email", perm: "page.email" },
+  { href: "/duplicates", labelKey: "duplicates", perm: "page.duplicates" },
+  { href: "/calendar", labelKey: "calendar", perm: "page.calendar" },
+  { href: "/contacts", labelKey: "contacts", perm: "page.contacts" },
+  { href: "/pipelines", labelKey: "pipelines", perm: "page.pipelines" },
+  { href: "/broadcasts", labelKey: "broadcasts", perm: "page.broadcasts" },
+  { href: "/automations", labelKey: "automations", perm: "page.automations" },
+  { href: "/flows", labelKey: "flows", perm: "page.flows" },
+  { href: "/agents", labelKey: "aiAgents", perm: "page.agents" },
+];
+
+/** The permission a page path needs, or null when every member may open it. */
+export function pagePermissionFor(pathname: string): Permission | null {
+  let best: { href: string; perm: Permission } | null = null;
+  for (const p of PAGES) {
+    if ((pathname === p.href || pathname.startsWith(`${p.href}/`)) && (!best || p.href.length > best.href.length)) best = p;
+  }
+  return best?.perm ?? null;
+}
+
+/** The first page this member may open (where to send them from a page they can't). */
+export function firstAllowedPage(permissions: readonly string[]): string {
+  return PAGES.find((p) => permissions.includes(p.perm))?.href ?? "/notifications";
+}
 
 export const BASE_ROLES: readonly Exclude<AccountRole, "owner">[] = ["admin", "agent", "viewer"];
 

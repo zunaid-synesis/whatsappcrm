@@ -1,7 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
+import Link from "next/link";
+import { usePermissions } from "@/hooks/use-permissions";
+import { firstAllowedPage, pagePermissionFor } from "@/lib/auth/permissions";
 import { useTranslations } from "next-intl";
 import { AuthProvider, useAuth } from "@/hooks/use-auth";
 import { Sidebar } from "@/components/layout/sidebar";
@@ -15,6 +18,32 @@ import { AfterCallCard } from "@/components/calling/after-call-card";
 // Auth-gated dashboard shell. Extracted from the layout so the layout
 // itself can stay a server component and export metadata (noindex) —
 // client components can't export Next's metadata object.
+
+/** Pages the member's role doesn't include: say so instead of showing them. */
+function PageGuard({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname();
+  const { loaded, permissions, can } = usePermissions();
+  const t = useTranslations("DashboardShell");
+  const need = pagePermissionFor(pathname);
+  if (!need) return <>{children}</>;
+  if (!loaded) {
+    return (
+      <div className="flex justify-center py-16">
+        <div className="h-6 w-6 animate-spin rounded-full border-2 border-primary border-t-transparent" />
+      </div>
+    );
+  }
+  if (can(need)) return <>{children}</>;
+  return (
+    <div className="mx-auto max-w-md py-16 text-center">
+      <h1 className="text-lg font-semibold">{t("noAccessTitle")}</h1>
+      <p className="mt-2 text-sm text-muted-foreground">{t("noAccessBody")}</p>
+      <Link href={firstAllowedPage(permissions)} className="mt-4 inline-block text-sm font-medium text-primary hover:underline">
+        {t("noAccessLink")}
+      </Link>
+    </div>
+  );
+}
 
 function DashboardShellInner({ children }: { children: React.ReactNode }) {
   const { user, loading } = useAuth();
@@ -67,7 +96,7 @@ function DashboardShellInner({ children }: { children: React.ReactNode }) {
           {/* Above every page: writes are being rejected and here's why.
               Renders nothing unless the account/role failed to resolve. */}
           <AccountAccessAlert />
-          {children}
+          <PageGuard>{children}</PageGuard>
         </main>
       </div>
     </div>

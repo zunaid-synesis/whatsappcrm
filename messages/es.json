@@ -2625,7 +2625,10 @@
     "defaultListButton": "Menú"
   },
   "DashboardShell": {
-    "loading": "Cargando..."
+    "loading": "Cargando...",
+    "noAccessTitle": "Esta página no forma parte de tu rol",
+    "noAccessBody": "Pide a un administrador que la añada a tu rol en Ajustes → Roles.",
+    "noAccessLink": "Ir a una página que puedes abrir"
   },
   "UiPrimitives": {
     "close": "Cerrar"
@@ -4349,9 +4352,7 @@
     "permissions": "Permisos",
     "adminHasAll": "Los roles de nivel administrador siempre tienen todos los permisos.",
     "group": {
-      "leads": "Leads",
-      "calls": "Llamadas",
-      "team": "Equipo"
+      "pages": "Páginas del menú"
     },
     "perm": {
       "email_templates_manage": "Gestionar plantillas de correo"
@@ -4365,7 +4366,16 @@
     "saveFailed": "No se pudo guardar el rol",
     "deleteConfirm": "¿Eliminar el rol «{name}»?",
     "deleted": "Rol eliminado",
-    "deleteFailed": "No se pudo eliminar el rol"
+    "deleteFailed": "No se pudo eliminar el rol",
+    "allPages": "Todas",
+    "noPages": "Ninguna",
+    "pagesHint": "Los miembros solo ven y abren las páginas que marques. Notificaciones y Ajustes siempre están.",
+    "pageAndPermissionCount": "{pages} páginas · {count, plural, one {# permiso} other {# permisos}}",
+    "previewTitle": "Lo que ven los miembros con este rol",
+    "previewMenu": "Su menú",
+    "previewAccess": "Acceso:",
+    "previewExtras": "Extras:",
+    "previewNone": "ninguno"
   },
   "DataSources": {
     "title": "Fuentes de datos",

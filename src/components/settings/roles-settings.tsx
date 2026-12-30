@@ -11,7 +11,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useCan } from '@/hooks/use-can';
 import { resetPermissions } from '@/hooks/use-permissions';
-import { PERMISSION_GROUPS, PERMISSIONS, type Permission } from '@/lib/auth/permissions';
+import { PAGE_PERMISSIONS, PAGES, PERMISSION_GROUPS, PERMISSIONS, type Permission } from '@/lib/auth/permissions';
 import { SettingsPanelHead } from './settings-panel-head';
 
 type BaseRole = 'admin' | 'agent' | 'viewer';
@@ -43,6 +43,7 @@ const permKey = (p: Permission) => p.replace('.', '_');
 /** Settings → Roles: owners and admins create roles and pick what each can do. */
 export function RolesSettings() {
   const t = useTranslations('Roles');
+  const tNav = useTranslations('Sidebar');
   const canEdit = useCan('manage-members');
   const [roles, setRoles] = useState<Role[] | null>(null);
   const [draft, setDraft] = useState<Draft | null>(null);
@@ -69,7 +70,12 @@ export function RolesSettings() {
     });
 
   const create = () =>
-    setDraft({ id: null, name: '', description: '', base_role: 'agent', permissions: ['leaderboard.view'], system_key: null });
+    setDraft({ id: null, name: '', description: '', base_role: 'agent', permissions: [...PAGE_PERMISSIONS, 'leaderboard.view'], system_key: null });
+
+  const setPages = (on: boolean) =>
+    setDraft((d) => d && { ...d, permissions: on ? [...new Set([...d.permissions, ...PAGE_PERMISSIONS])] : d.permissions.filter((p) => !p.startsWith('page.')) });
+
+  const pageLabel = (p: Permission) => tNav(PAGES.find((x) => x.perm === p)?.labelKey ?? 'dashboard');
 
   const toggle = (p: Permission) =>
     setDraft((d) => d && { ...d, permissions: d.permissions.includes(p) ? d.permissions.filter((x) => x !== p) : [...d.permissions, p] });
@@ -147,7 +153,12 @@ export function RolesSettings() {
                   {r.description && <p className="truncate text-xs text-muted-foreground">{r.description}</p>}
                   <p className="text-xs text-muted-foreground">
                     {t('counts', { members: r.members, invitations: r.invitations })} ·{' '}
-                    {r.base_role === 'admin' ? t('allPermissions') : t('permissionCount', { count: r.permissions.filter((p) => (PERMISSIONS as readonly string[]).includes(p)).length })}
+                    {r.base_role === 'admin'
+                      ? t('allPermissions')
+                      : t('pageAndPermissionCount', {
+                          pages: PAGES.filter((pg) => r.permissions.includes(pg.perm)).length,
+                          count: r.permissions.filter((p) => (PERMISSIONS as readonly string[]).includes(p) && !p.startsWith('page.')).length,
+                        })}
                   </p>
                 </div>
                 {canEdit && (
@@ -201,7 +212,34 @@ export function RolesSettings() {
             <div className="space-y-3">
               <Label>{t('permissions')}</Label>
               {adminLevel && <p className="text-xs text-muted-foreground">{t('adminHasAll')}</p>}
-              {PERMISSION_GROUPS.map((g) => (
+              {PERMISSION_GROUPS.map((g) => g.key === 'pages' ? (
+                <fieldset key={g.key} className="space-y-1.5">
+                  <legend className="flex w-full items-center gap-2 text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                    {t('group.pages')}
+                    {!adminLevel && (
+                      <span className="ml-auto flex gap-2 normal-case tracking-normal">
+                        <button type="button" className="text-primary hover:underline" onClick={() => setPages(true)}>{t('allPages')}</button>
+                        <button type="button" className="text-primary hover:underline" onClick={() => setPages(false)}>{t('noPages')}</button>
+                      </span>
+                    )}
+                  </legend>
+                  <p className="text-xs text-muted-foreground">{t('pagesHint')}</p>
+                  <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
+                    {g.permissions.map((p) => (
+                      <label key={p} className="flex items-center gap-2 text-sm">
+                        <input
+                          type="checkbox"
+                          className="size-4"
+                          checked={adminLevel || draft.permissions.includes(p)}
+                          disabled={adminLevel}
+                          onChange={() => toggle(p)}
+                        />
+                        {pageLabel(p)}
+                      </label>
+                    ))}
+                  </div>
+                </fieldset>
+              ) : (
                 <fieldset key={g.key} className="space-y-1.5">
                   <legend className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{t(`group.${g.key}`)}</legend>
                   {g.permissions.map((p) => (
@@ -223,6 +261,12 @@ export function RolesSettings() {
               ))}
             </div>
 
+            <RolePreview
+              baseRole={draft.base_role}
+              permissions={adminLevel ? [...PERMISSIONS] : draft.permissions}
+              pageName={(labelKey) => tNav(labelKey)}
+            />
+
             <div className="flex justify-end gap-2">
               <Button variant="ghost" onClick={() => setDraft(null)} disabled={saving}>
                 {t('cancel')}
@@ -234,6 +278,31 @@ export function RolesSettings() {
           </CardContent>
         </Card>
       )}
+    </div>
+  );
+}
+
+/** What a member with this role sees: their menu, what they can change, and the extras they get. */
+function RolePreview({ baseRole, permissions, pageName }: { baseRole: BaseRole; permissions: Permission[]; pageName: (labelKey: string) => string }) {
+  const t = useTranslations('Roles');
+  const menu = [...PAGES.filter((p) => permissions.includes(p.perm)).map((p) => pageName(p.labelKey)), pageName('notifications'), pageName('settings')];
+  const extras = PERMISSIONS.filter((p) => !p.startsWith('page.') && permissions.includes(p));
+  return (
+    <div className="space-y-2 rounded-lg border border-border bg-muted/30 p-3">
+      <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{t('previewTitle')}</p>
+      <div>
+        <p className="text-xs text-muted-foreground">{t('previewMenu')}</p>
+        <div className="mt-1 flex flex-wrap gap-1">
+          {menu.map((m) => (
+            <span key={m} className="rounded-md border border-border bg-background px-2 py-0.5 text-xs">{m}</span>
+          ))}
+        </div>
+      </div>
+      <p className="text-xs"><span className="text-muted-foreground">{t('previewAccess')}</span> {t(`levelHint.${baseRole}`)}</p>
+      <p className="text-xs">
+        <span className="text-muted-foreground">{t('previewExtras')}</span>{' '}
+        {extras.length ? extras.map((p) => t(`perm.${permKey(p)}`)).join(', ') : t('previewNone')}
+      </p>
     </div>
   );
 }

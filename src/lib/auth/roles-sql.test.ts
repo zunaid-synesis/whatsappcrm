@@ -121,3 +121,21 @@ describe('migration 094', () => {
     expect((await one<{ full_name: string }>(`SELECT full_name FROM profiles WHERE user_id = $1`, [AGENT])).full_name).toBe('New')
   })
 })
+
+describe('migration 111 (page permissions)', () => {
+  const M111 = readFileSync(join(process.cwd(), 'supabase/migrations/111_page_permissions.sql'), 'utf8')
+
+  it('gives every existing role every page, keeps its other permissions, and seeds new accounts with pages', async () => {
+    await db.query(`INSERT INTO account_roles (account_id, name, base_role, permissions) VALUES ($1, 'Custom', 'agent', ARRAY['calls.qa'])`, [acc])
+    await db.exec(M111)
+    const rows = (await db.query<{ name: string; permissions: string[] }>(`SELECT name, permissions FROM account_roles WHERE account_id = $1`, [acc])).rows
+    for (const r of rows) {
+      expect(r.permissions).toEqual(expect.arrayContaining(['page.dashboard', 'page.inbox', 'page.agents']))
+      expect(new Set(r.permissions).size).toBe(r.permissions.length)
+    }
+    expect(rows.find((r) => r.name === 'Custom')!.permissions).toContain('calls.qa')
+    const b = (await one<{ id: string }>(`INSERT INTO accounts (name) VALUES ('B') RETURNING id`)).id
+    const agent = await one<{ permissions: string[] }>(`SELECT permissions FROM account_roles WHERE account_id = $1 AND system_key = 'agent'`, [b])
+    expect(agent.permissions).toEqual(expect.arrayContaining(['page.leads', 'leaderboard.view']))
+  })
+})

@@ -2625,7 +2625,10 @@
     "defaultListButton": "Menu"
   },
   "DashboardShell": {
-    "loading": "Loading..."
+    "loading": "Loading...",
+    "noAccessTitle": "This page isn't part of your role",
+    "noAccessBody": "Ask an admin to add it to your role in Settings → Roles.",
+    "noAccessLink": "Go to a page you can open"
   },
   "UiPrimitives": {
     "close": "Close"
@@ -4349,9 +4352,7 @@
     "permissions": "Permissions",
     "adminHasAll": "Admin-level roles always have every permission.",
     "group": {
-      "leads": "Leads",
-      "calls": "Calls",
-      "team": "Team"
+      "pages": "Pages in the menu"
     },
     "perm": {
       "email_templates_manage": "Manage email templates"
@@ -4365,7 +4366,16 @@
     "saveFailed": "Couldn't save the role",
     "deleteConfirm": "Delete the role “{name}”?",
     "deleted": "Role deleted",
-    "deleteFailed": "Couldn't delete the role"
+    "deleteFailed": "Couldn't delete the role",
+    "allPages": "All",
+    "noPages": "None",
+    "pagesHint": "Members only see and open the pages you tick. Notifications and Settings are always there.",
+    "pageAndPermissionCount": "{pages} pages · {count, plural, one {# permission} other {# permissions}}",
+    "previewTitle": "What members with this role see",
+    "previewMenu": "Their menu",
+    "previewAccess": "Access:",
+    "previewExtras": "Extras:",
+    "previewNone": "none"
   },
   "DataSources": {
     "title": "Data sources",

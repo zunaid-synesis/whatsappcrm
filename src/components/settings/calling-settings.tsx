@@ -11,6 +11,7 @@ import { Switch } from '@/components/ui/switch';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { useAuth } from '@/hooks/use-auth';
+import { usePermissions } from '@/hooks/use-permissions';
 import { refreshCalling } from '@/hooks/use-calling';
 import { canEditSettings, hasMinRole } from '@/lib/auth/roles';
 import { CallOutcomesSettings } from './call-outcomes-settings';
@@ -37,6 +38,7 @@ export function CallingSettingsPanel() {
   const { accountRole } = useAuth();
   const isAdmin = !!accountRole && canEditSettings(accountRole);
   const isAgent = !!accountRole && hasMinRole(accountRole, 'agent');
+  const canManagePhones = usePermissions().can('phone.manage_others');
 
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -328,7 +330,7 @@ X-Wacrm-Signature: t=<unix time>,v1=<HMAC-SHA256 hex of "<t>.<body>">
 
       {isAgent && <MySoftphoneCard />}
 
-      <TeamSoftphonesCard />
+      {canManagePhones && <TeamSoftphonesCard />}
 
       <CallOutcomesSettings canEdit={isAdmin} />
 

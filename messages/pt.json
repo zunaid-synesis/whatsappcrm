@@ -2625,7 +2625,10 @@
     "defaultListButton": "Menu"
   },
   "DashboardShell": {
-    "loading": "Carregando..."
+    "loading": "Carregando...",
+    "noAccessTitle": "Esta página não faz parte da sua função",
+    "noAccessBody": "Peça a um administrador para adicioná-la à sua função em Configurações → Funções.",
+    "noAccessLink": "Ir para uma página que você pode abrir"
   },
   "UiPrimitives": {
     "close": "Fechar"
@@ -4349,9 +4352,7 @@
     "permissions": "Permissões",
     "adminHasAll": "Funções de nível administrador sempre têm todas as permissões.",
     "group": {
-      "leads": "Leads",
-      "calls": "Chamadas",
-      "team": "Equipe"
+      "pages": "Páginas do menu"
     },
     "perm": {
       "email_templates_manage": "Gerenciar modelos de e-mail"
@@ -4365,7 +4366,16 @@
     "saveFailed": "Não foi possível salvar a função",
     "deleteConfirm": "Excluir a função “{name}”?",
     "deleted": "Função excluída",
-    "deleteFailed": "Não foi possível excluir a função"
+    "deleteFailed": "Não foi possível excluir a função",
+    "allPages": "Todas",
+    "noPages": "Nenhuma",
+    "pagesHint": "Os membros só veem e abrem as páginas que você marcar. Notificações e Configurações estão sempre lá.",
+    "pageAndPermissionCount": "{pages} páginas · {count, plural, one {# permissão} other {# permissões}}",
+    "previewTitle": "O que os membros com esta função veem",
+    "previewMenu": "O menu deles",
+    "previewAccess": "Acesso:",
+    "previewExtras": "Extras:",
+    "previewNone": "nenhum"
   },
   "DataSources": {
     "title": "Fontes de dados",

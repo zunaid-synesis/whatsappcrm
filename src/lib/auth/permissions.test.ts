@@ -43,3 +43,23 @@ describe('permissions', () => {
     expect(canEditLead('viewer', 'me', 'other', true)).toBe(false)
   })
 })
+
+describe('page permissions', () => {
+  it('finds the permission a page needs, longest match first', async () => {
+    const { pagePermissionFor, firstAllowedPage } = await import('./permissions')
+    expect(pagePermissionFor('/inbox/whatsapp')).toBe('page.inbox')
+    expect(pagePermissionFor('/email/templates/abc')).toBe('page.email')
+    expect(pagePermissionFor('/app-users')).toBe('app_users.view')
+    expect(pagePermissionFor('/settings/roles')).toBeNull()
+    expect(pagePermissionFor('/notifications')).toBeNull()
+    expect(pagePermissionFor('/leadsx')).toBeNull()
+    expect(firstAllowedPage(['page.leads', 'page.inbox'])).toBe('/inbox')
+    expect(firstAllowedPage([])).toBe('/notifications')
+  })
+
+  it('gives owners and admins every page; others only what their role has', async () => {
+    const { effectivePermissions, PAGE_PERMISSIONS } = await import('./permissions')
+    expect(effectivePermissions('admin', [])).toEqual(expect.arrayContaining([...PAGE_PERMISSIONS]))
+    expect(effectivePermissions('agent', ['page.leads', 'nope'])).toEqual(['page.leads'])
+  })
+})
