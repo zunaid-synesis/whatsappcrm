@@ -66,6 +66,17 @@ interface GatedButtonProps extends Omit<ComponentProps<typeof Button>, "title"> 
   children?: ReactNode;
 }
 
+/**
+ * Classes that place the button in its row (order, push to a side, grow/shrink). They must sit on
+ * the wrapper span, the flex item, or the button lands in the wrong place (e.g. Send on the left).
+ */
+const PLACEMENT = /^(?:[a-z0-9]+:)*(?:order-|-?m[lrx]-auto$|self-|justify-self-|basis-|grow|flex-1$|flex-auto$|flex-none$|shrink)/
+
+export function splitPlacement(className: string | undefined): { wrapper: string; button: string } {
+  const parts = (className ?? '').split(/\s+/).filter(Boolean)
+  return { wrapper: parts.filter((c) => PLACEMENT.test(c)).join(' '), button: parts.filter((c) => !PLACEMENT.test(c) || /shrink/.test(c)).join(' ') }
+}
+
 export function GatedButton({
   canAct = true,
   gateReason,
@@ -80,6 +91,7 @@ export function GatedButton({
   const tooltip = !canAct && gateReason
     ? t("readOnly", { action: gateReason })
     : title;
+  const place = splitPlacement(className);
 
   return (
     <span
@@ -88,12 +100,12 @@ export function GatedButton({
       // here (not on the button) is what makes the tooltip work
       // in Safari / older Firefox — those browsers don't fire
       // mouseover on disabled buttons.
-      className={cn("inline-flex", !canAct && "cursor-not-allowed")}
+      className={cn("inline-flex", place.wrapper, !canAct && "cursor-not-allowed")}
       title={tooltip}
     >
       <Button
         disabled={effectivelyDisabled}
-        className={className}
+        className={place.button}
         {...rest}
       >
         {children}
