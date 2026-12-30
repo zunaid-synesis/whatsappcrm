@@ -46,6 +46,7 @@ import {
   Sun,
   Trophy,
   Smartphone,
+  UserPlus,
 } from "lucide-react";
 import type { AccountRole } from "@/lib/auth/roles";
 
@@ -121,6 +122,7 @@ const navItems: NavItem[] = [
   { href: "/calls", labelKey: "calls", icon: PhoneCall, perm: "page.calls" },
   { href: "/filters", labelKey: "filters", icon: ListFilter, perm: "leads.filter" },
   { href: "/app-users", labelKey: "appUsers", icon: Smartphone, perm: "app_users.view" },
+  { href: "/accounts-created", labelKey: "accountsCreated", icon: UserPlus, perm: "page.accounts_created" },
   { href: "/leaderboard", labelKey: "leaderboard", icon: Trophy, perm: "leaderboard.view" },
   { href: "/email", labelKey: "email", icon: Mail, perm: "page.email" },
   { href: "/duplicates", labelKey: "duplicates", icon: Copy, perm: "page.duplicates" },

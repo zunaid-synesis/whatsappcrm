@@ -58,7 +58,8 @@
     "filters": "Filtros",
     "myDay": "Meu dia",
     "leaderboard": "Ranking",
-    "appUsers": "Usuários do app"
+    "appUsers": "Usuários do app",
+    "accountsCreated": "Contas criadas"
   },
   "Header": {
     "dashboard": "Painel",
@@ -5457,5 +5458,22 @@
     "plainInstead": "Usar texto simples",
     "replaceSubject": "Usar o assunto do modelo",
     "showPreview": "Mostrar pré-visualização"
+  },
+  "AccountsCreated": {
+    "title": "Contas criadas",
+    "subtitle": "Novos cadastros no seu app, do Mixpanel, do seu banco de dados ou de outra fonte conectada",
+    "sources": "Fontes de dados",
+    "today": "Hoje",
+    "lastDays": "{count} dias",
+    "from": "De",
+    "to": "Até",
+    "statRange": "Cadastros no período",
+    "statToday": "Hoje",
+    "statPerDay": "Por dia",
+    "statBusiest": "Dia com mais",
+    "chartTitle": "Cadastros por dia",
+    "noSources": "Nenhuma fonte de dados conectada ainda.",
+    "empty": "Nenhuma conta foi criada neste período.",
+    "undated": "{count, plural, one {# conta ainda não tem} other {# contas ainda não têm}} data de cadastro e não aparecem aqui."
   }
 }

@@ -11,7 +11,7 @@ and polish.
 
 ## [Unreleased] — Email templates, Mixpanel sync fixes, duplicates merge
 
-**Migration required: 108, 109, 110, 111.** New package: `sanitize-html`.
+**Migration required: 108, 109, 110, 111, 112.** New package: `sanitize-html`.
 
 ### Added
 - Email templates (CC15): design view (drag and drop blocks), HTML view,

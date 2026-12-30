@@ -58,7 +58,8 @@
     "filters": "Filters",
     "myDay": "My day",
     "leaderboard": "Leaderboard",
-    "appUsers": "App users"
+    "appUsers": "App users",
+    "accountsCreated": "Accounts created"
   },
   "Header": {
     "dashboard": "Dashboard",
@@ -5457,5 +5458,22 @@
     "plainInstead": "Use plain text instead",
     "replaceSubject": "Use the template subject",
     "showPreview": "Show preview"
+  },
+  "AccountsCreated": {
+    "title": "Accounts created",
+    "subtitle": "New sign-ups in your app, from Mixpanel, your database or any other connected source",
+    "sources": "Data sources",
+    "today": "Today",
+    "lastDays": "{count} days",
+    "from": "From",
+    "to": "To",
+    "statRange": "Sign-ups in range",
+    "statToday": "Today",
+    "statPerDay": "Per day",
+    "statBusiest": "Busiest day",
+    "chartTitle": "Sign-ups per day",
+    "noSources": "No data source is connected yet.",
+    "empty": "No accounts were created in this range.",
+    "undated": "{count, plural, one {# account has} other {# accounts have}} no sign-up date yet and {count, plural, one {isn't} other {aren't}} shown here."
   }
 }

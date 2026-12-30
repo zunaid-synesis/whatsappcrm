@@ -139,3 +139,19 @@ describe('migration 111 (page permissions)', () => {
     expect(agent.permissions).toEqual(expect.arrayContaining(['page.leads', 'leaderboard.view']))
   })
 })
+
+describe('migration 112 (accounts created page)', () => {
+  it('gives the page to roles that can view App users, and to new Admin and Team lead roles', async () => {
+    await db.exec(readFileSync(join(process.cwd(), 'supabase/migrations/111_page_permissions.sql'), 'utf8'))
+    await db.query(`UPDATE account_roles SET permissions = array_append(permissions, 'app_users.view') WHERE account_id = $1 AND system_key = 'team_lead'`, [acc])
+    await db.exec(readFileSync(join(process.cwd(), 'supabase/migrations/112_accounts_created_page.sql'), 'utf8'))
+    const has = async (key: string, account = acc) =>
+      (await one<{ ok: boolean }>(`SELECT 'page.accounts_created' = ANY(permissions) AS ok FROM account_roles WHERE account_id = $1 AND system_key = $2`, [account, key])).ok
+    expect(await has('admin')).toBe(true)
+    expect(await has('team_lead')).toBe(true)
+    expect(await has('agent')).toBe(false)
+    const b = (await one<{ id: string }>(`INSERT INTO accounts (name) VALUES ('B') RETURNING id`)).id
+    expect(await has('team_lead', b)).toBe(true)
+    expect(await has('viewer', b)).toBe(false)
+  })
+})

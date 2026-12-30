@@ -26,6 +26,7 @@ export const PAGE_PERMISSIONS = [
   "page.automations",
   "page.flows",
   "page.agents",
+  "page.accounts_created",
 ] as const;
 
 export const PERMISSIONS = [
@@ -68,6 +69,7 @@ export const PAGES: { href: string; labelKey: string; perm: Permission }[] = [
   { href: "/calls", labelKey: "calls", perm: "page.calls" },
   { href: "/filters", labelKey: "filters", perm: "leads.filter" },
   { href: "/app-users", labelKey: "appUsers", perm: "app_users.view" },
+  { href: "/accounts-created", labelKey: "accountsCreated", perm: "page.accounts_created" },
   { href: "/leaderboard", labelKey: "leaderboard", perm: "leaderboard.view" },
   { href: "/email", labelKey: "email", perm: "page.email" },
   { href: "/duplicates", labelKey: "duplicates", perm: "page.duplicates" },

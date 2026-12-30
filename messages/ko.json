@@ -58,7 +58,8 @@
     "filters": "필터",
     "myDay": "나의 하루",
     "leaderboard": "리더보드",
-    "appUsers": "앱 사용자"
+    "appUsers": "앱 사용자",
+    "accountsCreated": "생성된 계정"
   },
   "Header": {
     "dashboard": "대시보드",
@@ -5457,5 +5458,22 @@
     "plainInstead": "일반 텍스트로 쓰기",
     "replaceSubject": "템플릿 제목 쓰기",
     "showPreview": "미리보기 보기"
+  },
+  "AccountsCreated": {
+    "title": "생성된 계정",
+    "subtitle": "Mixpanel, 자체 데이터베이스 또는 연결된 다른 소스에서 가져온 앱 신규 가입",
+    "sources": "데이터 소스",
+    "today": "오늘",
+    "lastDays": "{count}일",
+    "from": "시작",
+    "to": "종료",
+    "statRange": "기간 내 가입",
+    "statToday": "오늘",
+    "statPerDay": "일평균",
+    "statBusiest": "가장 많은 날",
+    "chartTitle": "일별 가입",
+    "noSources": "아직 연결된 데이터 소스가 없습니다.",
+    "empty": "이 기간에 생성된 계정이 없습니다.",
+    "undated": "계정 {count}개는 아직 가입 날짜가 없어 여기에 표시되지 않습니다."
   }
 }
