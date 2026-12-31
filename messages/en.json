@@ -5535,7 +5535,15 @@
     "picked": "{count} picked",
     "emailPicked": "Email {count}",
     "emailAll": "Email all {count}",
-    "automate": "Automate"
+    "automate": "Automate",
+    "callAll": "Call everyone here",
+    "callPicked": "Call picked ({count})",
+    "colCall": "Call",
+    "noPhones": "Nobody here has a phone number",
+    "callListCapped": "The calling list has the first {count} people with a phone number",
+    "callListDone": "Calling list finished ({count, plural, one {# person} other {# people}})",
+    "callingOffHint": "To call these people with your softphone, turn on calling for the workspace.",
+    "callingOffLink": "Open calling settings"
   },
   "EmailAutomations": {
     "title": "Email automations",

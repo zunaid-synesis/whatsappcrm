@@ -5535,7 +5535,15 @@
     "picked": "{count} selecionados",
     "emailPicked": "Enviar email para {count}",
     "emailAll": "Enviar email para todos os {count}",
-    "automate": "Automatizar"
+    "automate": "Automatizar",
+    "callAll": "Ligar para todos",
+    "callPicked": "Ligar para selecionados ({count})",
+    "colCall": "Ligar",
+    "noPhones": "Ninguém aqui tem número de telefone",
+    "callListCapped": "A lista de chamadas tem as primeiras {count} pessoas com telefone",
+    "callListDone": "Lista de chamadas concluída ({count, plural, one {# pessoa} other {# pessoas}})",
+    "callingOffHint": "Para ligar para essas pessoas com seu softphone, ative as chamadas no espaço de trabalho.",
+    "callingOffLink": "Abrir configurações de chamadas"
   },
   "EmailAutomations": {
     "title": "Automações de email",

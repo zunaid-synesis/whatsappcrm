@@ -16,7 +16,10 @@ export interface CallRequestPayload {
   crm_call_id?: string
   requested_at: string
   number: string
-  contact: { id: string; name: string | null }
+  /** id is null for someone from Accounts created who has no contact yet. */
+  contact: { id: string | null; name: string | null }
+  /** Set when the call is to a person from Accounts created. */
+  app_user_id?: string | null
   agent: {
     id: string
     name: string | null

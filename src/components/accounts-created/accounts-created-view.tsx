@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { Loader2, Mail, Search, UserPlus, Zap } from 'lucide-react';
+import { Loader2, Mail, PhoneCall, Search, UserPlus, Zap } from 'lucide-react';
 import { toast } from 'sonner';
 import { useLocale, useTranslations } from 'next-intl';
 
@@ -11,6 +11,12 @@ import { Input } from '@/components/ui/input';
 import { api } from '@/components/leads/shared';
 import { AppUserPanel } from '@/components/app-users/app-user-panel';
 import { BulkEmailDialog } from '@/components/bulk-email/bulk-email-dialog';
+import { CallButton } from '@/components/calling/call-button';
+import { CallListBar, loadCallList, saveCallList, type CallList } from '@/components/accounts-created/call-list-bar';
+import { useAuth } from '@/hooks/use-auth';
+import { useCalling } from '@/hooks/use-calling';
+import { hasMinRole } from '@/lib/auth/roles';
+import type { CallListItem } from '@/lib/accounts-created/server';
 import { usePermissions } from '@/hooks/use-permissions';
 import type { AppUserFilter } from '@/lib/app-users/audience';
 import { useCan } from '@/hooks/use-can';
@@ -59,6 +65,19 @@ export function AccountsCreatedView() {
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [emailing, setEmailing] = useState<'picked' | 'all' | null>(null);
   const canBulk = usePermissions().can('email.bulk');
+  const { accountRole } = useAuth();
+  const callingState = useCalling();
+  // Calling needs an agent (or above) and calling turned on for the workspace.
+  const canCall = !!accountRole && hasMinRole(accountRole, 'agent') && !!callingState?.calling.enabled;
+  const canPick = canBulk || canCall;
+  const [callList, setCallListState] = useState<CallList | null>(null);
+  const [startingCalls, setStartingCalls] = useState<'picked' | 'all' | null>(null);
+  // A calling list survives a reload (or coming back from the phone app).
+  useEffect(() => setCallListState(loadCallList()), []);
+  const setCallList = useCallback((q: CallList | null) => {
+    saveCallList(q);
+    setCallListState(q);
+  }, []);
 
   const params = new URLSearchParams({ from, to, tz, source, q, page: String(page) });
   for (const k of [...params.keys()]) if (!params.get(k)) params.delete(k);
@@ -76,6 +95,27 @@ export function AccountsCreatedView() {
     const id = setTimeout(load, q ? 250 : 0);
     return () => clearTimeout(id);
   }, [load, q]);
+
+  // Everyone here with a phone (or only the picked ones), then one call at a time.
+  const startCalls = async (which: 'picked' | 'all') => {
+    setStartingCalls(which);
+    try {
+      const listParams = new URLSearchParams(params);
+      listParams.delete('page');
+      const r = await api<{ items: CallListItem[]; capped: boolean }>(`/api/accounts-created/call-list?${listParams.toString()}`, { cache: 'no-store' });
+      const items = which === 'picked' ? r.items.filter((x) => picked.has(x.id)) : r.items;
+      if (!items.length) {
+        toast.error(t('noPhones'));
+        return;
+      }
+      if (r.capped && which === 'all') toast.message(t('callListCapped', { count: items.length }));
+      setCallList({ items, index: 0, callId: null });
+    } catch (err) {
+      toast.error((err as Error).message);
+    } finally {
+      setStartingCalls(null);
+    }
+  };
 
   const pickRange = (k: string) => {
     setRange(k);
@@ -173,27 +213,52 @@ export function AccountsCreatedView() {
         )}
       </div>
 
-      {canBulk && d && d.total > 0 && (
+      {canPick && d && d.total > 0 && (
         <div className="flex flex-wrap items-center gap-2">
           {picked.size > 0 && (
             <>
               <span className="text-sm text-muted-foreground">{t('picked', { count: picked.size })}</span>
-              <Button size="sm" onClick={() => setEmailing('picked')}>
-                <Mail className="size-4" /> {t('emailPicked', { count: picked.size })}
-              </Button>
+              {canBulk && (
+                <Button size="sm" onClick={() => setEmailing('picked')}>
+                  <Mail className="size-4" /> {t('emailPicked', { count: picked.size })}
+                </Button>
+              )}
+              {canCall && (
+                <Button size="sm" variant={canBulk ? 'outline' : 'default'} disabled={!!startingCalls} onClick={() => void startCalls('picked')}>
+                  {startingCalls === 'picked' ? <Loader2 className="size-4 animate-spin" /> : <PhoneCall className="size-4" />} {t('callPicked', { count: picked.size })}
+                </Button>
+              )}
               <Button size="sm" variant="ghost" onClick={() => setPicked(new Set())}>
                 {tApp('clear')}
               </Button>
             </>
           )}
-          <Button size="sm" variant={picked.size ? 'outline' : 'default'} onClick={() => setEmailing('all')}>
-            <Mail className="size-4" /> {t('emailAll', { count: d.total })}
-          </Button>
-          <Link href="/email/automations" className={buttonVariants({ variant: 'outline', size: 'sm' })}>
-            <Zap className="size-4" /> {t('automate')}
-          </Link>
+          {canBulk && (
+            <Button size="sm" variant={picked.size ? 'outline' : 'default'} onClick={() => setEmailing('all')}>
+              <Mail className="size-4" /> {t('emailAll', { count: d.total })}
+            </Button>
+          )}
+          {canCall && (
+            <Button size="sm" variant="outline" disabled={!!startingCalls} onClick={() => void startCalls('all')}>
+              {startingCalls === 'all' ? <Loader2 className="size-4 animate-spin" /> : <PhoneCall className="size-4" />} {t('callAll')}
+            </Button>
+          )}
+          {canBulk && (
+            <Link href="/email/automations" className={buttonVariants({ variant: 'outline', size: 'sm' })}>
+              <Zap className="size-4" /> {t('automate')}
+            </Link>
+          )}
         </div>
       )}
+
+      {isAdmin && callingState && !callingState.calling.enabled && d && d.total > 0 && (
+        <p className="text-xs text-muted-foreground">
+          {t('callingOffHint')}{' '}
+          <Link href="/settings?tab=calling" className="text-primary hover:underline">{t('callingOffLink')}</Link>
+        </p>
+      )}
+
+      {callList && <CallListBar list={callList} onChange={setCallList} onOpen={setOpenId} />}
 
       {d && !d.sources.length && (
         <p className="rounded-md border border-dashed border-border p-4 text-sm text-muted-foreground">
@@ -205,7 +270,7 @@ export function AccountsCreatedView() {
         <table className="w-full text-sm">
           <thead className="bg-muted/50 text-left text-xs text-muted-foreground">
             <tr>
-              {canBulk && (
+              {canPick && (
                 <th className="w-8 px-3 py-2">
                   <input
                     type="checkbox"
@@ -220,12 +285,13 @@ export function AccountsCreatedView() {
               <th className="px-3 py-2 font-medium">{tApp('colContact')}</th>
               <th className="px-3 py-2 font-medium">{tApp('source')}</th>
               <th className="px-3 py-2 font-medium">{tApp('colLead')}</th>
+              {canCall && <th className="w-10 px-2 py-2"><span className="sr-only">{t('colCall')}</span></th>}
             </tr>
           </thead>
           <tbody className="divide-y divide-border">
             {d?.users.map((u) => (
-              <tr key={u.id} className="cursor-pointer hover:bg-muted/40" onClick={() => setOpenId(u.id)}>
-                {canBulk && (
+              <tr key={u.id} className={cn('cursor-pointer hover:bg-muted/40', callList?.items[callList.index]?.id === u.id && 'bg-primary/5')} onClick={() => setOpenId(u.id)}>
+                {canPick && (
                   <td className="px-3 py-2" onClick={(e) => e.stopPropagation()}>
                     <input
                       type="checkbox"
@@ -243,11 +309,16 @@ export function AccountsCreatedView() {
                 </td>
                 <td className="px-3 py-2 text-muted-foreground">{u.source === 'mixpanel' ? 'Mixpanel' : tApp('sourceDatabase')}</td>
                 <td className="px-3 py-2">{u.lead_id ? <span className="text-primary">{u.lead_name || tApp('lead')}</span> : <span className="text-muted-foreground">{tApp('notLead')}</span>}</td>
+                {canCall && (
+                  <td className="px-2 py-1" onClick={(e) => e.stopPropagation()}>
+                    {u.phone && <CallButton appUserId={u.id} phone={u.phone} />}
+                  </td>
+                )}
               </tr>
             ))}
             {d && !d.users.length && (
               <tr>
-                <td colSpan={canBulk ? 6 : 5} className="px-3 py-8 text-center text-muted-foreground">{t('empty')}</td>
+                <td colSpan={5 + (canPick ? 1 : 0) + (canCall ? 1 : 0)} className="px-3 py-8 text-center text-muted-foreground">{t('empty')}</td>
               </tr>
             )}
           </tbody>

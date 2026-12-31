@@ -5535,7 +5535,15 @@
     "picked": "{count}명 선택",
     "emailPicked": "{count}명에게 이메일",
     "emailAll": "{count}명 모두에게 이메일",
-    "automate": "자동화"
+    "automate": "자동화",
+    "callAll": "모두에게 전화",
+    "callPicked": "선택한 사람에게 전화 ({count})",
+    "colCall": "전화",
+    "noPhones": "여기에는 전화번호가 있는 사람이 없습니다",
+    "callListCapped": "통화 목록에는 전화번호가 있는 처음 {count}명이 들어 있습니다",
+    "callListDone": "통화 목록 완료 ({count, plural, other {#명}})",
+    "callingOffHint": "소프트폰으로 이 사람들에게 전화하려면 워크스페이스의 통화 기능을 켜세요.",
+    "callingOffLink": "통화 설정 열기"
   },
   "EmailAutomations": {
     "title": "이메일 자동화",

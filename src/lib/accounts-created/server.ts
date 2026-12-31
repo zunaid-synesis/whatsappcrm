@@ -2,6 +2,7 @@
 
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { AppUserRow } from '@/lib/app-users/list'
+import { hasCallableNumber } from '@/lib/calling/calling'
 import { addDays, countByDay, midnightUtc, type SignupQuery } from './core'
 
 export const SIGNUP_PAGE = 50
@@ -58,4 +59,43 @@ export async function loadSignups(db: SupabaseClient, accountId: string, q: Sign
     sources: (sources ?? []).filter((s) => s.enabled).map((s) => s.kind as string),
     users: rows.map((r) => ({ ...r, lead_name: r.lead_id ? leadName.get(r.lead_id) ?? null : null })),
   }
+}
+
+export const CALL_LIST_MAX = 1000
+
+export interface CallListItem {
+  id: string
+  name: string | null
+  email: string | null
+  phone: string
+  lead_id: string | null
+  signed_up_at: string | null
+}
+
+/**
+ * Everyone in the same view who has a phone number, newest sign-up
+ * first, for "Call everyone here" (up to 1,000 people).
+ */
+export async function loadCallList(db: SupabaseClient, accountId: string, q: SignupQuery) {
+  const start = midnightUtc(q.from, q.tz)
+  const end = midnightUtc(addDays(q.to, 1), q.tz)
+  const items: CallListItem[] = []
+  for (let from = 0; from < CALL_LIST_MAX; from += 500) {
+    let query = db
+      .from('app_users')
+      .select('id, name, email, phone, lead_id, signed_up_at')
+      .eq('account_id', accountId)
+      .gte('signed_up_at', start)
+      .lt('signed_up_at', end)
+      .not('phone', 'is', null)
+      .neq('phone', '')
+    if (q.source) query = query.eq('source', q.source)
+    if (q.q) query = query.ilike('search_text', `%${q.q.toLowerCase()}%`)
+    const { data, error } = await query.order('signed_up_at', { ascending: false }).order('id').range(from, from + 499)
+    if (error) throw error
+    const rows = (data ?? []) as CallListItem[]
+    items.push(...rows.filter((r) => hasCallableNumber(r.phone)))
+    if (rows.length < 500) break
+  }
+  return { items: items.slice(0, CALL_LIST_MAX), capped: items.length >= CALL_LIST_MAX }
 }

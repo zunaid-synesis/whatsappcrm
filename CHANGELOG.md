@@ -11,9 +11,14 @@ and polish.
 
 ## [Unreleased] — Email templates, Mixpanel sync fixes, duplicates merge
 
-**Migration required: 108, 109, 110, 111, 112, 113, 114.** New package: `sanitize-html`.
+**Migration required: 108, 109, 110, 111, 112, 113, 114, 115.** New package: `sanitize-html`.
 
 ### Added
+- Calling from Accounts created (migration 115): a Call button on each
+  person with a phone number, "Call picked" and "Call everyone here" for a
+  calling list (one person at a time, moving on when the after-call card is
+  saved), and a direct Call in the person's side panel. No lead is needed;
+  the call is kept on the person, and on their lead when linked.
 - Two-step sign-in (migration 114): Settings → Login & security adds a
   passkey (fingerprint, face or device PIN) or an authenticator app. After
   the password, sign-in asks for it; until then pages, APIs and the

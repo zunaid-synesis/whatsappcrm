@@ -32,22 +32,29 @@ type Method = "softphone" | "phone" | "copy" | "integration";
  *    integration, a menu offers "Call from my desk phone" too.
  *  - Phone / tablet: a menu with "Call with phone" (tel:) and "Copy number".
  * Hidden for contacts without a number (Messenger-only) and for viewers.
+ * Pass appUserId (instead of contactId) for someone from Accounts created.
  */
 export function CallButton({
   contactId,
+  appUserId,
   phone,
   conversationId,
   leadId,
   variant = "icon",
   className,
+  onCalled,
 }: {
-  contactId: string;
+  contactId?: string | null;
+  /** A person from Accounts created (used when there is no contact). */
+  appUserId?: string | null;
   phone: string | null | undefined;
   conversationId?: string | null;
   /** The lead this call is about (else the contact's newest open lead). */
   leadId?: string | null;
   variant?: "icon" | "label";
   className?: string;
+  /** Told the call's id once it is recorded (calling lists use it). */
+  onCalled?: (callId: string) => void;
 }) {
   const t = useTranslations("CallButton");
   const state = useCalling();
@@ -60,7 +67,7 @@ export function CallButton({
     setTouch(isTouchDevice(navigator.userAgent, navigator.maxTouchPoints));
   }, []);
 
-  if (!state || !hasCallableNumber(phone) || !accountRole || !hasMinRole(accountRole, "agent")) {
+  if (!state || (!contactId && !appUserId) || !hasCallableNumber(phone) || !accountRole || !hasMinRole(accountRole, "agent")) {
     return null;
   }
   const { calling } = state;
@@ -79,7 +86,7 @@ export function CallButton({
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        contact_id: contactId,
+        ...(contactId ? { contact_id: contactId } : { app_user_id: appUserId }),
         conversation_id: conversationId ?? null,
         lead_id: leadId ?? null,
         method,
@@ -93,6 +100,7 @@ export function CallButton({
     };
     if (res.ok && j.call_id) {
       setPendingCall({ id: j.call_id, leadId: j.lead_id ?? null, contactName: j.contact_name ?? null, startedAt: Date.now() });
+      onCalled?.(j.call_id);
     }
     return { ok: res.ok, error: j.error };
   };

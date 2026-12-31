@@ -32,6 +32,12 @@ export async function GET(request: Request) {
         const { data: c } = await db.from('contacts').select('name').eq('id', data.contact_id).maybeSingle()
         contactName = (c?.name as string | null) ?? null
       }
+      if (!contactName) {
+        // A call to someone from Accounts created with no contact yet.
+        const { data: au } = await db.from('calls').select('app_users(name, email)').eq('id', data.id).maybeSingle()
+        const person = (au as { app_users?: { name: string | null; email: string | null } | null } | null)?.app_users
+        contactName = person?.name ?? person?.email ?? null
+      }
       const { recording_url, recording_path, ...rest } = data as typeof data & { recording_url?: string | null; recording_path?: string | null }
       return NextResponse.json({ call: { ...rest, contact_name: contactName, has_recording: !!(recording_url || recording_path) } })
     }

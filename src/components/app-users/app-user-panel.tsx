@@ -2,8 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
-import { Loader2, Mail, Phone, PlayCircle, Target, UserPlus } from 'lucide-react';
+import { Loader2, Mail, PlayCircle, Target, UserPlus } from 'lucide-react';
 import { toast } from 'sonner';
 import { useLocale, useTranslations } from 'next-intl';
 import { format, formatDistanceToNow } from 'date-fns';
@@ -15,6 +14,7 @@ import { EmailComposeDialog, type ComposeTarget } from '@/components/email/email
 import { getDateLocale } from '@/i18n/date-locale';
 import type { AppUserRow, LeadBrief } from '@/lib/app-users/list';
 import { methodLabel } from '@/components/settings/app-user-matching';
+import { CallButton } from '@/components/calling/call-button';
 
 interface AppEvent {
   id: string;
@@ -60,7 +60,6 @@ export function AppUserPanel({ id, onClose, onChanged }: { id: string | null; on
 function Body({ id, onChanged }: { id: string; onChanged: () => void }) {
   const t = useTranslations('AppUsers');
   const ts = useTranslations('AppUsersSettings');
-  const router = useRouter();
   const dateLocale = getDateLocale(useLocale());
   const [d, setD] = useState<Detail | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
@@ -78,7 +77,7 @@ function Body({ id, onChanged }: { id: string; onChanged: () => void }) {
   const label = u.name || u.email || u.phone || u.external_id;
 
   /** The lead for this person, made now if there is none (after asking). */
-  const ensureLead = async (why: 'call' | 'email' | 'make'): Promise<{ id: string; contact_id: string | null; email: string | null } | null> => {
+  const ensureLead = async (why: 'email' | 'make'): Promise<{ id: string; contact_id: string | null; email: string | null } | null> => {
     if (u.lead) return { id: u.lead.id, contact_id: u.lead.contact_id, email: u.email };
     if (why !== 'make' && !window.confirm(t('makeLeadFirst', { name: label }))) return null;
     const r = await api<{ lead: { id: string; contact_id: string | null; email: string | null }; created: boolean }>(`/api/app-users/${u.id}/lead`, { method: 'POST' });
@@ -88,12 +87,11 @@ function Body({ id, onChanged }: { id: string; onChanged: () => void }) {
     setD(fresh);
     return r.lead;
   };
-  const act = async (k: 'call' | 'email' | 'make') => {
+  const act = async (k: 'email' | 'make') => {
     setBusy(k);
     try {
       const lead = await ensureLead(k);
       if (!lead) return;
-      if (k === 'call') router.push(`/leads/${lead.id}/call`);
       if (k === 'email') {
         if (!lead.contact_id || !u.email) toast.error(t('noContactForEmail'));
         else setCompose({ contactId: lead.contact_id, email: u.email, name: u.name, leadId: lead.id });
@@ -134,11 +132,8 @@ function Body({ id, onChanged }: { id: string; onChanged: () => void }) {
       </SheetHeader>
 
       <div className="flex flex-wrap gap-2">
-        {u.phone && (
-          <Button size="sm" disabled={!!busy} onClick={() => void act('call')}>
-            {busy === 'call' ? <Loader2 className="size-4 animate-spin" /> : <Phone className="size-4" />} {t('call')}
-          </Button>
-        )}
+        {/* Calls straight from the softphone; no lead needed. */}
+        {u.phone && <CallButton appUserId={u.id} phone={u.phone} variant="label" className="h-8 border border-input" />}
         {u.email && (
           <Button size="sm" variant="outline" disabled={!!busy} onClick={() => void act('email')}>
             {busy === 'email' ? <Loader2 className="size-4 animate-spin" /> : <Mail className="size-4" />} {t('email')}
