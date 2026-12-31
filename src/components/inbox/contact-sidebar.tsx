@@ -2,6 +2,7 @@
 
 import { DuplicateNotice } from "@/components/duplicates/duplicate-notice";
 import { useState, useEffect, useCallback } from "react";
+import { AppUserCard } from "@/components/app-users/app-user-card";
 import { CallButton } from "@/components/calling/call-button";
 import { EmailButton } from "@/components/email/email-button";
 import { ContactMeetings } from "@/components/calendar/contact-meetings";
@@ -203,6 +204,8 @@ export function ContactSidebar({ contact }: ContactSidebarProps) {
           <div className="mt-4 space-y-2">
             <DuplicateNotice contactId={contact.id} />
             <LeadCard contact={contact} />
+            {/* The sign-up behind this chat (Mixpanel or your database). */}
+            <AppUserCard key={contact.id} contactId={contact.id} />
             <CustomerBriefing contactId={contact.id} />
           </div>
 

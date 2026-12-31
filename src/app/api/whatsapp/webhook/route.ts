@@ -42,6 +42,7 @@ import {
 import { applyMessageStatus } from '@/lib/whatsapp/message-status-sync'
 import { checkChatMessage, checkRecord } from '@/lib/duplicates/server'
 import { chatValueJudge } from '@/lib/duplicates/ai'
+import { captureChatDetails } from '@/lib/leads/chat-details'
 
 // The `after()` callback in POST runs within this route's max duration.
 // Inbound processing can fan out to per-media Meta verification calls, so
@@ -851,6 +852,10 @@ async function processMessage(
   if (isFirstInboundMessage) await checkRecord(supabaseAdmin(), accountId, 'contact', contactRecord.id)
   if (contentType === 'text' && contentText) {
     await checkChatMessage(supabaseAdmin(), { accountId, contactId: contactRecord.id, text: contentText }, chatValueJudge(supabaseAdmin(), accountId))
+    // Then an email or phone number the customer typed goes on their contact
+    // and leads (empty fields only; AI keeps only their own). After the
+    // duplicate check, which skips details that are already the contact's own.
+    await captureChatDetails(supabaseAdmin(), { accountId, contactId: contactRecord.id, text: contentText }, chatValueJudge(supabaseAdmin(), accountId))
   }
 
   // Push notification to the team's devices (Sprint 5). Sent before the

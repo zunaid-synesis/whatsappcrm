@@ -3889,7 +3889,11 @@
     },
     "emailSelected": "Enviar email a {count}",
     "field_secondary_phone": "Segundo telefone",
-    "emailAutomations": "Automações de email"
+    "emailAutomations": "Automações de email",
+    "scanChats": "Buscar emails e telefones nos chats",
+    "scanChatsHint": "Lê cada chat e salva o email e o segundo telefone do cliente no contato e nos leads",
+    "scanChatsConfirm": "Ler todos os chats e salvar os emails e telefones que os clientes digitaram nos contatos e leads? Só campos vazios são preenchidos e, com IA configurada, só os dados do próprio cliente são mantidos.",
+    "scanChatsDone": "{chats} chats verificados: {emails} emails e {phones} telefones salvos, {signups} vinculados a cadastros"
   },
   "LeadStages": {
     "title": "Etapas de leads",
@@ -5672,5 +5676,16 @@
     "resetConfirm": "Redefinir o login em duas etapas de {name}? A pessoa entrará só com a senha até configurar de novo.",
     "resetDone": "Login em duas etapas redefinido para {name}.",
     "resetNone": "{name} não tinha configurado o login em duas etapas."
+  },
+  "AppUserCard": {
+    "title": "Cadastro",
+    "by_linked": "Vinculado",
+    "by_phone": "Encontrado pelo telefone",
+    "by_email": "Encontrado pelo email",
+    "signedUp": "Cadastrou-se em {when}",
+    "lastSeen": "visto {ago}",
+    "database": "Seu banco de dados",
+    "recent": "Atividade recente",
+    "openAll": "Ver tudo"
   }
 }

@@ -3889,7 +3889,11 @@
     },
     "emailSelected": "{count}명에게 이메일",
     "field_secondary_phone": "두 번째 전화번호",
-    "emailAutomations": "이메일 자동화"
+    "emailAutomations": "이메일 자동화",
+    "scanChats": "채팅에서 이메일과 전화번호 찾기",
+    "scanChatsHint": "모든 채팅을 읽고 고객의 이메일과 보조 전화번호를 연락처와 리드에 저장합니다",
+    "scanChatsConfirm": "모든 채팅을 읽고 고객이 입력한 이메일과 전화번호를 연락처와 리드에 저장할까요? 비어 있는 항목만 채우며, AI가 설정되어 있으면 고객 본인의 정보만 저장합니다.",
+    "scanChatsDone": "채팅 {chats}개 확인: 이메일 {emails}개, 전화번호 {phones}개 저장, 가입자 {signups}명 연결"
   },
   "LeadStages": {
     "title": "리드 단계",
@@ -5672,5 +5676,16 @@
     "resetConfirm": "{name}의 2단계 로그인을 재설정할까요? 다시 설정할 때까지 비밀번호만으로 로그인합니다.",
     "resetDone": "{name}의 2단계 로그인을 재설정했습니다.",
     "resetNone": "{name}은(는) 2단계 로그인을 설정하지 않았습니다."
+  },
+  "AppUserCard": {
+    "title": "가입 정보",
+    "by_linked": "연결됨",
+    "by_phone": "전화번호로 일치",
+    "by_email": "이메일로 일치",
+    "signedUp": "{when} 가입",
+    "lastSeen": "최근 접속 {ago}",
+    "database": "내 데이터베이스",
+    "recent": "최근 활동",
+    "openAll": "전체 보기"
   }
 }

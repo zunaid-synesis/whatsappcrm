@@ -14,6 +14,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { Textarea } from '@/components/ui/textarea';
+import { AppUserCard } from '@/components/app-users/app-user-card';
 import { CallButton } from '@/components/calling/call-button';
 import { EmailButton } from '@/components/email/email-button';
 import { CALL_LOGGED_EVENT } from '@/lib/calls/pending';
@@ -244,6 +245,9 @@ function Body({ id, stages, members, onChanged, onClose }: { id: string; stages:
           </a>
         )}
       </div>
+
+      {/* The sign-up behind this lead (Mixpanel or your database). */}
+      <AppUserCard key={lead.id} leadId={lead.id} />
 
       <div className="grid grid-cols-2 gap-3">
         <div className="space-y-1">

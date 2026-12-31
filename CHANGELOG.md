@@ -14,6 +14,16 @@ and polish.
 **Migration required: 108, 109, 110, 111, 112, 113, 114, 115.** New package: `sanitize-html`.
 
 ### Added
+- Emails and phone numbers in chats: when a customer types their email or
+  a phone number in WhatsApp or Messenger, it is saved on their contact and
+  leads (empty fields only; the WhatsApp number stays the chat's, a typed
+  number goes in "second phone"). With AI set up, only the customer's own
+  details are kept. Leads → "Find emails and phones in chats" (admins)
+  reads every existing chat the same way. A new email can link the lead to
+  a sign-up.
+- Sign-up card in chats and leads: the person's sign-up (Mixpanel or your
+  database), found by linked lead, phone number or email, with sign-up date,
+  last seen, activity and profile details.
 - Calling from Accounts created (migration 115): a Call button on each
   person with a phone number, "Call picked" and "Call everyone here" for a
   calling list (one person at a time, moving on when the after-call card is

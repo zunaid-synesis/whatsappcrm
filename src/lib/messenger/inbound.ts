@@ -16,6 +16,7 @@ import { previewText, type MessengerInboundEvent } from './events'
 import { mirrorMessengerMedia } from './mirror'
 import { checkChatMessage, checkRecord } from '@/lib/duplicates/server'
 import { chatValueJudge } from '@/lib/duplicates/ai'
+import { captureChatDetails } from '@/lib/leads/chat-details'
 
 // Messenger messages land in the shared inbox and go through the same
 // pipeline as WhatsApp: flows first, then a parked automation waiting for
@@ -293,6 +294,9 @@ export async function processMessengerEvent(
     for (const item of event.items) {
       if (item.contentType === 'text' && item.text) {
         await checkChatMessage(db, { accountId, contactId, text: item.text }, chatValueJudge(db, accountId))
+        // Then saved on the contact and leads (empty fields only). After the
+        // duplicate check, which skips details that are already the contact's own.
+        await captureChatDetails(db, { accountId, contactId, text: item.text }, chatValueJudge(db, accountId))
       }
     }
 

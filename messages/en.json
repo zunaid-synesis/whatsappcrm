@@ -3889,7 +3889,11 @@
     },
     "emailSelected": "Email {count}",
     "field_secondary_phone": "Second phone",
-    "emailAutomations": "Email automations"
+    "emailAutomations": "Email automations",
+    "scanChats": "Find emails and phones in chats",
+    "scanChatsHint": "Reads every chat and saves the customer's email and second phone on their contact and leads",
+    "scanChatsConfirm": "Read every chat and save the email and phone numbers customers typed on their contacts and leads? Only empty fields are filled, and with AI set up only the customer's own details are kept.",
+    "scanChatsDone": "Checked {chats} chats: {emails} emails and {phones} phone numbers saved, {signups} linked to sign-ups"
   },
   "LeadStages": {
     "title": "Lead stages",
@@ -5672,5 +5676,16 @@
     "resetConfirm": "Reset two-step sign-in for {name}? They'll sign in with just their password until they set it up again.",
     "resetDone": "Two-step sign-in reset for {name}.",
     "resetNone": "{name} hadn't set up two-step sign-in."
+  },
+  "AppUserCard": {
+    "title": "Sign-up",
+    "by_linked": "Linked",
+    "by_phone": "Matched by phone",
+    "by_email": "Matched by email",
+    "signedUp": "Signed up {when}",
+    "lastSeen": "last seen {ago}",
+    "database": "Your database",
+    "recent": "Recent activity",
+    "openAll": "See everything"
   }
 }

@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { formatDistanceToNow } from 'date-fns';
-import { AlarmClock, BarChart3, Columns3, Hand, List, Loader2, Mail, PhoneCall, Plus, Search, Settings2, Share2, Target, Undo2, Upload, Zap } from 'lucide-react';
+import { AlarmClock, BarChart3, Columns3, Hand, List, Loader2, Mail, PhoneCall, Plus, ScanSearch, Search, Settings2, Share2, Target, Undo2, Upload, Zap } from 'lucide-react';
 import { toast } from 'sonner';
 import { useLocale, useTranslations } from 'next-intl';
 
@@ -58,6 +58,7 @@ export function LeadsView() {
   const me = user?.id ?? null;
   const canWrite = useCan('send-messages');
   const canAdmin = useCan('edit-settings');
+  const [scanning, setScanning] = useState(false);
 
   const [view, setView] = useState<View>('list');
   const [stages, setStages] = useState<StageWithCount[]>([]);
@@ -192,6 +193,36 @@ export function LeadsView() {
   };
 
   const myFollowUps = filters.owner === 'me' && filters.follow === 'today';
+
+  // Every chat's messages: save the customer's email and second phone on
+  // their contact and leads (empty fields only). Runs in rounds of ~45s.
+  const scanChats = async () => {
+    if (!window.confirm(t('scanChatsConfirm'))) return;
+    setScanning(true);
+    const sum = { chats: 0, emails: 0, phones: 0, signups: 0 };
+    try {
+      let after: string | null = null;
+      for (let round = 0; round < 40; round++) {
+        const r: { chats: number; contactEmails: number; leadEmails: number; contactPhones: number; leadPhones: number; linkedSignups: number; more: boolean; last: string | null } = await api('/api/leads/scan-chats', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ after }),
+        });
+        sum.chats += r.chats;
+        sum.emails += r.contactEmails + r.leadEmails;
+        sum.phones += r.contactPhones + r.leadPhones;
+        sum.signups += r.linkedSignups;
+        if (!r.more || !r.last) break;
+        after = r.last;
+      }
+      toast.success(t('scanChatsDone', sum));
+      load();
+    } catch (err) {
+      toast.error((err as Error).message);
+    } finally {
+      setScanning(false);
+    }
+  };
 
   const reloadAll = () => {
     void load();
@@ -352,6 +383,11 @@ export function LeadsView() {
                     <Undo2 className="size-4" /> {t('pullBack')}
                   </Button>
                 </>
+              )}
+              {canAdmin && (
+                <Button variant="outline" size="sm" disabled={scanning} onClick={() => void scanChats()} title={t('scanChatsHint')}>
+                  {scanning ? <Loader2 className="size-4 animate-spin" /> : <ScanSearch className="size-4" />} {t('scanChats')}
+                </Button>
               )}
               <Button variant="outline" size="sm" onClick={() => setImporting(true)}>
                 <Upload className="size-4" /> {t('importButton')}

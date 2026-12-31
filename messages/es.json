@@ -3889,7 +3889,11 @@
     },
     "emailSelected": "Enviar email a {count}",
     "field_secondary_phone": "Segundo teléfono",
-    "emailAutomations": "Automatizaciones de email"
+    "emailAutomations": "Automatizaciones de email",
+    "scanChats": "Buscar emails y teléfonos en los chats",
+    "scanChatsHint": "Lee cada chat y guarda el email y el segundo teléfono del cliente en su contacto y leads",
+    "scanChatsConfirm": "¿Leer todos los chats y guardar los emails y teléfonos que escribieron los clientes en sus contactos y leads? Solo se rellenan los campos vacíos y, con IA configurada, solo se guardan los datos propios del cliente.",
+    "scanChatsDone": "{chats} chats revisados: {emails} emails y {phones} teléfonos guardados, {signups} vinculados a registros"
   },
   "LeadStages": {
     "title": "Etapas de leads",
@@ -5672,5 +5676,16 @@
     "resetConfirm": "¿Restablecer el inicio en dos pasos de {name}? Entrará solo con su contraseña hasta que lo configure de nuevo.",
     "resetDone": "Inicio en dos pasos restablecido para {name}.",
     "resetNone": "{name} no tenía configurado el inicio en dos pasos."
+  },
+  "AppUserCard": {
+    "title": "Registro",
+    "by_linked": "Vinculado",
+    "by_phone": "Coincide por teléfono",
+    "by_email": "Coincide por email",
+    "signedUp": "Registrado el {when}",
+    "lastSeen": "visto {ago}",
+    "database": "Tu base de datos",
+    "recent": "Actividad reciente",
+    "openAll": "Ver todo"
   }
 }
